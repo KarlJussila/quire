@@ -184,9 +184,11 @@ such as the natural die or what a save is against, is listed as holding at
 times, with what it does: Luck's reroll of a natural 1, Brave's advantage
 against being Frightened.
 **The activities** are every activity the character's entities, rules,
-and spells give it, each with the changes other entities make to it (a
-`change` whose `of` is a filter of activities); a change with a `variant`
-adds the changed activity beside the original. A spell's activities are
+and spells give it, each with the changes other entities make to it or
+to the entity that gives it (a `change` whose `of` is a filter of
+activities, or names an entity: [effects.md](effects.md) "Changing
+things"); a change with a `variant` adds the changed activity beside the
+original. A spell's activities are
 listed once for each spellcasting ability it is cast with, at its own
 level, along with those of a state it puts on the caster (Produce Flame's
 hurl). **The attacks** are the activities delivered by an attack, each with

@@ -182,3 +182,16 @@ test("a spell's attacks and saves use the numbers of what it is cast through, an
   // Sacred Flame from Magic Initiate, with Wisdom picked as its spellcasting ability
   assert.equal(got.saves().find((s) => s.id === 'spell:sacred-flame@2024')!.dc, 15)
 })
+
+test('a change can name an entity: a spell\'s own values, or an activity it adds a variant of', () => {
+  const base = { format: 1, id: 'x', name: 'x', bundles: ['core', 'srd24'],
+    abilities: { 'ability:str': 10, 'ability:dex': 16, 'ability:con': 14, 'ability:int': 10, 'ability:wis': 16, 'ability:cha': 8 } }
+  const levels = (n: number) => Array.from({ length: n }, () => ({ hp: 6 }))
+  const cat = load(base.bundles)
+  const ranger = workOut(cat, { ...base, firstClass: 'class:ranger@2024', classes: { 'class:ranger@2024': levels(20) } } as Character)
+  assert.equal((ranger.entity('spell:hunters-mark@2024')!.values as Record<string, number>)['damage-die'], 10, "Foe Slayer's d10 for Hunter's Mark")
+  const monk = workOut(cat, { ...base, firstClass: 'class:monk@2024', classes: { 'class:monk@2024': levels(6) } } as Character)
+  const unarmed = monk.attacks().filter((a) => a.name.startsWith('Unarmed Strike'))
+  assert.ok(unarmed.some((a) => a.damage[0].type === 'damage-type:force'), "Empowered Strikes' Force damage, beside the Bludgeoning")
+  assert.ok(unarmed.some((a) => a.damage[0].type === 'damage-type:bludgeoning'))
+})

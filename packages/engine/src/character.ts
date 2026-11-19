@@ -144,6 +144,8 @@ export interface WorkedOut {
   items(): { id: string; name: string; carried: O; pools: Record<string, { max: unknown; spent: number; current: unknown }> }[]
   /** Every spell the character has from its `spell-access` effects, picked or given outright. */
   spells(): SpellHeld[]
+  /** An entity as the character's other entities change it: Hunter's Mark with Foe Slayer's die. */
+  entity(id: string): Entity | undefined
   /** What the character resists, is immune to, and is vulnerable to: damage types and conditions by id, or "all". */
   defenses(): Defenses
   /** How the character sees: each `see` effect that applies, with its range worked out. Darkvision and the other
@@ -182,6 +184,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   const unevaluated: Note[] = []
   const picks: Note[] = []
   const gained: Gained[] = []
+  // The changes the character's entities make to other entities, filled in once everything is gained
+  const entityChanges: { h: Gained; effect: O }[] = []
   const skip = (id: string, message: string) => {
     if (!unevaluated.some((n) => n.id === id && n.message === message)) unevaluated.push({ id, message })
   }
@@ -410,6 +414,44 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         }
       }
     }
+
+  // A change to an entity, by its id or a filter, is applied to the entity for this character only: Foe Slayer's
+  // die for Hunter's Mark, Deflect Energy widening Deflect Attacks. A spell is changed as it is cast (`castings`).
+  // A change with a `variant` adds changed activities instead (`activities`), and one with a `when` is left out.
+  const entityFits = (of: unknown, e: Entity, h: Gained): boolean => {
+    if (of === 'this') return e.id === h.entity.id
+    if (typeof of === 'string') return matches(of, e.id)
+    if (plain(of) && typeof of.kind === 'string' && of.kind !== 'activity' && of.kind !== 'item')
+      return e.id.startsWith(`${of.kind}:`) && (of.where === undefined || candidateFits(e, of.where, h))
+    return false
+  }
+  for (const h of [...gained])
+    for (const effect of list(h.entity.effects)) {
+      if (!plain(effect) || effect.type !== 'change' || effect.to !== undefined || effect.of === undefined || effect.of === 'event') continue
+      if (plain(effect.of) && (effect.of.kind === 'activity' || effect.of.kind === 'item')) continue
+      if (effect.when !== undefined && effect.variant === undefined) { skip(h.id, 'its change to an entity has a `when`'); continue }
+      entityChanges.push({ h, effect })
+    }
+  /** An entity with every plain change the character's other entities make to it. */
+  function changed(e: Entity): Entity {
+    for (const { h, effect } of entityChanges) {
+      if (effect.variant !== undefined) continue
+      try { if (entityFits(effect.of, e, h)) e = applyPatch(e, effect.set as O) as Entity } catch (x) {
+        if (!(x instanceof Unknown)) throw x
+        skip(h.id, `its change to ${e.id} needs ${x.message}`)
+      }
+    }
+    return e
+  }
+  function changedById(id: string): Entity | undefined {
+    const e = resolve(catalog, id)?.entity
+    return e && changed(e)
+  }
+  for (const g of gained) {
+    const e = changed(g.entity)
+    if (g.item === g.entity) g.item = e
+    g.entity = e
+  }
 
   // The changes those entities make to the character's own fields ------------------------
 
@@ -694,6 +736,13 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       const row = (table.rows as { level: number; cells: O }[]).filter((r) => r.level <= level).sort((a, b) => b.level - a.level)[0]
       // Below a table's first row, or in a column a row leaves out, there is nothing: no slots of that level yet.
       return row?.cells[(v.column as string | undefined) ?? Object.keys(row.cells)[0]] ?? 0
+    }
+    // A named value of the entity the rule is on, or of another, as the character's rules change it: Hunter's Mark's die
+    if (typeof v.value === 'string' && !('chosen' in v)) {
+      const of = typeof v.from === 'string' ? gained.find((g) => matches(v.from as string, g.id))?.entity ?? changedById(v.from) : holder.item ?? holder.entity
+      const x = (of?.values as O | undefined)?.[v.value]
+      if (x === undefined) throw new Unknown(`the value "${v.value}", which ${of?.id ?? v.from} doesn't have`)
+      return typeof x === 'number' || typeof x === 'string' ? x : value(x, holder)
     }
     if ('chosen' in v && v.value === undefined && v.from === undefined) {
       const answer = holder.picks[v.chosen as string]
@@ -1060,6 +1109,19 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
           }
         }
         const forms = [base, ...variants.map(({ h, effect }) => ({ ...applyPatch(base, effect.set as O), key: `${a.key}/${effect.variant}`, name: `${a.name ?? g.entity.name} (${h.entity.name})` }))]
+        // A change to the whole entity with a `variant` adds each activity it changes: Empowered Strikes' Force damage.
+        for (const { h, effect } of entityChanges) {
+          if (typeof effect.variant !== 'string') continue
+          try {
+            if (!entityFits(effect.of, g.entity, h) || (effect.when !== undefined && !test(effect.when, h))) continue
+            const other = list((applyPatch(g.entity, effect.set as O) as Entity).activities).find((x) => plain(x) && x.key === a.key)
+            if (plain(other) && JSON.stringify(other) !== JSON.stringify(a))
+              forms.push({ ...other, key: `${a.key}/${effect.variant}`, name: `${a.name ?? g.entity.name} (${h.entity.name})` })
+          } catch (e) {
+            if (!(e instanceof Unknown)) throw e
+            skip(h.id, `its change to ${g.entity.id} needs ${e.message}`)
+          }
+        }
         for (const activity of forms) out.push({ from: g, activity })
       }
     return out
@@ -1159,8 +1221,9 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     const entries = (read('spellcasting') ?? {}) as Record<string, O>
     const out: Gained[] = []
     for (const h of spells()) {
-      const entity = resolve(catalog, h.spell)?.entity
-      if (!entity) continue
+      const found = resolve(catalog, h.spell)?.entity
+      if (!found) continue
+      const entity = changed(found)
       const cls = h.countsAs ?? gained.find((x) => x.id === h.from)?.class
       const ability = h.ability ?? (cls ? entries[untagged(cls)]?.ability as string | undefined : undefined)
       if (out.some((c) => c.id === entity.id && c.ability === ability)) continue
@@ -1325,7 +1388,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   }
 
   return {
-    levels, gained, unevaluated, picks, roll, attacks, saves, activities, defenses, sight, spells, items,
+    levels, gained, unevaluated, picks, roll, attacks, saves, activities, entity: (id) => gained.find((g) => matches(id, g.id))?.entity ?? changedById(id), defenses, sight, spells, items,
     read: (path) => {
       try { return read(path) } catch (e) {
         if (!(e instanceof Unknown)) throw e

@@ -168,6 +168,17 @@ and `set` says how, in the patch grammar of patch files
 - A draconic monk's unarmed strike as acid: `{"outcomes": {"$where":
   {"damage": true}, "damage": {"type": "damage-type:acid"}}}`.
 
+A change whose `of` names an entity (an id, `this`, or a filter of a kind
+other than `activity`) changes that entity wherever the character reads it:
+its `values`, its activities, the spell the character casts. Foe Slayer
+(2024) is `{"of": {"kind": "spell", "where": {"is": "spell:hunters-mark"}},
+"set": {"values": {"damage-die": 10}}}`, and Hunter's Mark's damage die
+reads `{"value": "damage-die"}`, so it rolls d10s. With `variant`, the entity is left as it is
+and each of its activities gains the changed version beside the original:
+Empowered Strikes (2024) offers the Unarmed Strike's damage as Force. A change
+of an entity that holds only at times (a `when`) isn't applied yet; the
+engine lists it as not evaluated.
+
 Doing what a rule forbids anyway is different: the spell keeps its
 component, and you can provide it where the rule says you can't. That is
 `suppress` of the rule's effect, named by the effect's `key`. The components
