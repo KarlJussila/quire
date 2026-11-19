@@ -56,7 +56,17 @@ export interface Roll {
   total: number
   /** Each rule's part: a number, or dice ("1d4"). */
   parts: { id: string; amount: number | string }[]
-  /** Rules that change this roll only under a condition of play the sheet can't know. */
+  /** The rules that give the roll advantage, and those that give it disadvantage. */
+  advantage: string[]
+  disadvantage: string[]
+  /** The lowest die that is a critical hit, when a rule lowers it from 20. */
+  criticalMinimum?: number
+  /** The least a die (each die, for damage) or the total counts as. */
+  dieMinimum?: number
+  totalMinimum?: number
+  /** Each rule that changes how the dice are rolled: a reroll, an extra die, maximized dice. */
+  dice: (O & { id: string })[]
+  /** Rules that change this roll only under a condition of play the sheet can't know, each with what it does. */
   conditional: Note[]
 }
 
@@ -658,6 +668,11 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
    *  "if you already have this proficiency" doesn't count the proficiency the entity itself gives. */
   const without = (path: string, holder: Gained): unknown =>
     writes.some((w) => w.holder === holder && w.segs.join('.') === path) ? read(path, holder) : read(path)
+  // The rolls the sheet makes, and what such a roll knows about itself. While `aboutRoll` is set, a test asks only
+  // whether a rule is about this kind of roll, so what only play shows counts as matching.
+  const sheetRolls = new WeakSet<object>()
+  const sheetKnows = ['roll', 'ability', 'skill', 'attack', 'spell', 'slot']
+  let aboutRoll = false
   function test(p: unknown, holder: Gained): boolean {
     if (!plain(p)) throw new Unknown(`the test ${JSON.stringify(p)}`)
     if ('all' in p || 'any' in p) {
@@ -713,6 +728,11 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       if ((p.by !== undefined && p.by !== 'self') || (p.subject !== undefined && p.subject !== 'self')) return false
       return Object.entries((p.match as O | undefined) ?? {}).every(([field, pattern]) => {
         const have = event[field]
+        // A sheet's roll says what kind of roll it is; what the die shows and what the roll answers are play.
+        if (have === undefined && sheetRolls.has(event) && !sheetKnows.includes(field)) {
+          if (aboutRoll) return true
+          throw new Unknown(`the roll's ${field}, which only play shows`)
+        }
         if (pattern === true) return have !== undefined
         if (plain(pattern) && field === 'attack') return plain(have) && withAttack(have, pattern, holder)
         if (plain(pattern)) return false // a part of the roll the sheet doesn't have
@@ -848,25 +868,56 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     }
   }
 
-  // A roll: every `change` of the roll event whose `when` holds for it adds to the total.
+  // A roll: every rule about the roll event whose `when` holds for it. A `change` of its total adds to the total,
+  // or sets the least it can be; a `change` of the die or the critical range, a `roll-mod`, and a `die-mod` are
+  // listed. A rule whose `when` turns on play is listed as conditional, with what it does.
   const rollWith = (fields: O): Roll => {
     const event = { event: 'event:roll-made', ...fields }
-    const out: Roll = { total: 0, parts: [], conditional: [], ...typeof fields.ability === 'string' && { ability: fields.ability } }
+    sheetRolls.add(event)
+    const out: Roll = { total: 0, parts: [], advantage: [], disadvantage: [], dice: [], conditional: [], ...typeof fields.ability === 'string' && { ability: fields.ability } }
+    const said = (v: unknown) => (typeof v === 'number' || typeof v === 'string' && /^\d*d\d+$/.test(v) ? String(v) : 'a number')
     for (const g of gained)
       for (const effect of effectsOf(g)) {
-        if (!plain(effect) || effect.type !== 'change' || effect.of !== 'event' || effect.to !== undefined) continue
-        const total = (effect.set as O | undefined)?.total
-        if (!plain(total) || !('$add' in total || '$subtract' in total)) continue
+        if (!plain(effect) || effect.to !== undefined) continue
         const holder = { ...g, event }
+        let say: string | undefined, apply: (() => void) | undefined
+        if (effect.type === 'roll-mod' && (effect.mode === 'advantage' || effect.mode === 'disadvantage')) {
+          const mode = effect.mode
+          say = mode; apply = () => out[mode].push(g.id)
+        } else if (effect.type === 'die-mod') {
+          const { type, when, key, ...how } = effect
+          say = `changes the dice (${Object.keys(how).join(', ')})`; apply = () => out.dice.push({ id: g.id, ...how })
+        } else if (effect.type === 'change' && effect.of === 'event' && plain(effect.set)) {
+          const { total, die, criticalMinimum: crit } = effect.set
+          if (plain(total) && ('$add' in total || '$subtract' in total)) {
+            const add = '$add' in total
+            say = `${add ? 'adds' : 'subtracts'} ${said(add ? total.$add : total.$subtract)}`
+            apply = () => {
+              const amount = value(add ? total.$add : total.$subtract, holder) ?? 0
+              if (typeof amount === 'number') { const n = add ? amount : -amount; if (n) { out.total += n; out.parts.push({ id: g.id, amount: n }) } }
+              else if (typeof amount === 'string') out.parts.push({ id: g.id, amount: add ? amount : `-${amount}` })
+            }
+          } else if (plain(total) && '$atLeast' in total) {
+            say = `a total of at least ${said(total.$atLeast)}`
+            apply = () => { const n = number(total.$atLeast, holder); out.totalMinimum = Math.max(out.totalMinimum ?? n, n) }
+          } else if (plain(die) && '$atLeast' in die) {
+            say = `a die of at least ${said(die.$atLeast)}`
+            apply = () => { const n = number(die.$atLeast, holder); out.dieMinimum = Math.max(out.dieMinimum ?? n, n) }
+          } else if (plain(crit) && '$atMost' in crit) {
+            say = `a critical hit on ${said(crit.$atMost)} or higher`
+            apply = () => { const n = number(crit.$atMost, holder); out.criticalMinimum = Math.min(out.criticalMinimum ?? n, n) }
+          }
+        }
+        if (!apply) continue
         try {
           if (effect.when !== undefined && !test(effect.when, holder)) continue
-          const amount = value('$add' in total ? total.$add : total.$subtract, holder) ?? 0
-          if (typeof amount === 'number') { const n = '$add' in total ? amount : -amount; if (n) { out.total += n; out.parts.push({ id: g.id, amount: n }) } }
-          else if (typeof amount === 'string') out.parts.push({ id: g.id, amount: '$add' in total ? amount : `-${amount}` })
+          apply()
         } catch (e) {
           if (!(e instanceof Unknown)) throw e
           // Left for the table when the rule is about this kind of roll at all
-          try { if (test(rollPart(effect.when), holder)) out.conditional.push({ id: g.id, message: e.message }) } catch { /* not about this roll, as far as can be told */ }
+          aboutRoll = true
+          try { if (test(rollPart(effect.when), holder)) out.conditional.push({ id: g.id, message: say! }) } catch { /* not about this roll, as far as can be told */ }
+          finally { aboutRoll = false }
         }
       }
     return out
@@ -961,7 +1012,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
           // An attack with any item of a group (an improvised weapon) carries the group as what it is made with.
           const fields = { ability: atk.ability, attack: { range: atk.range, via: atk.via, hands: atk.hands, item: item ?? (typeof atk.item === 'string' && atk.item !== 'this' ? atk.item : undefined) } }
           // A stated bonus is the whole of it, as a stat block's is. Otherwise the rules for such a roll add up.
-          const toHit: Roll = atk.bonus !== undefined ? { total: number(atk.bonus, g), parts: [], conditional: [] } : roll({ roll: 'roll:attack', ...fields })
+          const toHit: Roll = atk.bonus !== undefined ? { total: number(atk.bonus, g), parts: [], advantage: [], disadvantage: [], dice: [], conditional: [] } : roll({ roll: 'roll:attack', ...fields })
           const ability = toHit.ability
           const damage = list(a.outcomes).filter((o): o is O => plain(o) && plain(o.damage)).map((o) => {
             const d = o.damage as O
@@ -975,7 +1026,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
               if (effect.type !== 'damage-bonus' || effect.to !== undefined) continue
               try {
                 if (effect.when !== undefined && !test(effect.when, { ...h, event })) continue
-                damage.push({ amount: value(effect.amount, { ...h, event }) as number | string, bonus: { total: 0, parts: [], conditional: [] }, type: effect.damageType })
+                damage.push({ amount: value(effect.amount, { ...h, event }) as number | string, bonus: { total: 0, parts: [], advantage: [], disadvantage: [], dice: [], conditional: [] }, type: effect.damageType })
               } catch (e) { if (!(e instanceof Unknown)) throw e }
             }
           out.push({ id: g.id, key: a.key as string, ...item && { item: item.id }, name: [item?.entity.name, a.name ?? g.entity.name].filter(Boolean).join(': '),

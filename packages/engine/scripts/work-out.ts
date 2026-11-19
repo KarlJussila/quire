@@ -3,7 +3,7 @@
 // With paths, prints only those fields.
 
 import { readFileSync } from 'node:fs'
-import { load, workOut, type Character } from '../src/index.ts'
+import { load, workOut, type Character, type Roll } from '../src/index.ts'
 import { bundleDir } from './bundles.ts'
 
 const [file, ...paths] = process.argv.slice(2)
@@ -12,18 +12,31 @@ const catalog = load((character.bundles as string[]).map(bundleDir))
 const out = workOut(catalog, character)
 const show = (label: string, v: unknown) => console.log(`${label}: ${typeof v === 'string' ? v : JSON.stringify(v)}`)
 const signed = (n: number) => (n < 0 ? `${n}` : `+${n}`)
+// What a roll has besides its bonus. A rule every creature has (a `rule:`) isn't the character's own, so it's left out.
+const notes = (r: Roll) => {
+  const n = [
+    ...r.advantage.map((id) => `advantage (${id})`), ...r.disadvantage.map((id) => `disadvantage (${id})`),
+    ...(r.criticalMinimum ?? 20) >= 20 ? [] : [`critical on ${r.criticalMinimum} or higher`],
+    ...r.dieMinimum === undefined ? [] : [`a die counts as at least ${r.dieMinimum}`],
+    ...r.totalMinimum === undefined ? [] : [`a total of at least ${r.totalMinimum}`],
+    ...r.dice.map(({ id, ...how }) => `${Object.keys(how).join(', ')} (${id})`),
+    ...r.conditional.filter((c) => !c.id.startsWith('rule:')).map((c) => `at times ${c.message} (${c.id})`),
+  ]
+  return n.length ? ` [${n.join('; ')}]` : ''
+}
 
 console.log(`${character.name}: level ${out.levels.total}`)
 if (paths.length) for (const p of paths) show(p, out.read(p))
 else {
   for (const p of ['abilities', 'modifiers', 'proficiencyBonus', 'hp.max', 'ac', 'speeds', 'senses', 'passives', 'size', 'carryingCapacity', 'attunementSlots']) show(p, out.read(p))
   const of = (kind: string) => [...catalog.entries.values()].map((e) => e.entity).filter((e) => e.id.startsWith(`${kind}:`) && !e.id.includes('@'))
-  show('saving throws', of('ability').map((a) => `${a.name} ${signed(out.roll({ roll: 'roll:save', ability: a.id }).total)}`).join(', '))
-  show('skills', of('skill').map((s) => `${s.name} ${signed(out.roll({ roll: 'roll:check', ability: s.ability, skill: s.id }).total)}`).join(', '))
-  show('initiative', signed(out.roll({ roll: 'roll:initiative', ability: 'ability:dex' }).total))
+  show('saving throws', of('ability').map((a) => { const r = out.roll({ roll: 'roll:save', ability: a.id }); return `${a.name} ${signed(r.total)}${notes(r)}` }).join(', '))
+  show('skills', of('skill').map((s) => { const r = out.roll({ roll: 'roll:check', ability: s.ability, skill: s.id }); return `${s.name} ${signed(r.total)}${notes(r)}` }).join(', '))
+  const init = out.roll({ roll: 'roll:initiative', ability: 'ability:dex' })
+  show('initiative', `${signed(init.total)}${notes(init)}`)
   show('items', out.items().map((i) => `${i.name}${['worn', 'held', 'attuned'].filter((k) => i.carried[k]).map((k) => ` (${k})`).join('')}${Object.entries(i.pools).map(([k, p]) => `, ${k} ${p.current}/${p.max}`).join('')}`).join('; '))
   console.log('attacks')
-  for (const a of out.attacks()) console.log(`  ${a.name} (${a.range}${a.ability ? `, ${a.ability.split(':')[1]}` : ''}): ${signed(a.toHit.total)} to hit, ${a.damage.map((d) => `${d.amount}${d.bonus.total ? signed(d.bonus.total) : ''} ${String(d.type).split(':')[1]}`).join(' + ')}${[...a.toHit.conditional, ...a.damage.flatMap((d) => d.bonus.conditional)].map((n) => `; ${n.id} may apply`).join('')}`)
+  for (const a of out.attacks()) console.log(`  ${a.name} (${a.range}${a.ability ? `, ${a.ability.split(':')[1]}` : ''}): ${signed(a.toHit.total)} to hit${notes(a.toHit)}, ${a.damage.map((d) => `${d.amount}${d.bonus.total ? signed(d.bonus.total) : ''} ${String(d.type).split(':')[1]}${notes(d.bonus)}`).join(' + ')}`)
   show('sight', out.sight().map(({ id, range, ...how }) => `${id}${range === undefined ? '' : ` to ${range} ft`}: ${Object.entries(how).map(([k, v]) => (v === true ? k : `${k} ${JSON.stringify(v)}`)).join(', ')}`).join('; '))
   const d = out.defenses()
   show('defenses', `resists ${d.resist.join(', ') || 'nothing'}; immune to ${d.immune.join(', ') || 'nothing'}; vulnerable to ${d.vulnerable.join(', ') || 'nothing'}${d.conditional.filter((n) => !n.id.startsWith("rule:")).map((n) => `; ${n.message} at times (${n.id})`).join("")}`)

@@ -144,3 +144,26 @@ test('a weapon gives one attack by rule, which its kind and properties change; a
   assert.equal(got.attacks().find((x) => x.name === 'Dagger: Attack')!.range, 'melee-or-ranged', 'Thrown changes the one attack; it adds none')
   assert.deepEqual(got.items()[0].pools, { charges: { max: 7, spent: 3, current: 4 } })
 })
+
+test('a roll lists its advantage, critical range, and least die, and what holds only at times', () => {
+  const fighter = character('fighter-5')
+  const longsword = workOut(load(fighter.bundles as string[]), fighter).attacks().find((a) => a.name === 'Longsword: Attack')!
+  assert.equal(longsword.toHit.criticalMinimum, 19, 'Improved Critical')
+
+  // Taken to Rogue level 7 for Reliable Talent
+  const halfling = character('rogue-5')
+  const rogue = { ...halfling, classes: { 'class:rogue@2024': [...halfling.classes['class:rogue@2024'] as unknown[], { hp: 5 }, { hp: 5 }] } } as Character
+  const got = workOut(load(rogue.bundles as string[]), rogue)
+  const stealth = got.roll({ roll: 'roll:check', ability: 'ability:dex', skill: 'skill:stealth' })
+  assert.equal(stealth.dieMinimum, 10, 'Reliable Talent, on a skill the Rogue is proficient in')
+  assert.equal(got.roll({ roll: 'roll:check', ability: 'ability:str', skill: 'skill:athletics' }).dieMinimum, undefined)
+  // Luck rerolls a natural 1, which only play shows; Brave's advantage is against being Frightened
+  const save = got.roll({ roll: 'roll:save', ability: 'ability:wis' })
+  assert.deepEqual(save.advantage, [])
+  assert.deepEqual(save.conditional.filter((c) => !c.id.startsWith('rule:')).map((c) => c.id).sort(), ['feature:halfling/brave@2024', 'feature:halfling/luck@2024'])
+
+  // A Barbarian at level 2 has Danger Sense's advantage on Dexterity saves outright
+  const barbarian = { ...ilsa, firstClass: 'class:barbarian@2024', classes: { 'class:barbarian@2024': [{ hp: 12 }, { hp: 7 }] } } as Character
+  const dex = workOut(load(ilsa.bundles as string[]), barbarian).roll({ roll: 'roll:save', ability: 'ability:dex' })
+  assert.deepEqual(dex.advantage, ['feature:barbarian/danger-sense@2024'])
+})

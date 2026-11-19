@@ -173,7 +173,16 @@ class's size, in a pool for that size (`hit-dice-d10`).
 
 Three things are worked out on request and aren't fields. **A roll**
 (`roll({roll, ability, skill, attack})`) is what every loaded rule adds to
-that roll's die, with the best ability an `ability-substitute` allows.
+that roll's die, with the best ability an `ability-substitute` allows, and
+the rest of what the rules say about it: the rules that give it advantage
+or disadvantage (`roll-mod`), its critical range, the least its die or
+total counts as (a `change` of the event's `criticalMinimum`, `die`, or
+`total`), and the `die-mod`s that reroll, add, or maximize dice. The sheet's
+roll says only what kind of roll it is (its `roll`, `ability`, `skill`,
+`attack`, `spell`, and `slot`), so a rule that tests what only play shows,
+such as the natural die or what a save is against, is listed as holding at
+times, with what it does: Luck's reroll of a natural 1, Brave's advantage
+against being Frightened.
 **The activities** are every activity the character's entities and rules
 give it, each with the changes other entities make to it (a `change` whose
 `of` is a filter of activities); a change with a `variant` adds the changed
