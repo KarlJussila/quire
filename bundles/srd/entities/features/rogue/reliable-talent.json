@@ -24,22 +24,20 @@
             "event": "event:roll-made",
             "by": "self",
             "match": {
-              "roll": "roll:check",
-              "skill": true
+              "roll": "roll:check"
             }
           },
           {
-            "compare": "proficiencies.{skill}",
+            "compare": {
+              "max": [
+                "proficiencies.{skill}",
+                "proficiencies.{tool}"
+              ]
+            },
             "atLeast": 1
           }
         ]
       }
-    }
-  ],
-  "gaps": [
-    {
-      "category": "feature-mechanics",
-      "name": "A check that uses a tool proficiency and no skill isn't covered."
     }
   ]
 }

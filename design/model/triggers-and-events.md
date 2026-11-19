@@ -85,7 +85,7 @@ as a filter's `match` reads a candidate's fields:
 
 | Event | Payload | Example |
 |---|---|---|
-| `event:roll-made`, `event:roll-resolved` | `roll`, `ability`, `skill`, `natural`, `total`, `mode`, `success`, `crit`, `margin`, `attack`, `spell`, `slot`, `against` | `{"roll": "roll:attack", "success": true, "natural": 20, "attack": {"item": "this"}}` |
+| `event:roll-made`, `event:roll-resolved` | `roll`, `ability`, `skill`, `tool`, `natural`, `total`, `mode`, `success`, `crit`, `margin`, `attack`, `spell`, `slot`, `against` | `{"roll": "roll:attack", "success": true, "natural": 20, "attack": {"item": "this"}}` |
 | `event:activity-used` | `activity`, `action`, `spell`, `slot`, `spent`, `attack` | `{"action": "action:attack"}`; `{"spell": {"kind": "spell", "where": …}}` |
 | `event:taking-damage`, `event:damaged` | `amount`, `damageType`, `attack`, `success`, `crit` (the attack's), `spell`, `slot`, `against`, `excess` (damage left over once hit points reach 0), `remaining` (the hit points it leaves) | `{"remaining": 0}`: reduced to 0 hit points |
 | `event:healed` | `amount`, `spell`, `slot` | |

@@ -30,6 +30,9 @@
           "event": "event:taking-damage",
           "subject": "self",
           "match": {
+            "attack": {
+              "via": "weapon"
+            },
             "against": {
               "qualifier": [
                 "damage-qualifier:magical",

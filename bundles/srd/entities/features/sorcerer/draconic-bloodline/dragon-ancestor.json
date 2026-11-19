@@ -15,12 +15,39 @@
       "in": [
         "language:draconic"
       ]
-    }
-  ],
-  "gaps": [
+    },
     {
-      "category": "roll-modifier",
-      "name": "Proficiency bonus doubled on Charisma checks when interacting with dragons"
+      "type": "proficiency",
+      "in": [
+        {
+          "kind": "skill",
+          "where": {
+            "proficient": "candidate"
+          }
+        }
+      ],
+      "level": "expertise",
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-made",
+            "by": "self",
+            "match": {
+              "roll": "roll:check",
+              "ability": "ability:cha"
+            }
+          },
+          {
+            "prose": {
+              "text": "You are interacting with dragons.",
+              "gap": {
+                "category": "test",
+                "name": "interacting-with-dragons"
+              }
+            }
+          }
+        ]
+      }
     }
   ],
   "features": [

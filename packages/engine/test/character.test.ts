@@ -180,6 +180,8 @@ test('a roll lists its advantage, critical range, and least die, and what holds 
   const stealth = got.roll({ roll: 'roll:check', ability: 'ability:dex', skill: 'skill:stealth' })
   assert.equal(stealth.dieMinimum, 10, 'Reliable Talent, on a skill the Rogue is proficient in')
   assert.equal(got.roll({ roll: 'roll:check', ability: 'ability:str', skill: 'skill:athletics' }).dieMinimum, undefined)
+  const tools = got.roll({ roll: 'roll:check', ability: 'ability:dex', tool: 'item:thieves-tools@2024' })
+  assert.deepEqual([tools.total, tools.dieMinimum], [got.read('modifiers.ability:dex') as number + 3, 10], 'a tool the Rogue is proficient with')
   // Luck rerolls a natural 1, which only play shows; Brave's advantage is against being Frightened
   const save = got.roll({ roll: 'roll:save', ability: 'ability:wis' })
   assert.deepEqual(save.advantage, [])

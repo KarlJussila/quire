@@ -9,12 +9,6 @@
     "plain": "Whenever you make an ability check that uses one of your skill or tool proficiencies, you can treat a d20 roll of 9 or lower as a 10.",
     "wording": "srd"
   },
-  "gaps": [
-    {
-      "category": "feature-mechanics",
-      "name": "A check that uses a tool proficiency and no skill isn't covered."
-    }
-  ],
   "effects": [
     {
       "type": "change",
@@ -30,12 +24,16 @@
             "event": "event:roll-made",
             "by": "self",
             "match": {
-              "roll": "roll:check",
-              "skill": true
+              "roll": "roll:check"
             }
           },
           {
-            "compare": "proficiencies.{skill}",
+            "compare": {
+              "max": [
+                "proficiencies.{skill}",
+                "proficiencies.{tool}"
+              ]
+            },
             "atLeast": 1
           }
         ]

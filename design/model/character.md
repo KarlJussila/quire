@@ -172,7 +172,7 @@ can give its own (Devil's Sight). Each class level gives a Hit Die of the
 class's size, in a pool for that size (`hit-dice-d10`).
 
 Three things are worked out on request and aren't fields. **A roll**
-(`roll({roll, ability, skill, attack})`) is what every loaded rule adds to
+(`roll({roll, ability, skill, tool, attack})`) is what every loaded rule adds to
 that roll's die, with the best ability an `ability-substitute` allows, and
 the rest of what the rules say about it: the rules that give it advantage
 or disadvantage (`roll-mod`), its critical range, the least its die or

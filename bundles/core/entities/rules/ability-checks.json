@@ -387,6 +387,7 @@
               "times": {
                 "max": [
                   "proficiencies.{skill}",
+                  "proficiencies.{tool}",
                   "proficiencies.group:ability-checks"
                 ]
               },
