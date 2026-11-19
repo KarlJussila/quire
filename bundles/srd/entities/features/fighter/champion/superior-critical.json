@@ -9,12 +9,6 @@
     "plain": "Starting at 15th level, your weapon attacks score a critical hit on a roll of 18-20.",
     "wording": "srd"
   },
-  "gaps": [
-    {
-      "category": "attack-mechanics",
-      "name": "weapon attacks score critical hits on rolls of 18 through 20"
-    }
-  ],
   "effects": [
     {
       "type": "change",

@@ -617,6 +617,7 @@ const OutcomeDecl = Type.Union([
   ]), { minItems: 1 })),
   outcome('intercept', Obj({
     set: Opt(Ref('PatchValue')), // one operator on the number in progress: the roll's total, or the damage
+    die: Opt(Ref('PatchValue')), // one operator on the d20 itself, which the total follows: Stroke of Luck's {$replace: 20}
     reroll: Opt(Type.Boolean()),
     success: Opt(Type.Boolean()), crit: Opt(Type.Boolean()), // the roll becomes a success or failure, or a critical hit becomes a normal hit (crit: false)
     mode: Opt(OneOf('advantage', 'disadvantage')), // the roll being made gains it: 2014 Inspiration

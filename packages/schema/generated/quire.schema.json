@@ -8992,6 +8992,9 @@
                         "set": {
                           "$ref": "#/$defs/PatchValue"
                         },
+                        "die": {
+                          "$ref": "#/$defs/PatchValue"
+                        },
                         "reroll": {
                           "anyOf": [
                             {

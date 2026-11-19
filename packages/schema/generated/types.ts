@@ -1318,6 +1318,7 @@ when?: Predicate
 key?: string
 intercept: {
 set?: PatchValue
+die?: PatchValue
 reroll?: boolean
 success?: boolean
 crit?: boolean

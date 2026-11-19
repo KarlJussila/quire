@@ -39,7 +39,7 @@
       "outcomes": [
         {
           "intercept": {
-            "set": {
+            "die": {
               "$replace": 20
             }
           }

@@ -1605,6 +1605,7 @@ export function renderer(nameOf: (id: string) => string) {
         if (c.$add !== undefined) return `add ${value(c.$add)} to the roll`
         if (i.cancel) return 'prevent it'
         if (c.$replace !== undefined) return `treat the roll as ${value(c.$replace)}`
+        if (i.die?.$replace !== undefined) return `treat the d20 roll as ${value(i.die.$replace)}`
         if (i.redirect) return `make the attack target ${who(i.redirect)} instead`
         if (i.crit === false) return 'turn the critical hit into a normal hit'
         if (i.success !== undefined) return i.success ? 'turn the roll into a success' : 'turn the roll into a failure'
