@@ -668,6 +668,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     return out
   }
 
+  const thisField = (path: string, holder: Gained): unknown =>
+    path.split('.').slice(1).reduce<unknown>((at, s) => (plain(at) ? at[s] : undefined), holder.item ?? holder.entity)
   function value(v: unknown, holder: Gained): unknown {
     if (typeof v === 'number' || typeof v === 'boolean') return v
     if (typeof v === 'string' && v.startsWith('this.')) {
@@ -679,8 +681,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         return of[pool[2] as 'max' | 'current' | 'spent']
       }
       // A field of the entity the rule is on (for a rule applied to an item, the item). One that holds a value is worked out.
-      let at: unknown = holder.item ?? holder.entity
-      for (const s of v.split('.').slice(1)) at = plain(at) ? at[s] : undefined
+      const at = thisField(v, holder)
       if (at === undefined) throw new Unknown(`\`${v}\`, which ${(holder.item ?? holder.entity).id} doesn't have`)
       return typeof at === 'number' ? at : value(at, holder)
     }
@@ -808,6 +809,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     }
     if ('not' in p) return !test(p.not, holder)
     if ('compare' in p) {
+      // A field the entity doesn't have passes no comparison: armor with no Strength requirement.
+      if (typeof p.compare === 'string' && p.compare.startsWith('this.') && thisField(p.compare, holder) === undefined) return false
       if (p.equals !== undefined) return value(p.compare, holder) === p.equals
       const own = typeof p.compare === 'string' && PATH.test(p.compare) && !p.compare.includes('{') && !p.compare.startsWith('this.') ? without(p.compare, holder) : undefined
       const n = typeof own === 'number' ? own : number(p.compare, holder)

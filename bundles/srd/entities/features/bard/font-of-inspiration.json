@@ -14,27 +14,6 @@
       "type": "change",
       "of": "feature:bard/bardic-inspiration",
       "set": {
-        "activities": {
-          "$where": {
-            "key": "bardic-inspiration"
-          },
-          "uses": {
-            "recover": {
-              "$replace": [
-                {
-                  "on": {
-                    "event": "event:rest-finished",
-                    "match": {
-                      "rest": "rest:short"
-                    },
-                    "subject": "self"
-                  },
-                  "amount": "all"
-                }
-              ]
-            }
-          }
-        },
         "effects": {
           "$where": {
             "type": "resource",
