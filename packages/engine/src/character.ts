@@ -458,6 +458,9 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     if (g.item === g.entity) g.item = e
     g.entity = e
   }
+  // A rule for objects reads its item as changed: Mithral Armor has no Strength requirement.
+  for (const g of gained)
+    if (g.from.startsWith('rules, for ')) g.item = gained.find((x) => x.from === 'inventory' && x.carried === g.carried)?.item ?? g.item
 
   // The changes those entities make to the character's own fields ------------------------
 
@@ -799,7 +802,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     if ('not' in p) return !test(p.not, holder)
     if ('compare' in p) {
       if (p.equals !== undefined) return value(p.compare, holder) === p.equals
-      const own = typeof p.compare === 'string' && PATH.test(p.compare) && !p.compare.includes('{') ? without(p.compare, holder) : undefined
+      const own = typeof p.compare === 'string' && PATH.test(p.compare) && !p.compare.includes('{') && !p.compare.startsWith('this.') ? without(p.compare, holder) : undefined
       const n = typeof own === 'number' ? own : number(p.compare, holder)
       return (p.atLeast === undefined || n >= number(p.atLeast, holder)) && (p.atMost === undefined || n <= number(p.atMost, holder))
     }

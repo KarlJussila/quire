@@ -58,6 +58,18 @@ test('armor class starts from worn armor or 10 + Dexterity, and a held shield ad
   assert.equal(again([{ item: 'item:chain-mail@2024', worn: true }]), 16)
 })
 
+test('armor imposes its Stealth disadvantage, and heavy armor slows a wearer without its Strength, unless something changes it', () => {
+  const again = (item: Record<string, unknown>) => workOut(load(ilsa.bundles as string[]), { ...ilsa, inventory: [{ ...item, worn: true }] })
+  const stealth = (o: ReturnType<typeof workOut>) => o.roll({ roll: 'roll:check', ability: 'ability:dex', skill: 'skill:stealth' }).disadvantage
+  const chain = again({ item: 'item:chain-mail@2024' }) // Str 13; Ilsa has 8
+  assert.equal(chain.read('speeds.movement-mode:walk.speed'), 20)
+  assert.deepEqual(stealth(chain), ['rule:worn-armor'])
+  const mithral = again({ item: 'item:mithral-armor@2024', chosen: { 'item:mithral-armor@2024': { base: 'item:chain-mail@2024' } } })
+  assert.equal(mithral.read('speeds.movement-mode:walk.speed'), 30)
+  assert.deepEqual(stealth(mithral), [])
+  assert.equal(stealth(again({ item: 'item:studded-leather@2024' })).length, 0)
+})
+
 test('a roll adds what every rule about it adds: saving throws and skill checks', () => {
   // Proficient in Intelligence and Wisdom saves (Wizard, the first class), bonus 3.
   assert.equal(out.roll({ roll: 'roll:save', ability: 'ability:int' }).total, 7)

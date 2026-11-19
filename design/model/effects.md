@@ -166,7 +166,9 @@ and `set` says how, in the patch grammar of patch files
   the armor: Mithral Armor is `{"of": "this", "set": {"armor": {"strength":
   {"$delete": true}, "stealthDisadvantage": {"$delete": true}}}}`, and
   a homebrew feat that removes the Stealth disadvantage of every medium
-  armor uses an `of` over medium armor.
+  armor uses an `of` over medium armor. The core Worn Armor rule reads both
+  fields from the armor as changed, so the wearer loses the disadvantage on
+  Stealth checks and the 10 feet of speed with it.
 - A draconic monk's unarmed strike as acid: `{"outcomes": {"$where":
   {"damage": true}, "damage": {"type": "damage-type:acid"}}}`.
 

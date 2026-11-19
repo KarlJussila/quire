@@ -30,6 +30,63 @@
           "worn": true
         }
       }
+    },
+    {
+      "type": "roll-mod",
+      "mode": "disadvantage",
+      "when": {
+        "all": [
+          {
+            "has": "this",
+            "match": {
+              "worn": true
+            }
+          },
+          {
+            "compare": "this.armor.stealthDisadvantage",
+            "equals": true
+          },
+          {
+            "event": "event:roll-made",
+            "by": "self",
+            "match": {
+              "roll": "roll:check",
+              "skill": "skill:stealth"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "change",
+      "set": {
+        "speeds": {
+          "movement-mode:walk": {
+            "speed": {
+              "$add": -10
+            }
+          }
+        }
+      },
+      "when": {
+        "all": [
+          {
+            "has": "this",
+            "match": {
+              "worn": true
+            }
+          },
+          {
+            "compare": "this.armor.strength",
+            "atLeast": {
+              "sum": [
+                "abilities.ability:str",
+                1
+              ]
+            }
+          }
+        ]
+      }
     }
   ]
 }

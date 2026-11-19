@@ -15,6 +15,7 @@
   },
   "weight": 40.0,
   "armor": {
-    "ac": 14
+    "ac": 14,
+    "stealthDisadvantage": true
   }
 }
