@@ -32,7 +32,41 @@
       "range": {
         "distance": 60
       },
-      "duration": "instant"
+      "duration": "instant",
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:con"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": "7d8+30",
+            "type": "damage-type:necrotic"
+          }
+        }
+      ],
+      "otherwise": "half"
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "A humanoid killed by this spell rises at the start of your next turn as a zombie permanently under your command."
     }
   ]
 }

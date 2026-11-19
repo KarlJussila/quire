@@ -1,0 +1,13 @@
+{
+  "id": "area-shape:square",
+  "name": "Square",
+  "source": {
+    "book": "core"
+  },
+  "text": {
+    "plain": "A square area on a surface, measured by the length of its side, starting from a chosen point."
+  },
+  "dimensions": [
+    "size"
+  ]
+}

@@ -582,7 +582,7 @@ export function renderer(nameOf: (id: string) => string) {
     if (field === 'proficiencyBonus') return `${of.poss} proficiency bonus`
     if (field === 'levels' && a) return a === 'total' ? `${of.poss} level` : `${of.poss} ${name(a)} level`
     if (field === 'spellcasting') return `${of.poss} ${{ dc: 'spell save DC', attack: 'spell attack bonus', mod: 'spellcasting ability modifier' }[segs.at(-1)!] ?? `spellcasting ${humanize(segs.at(-1)!)}`}`
-    if (field === 'hp' && a) return a === 'max' ? `${of.poss} hit point maximum` : `${of.poss} hit points`
+    if (field === 'hp' && a) return a === 'max' ? `${of.poss} hit point maximum` : a === 'temp' ? `${of.poss} temporary hit points` : `${of.poss} hit points`
     if (field === 'cr') return `${of.poss} challenge rating`
     if (field === 'reach') return `${of.poss} reach`
     if (field === 'standings' && a) return `${of.poss} ${name(a)}`
@@ -838,14 +838,15 @@ export function renderer(nameOf: (id: string) => string) {
     if (s0 === 'pools' && s2 === 'current' && lo === 1 && hi === undefined) return `${h.s} ${verb(h, 'have')} ${humanize(s1)}`
     if (s0 === 'speeds' && hi === 0 && lo === undefined) return `${s1 === 'movement-mode:walk' ? `${h.poss} speed` : `${h.poss} ${modeNoun(s1)} speed`} is 0`
     if (s0 === 'pools' && s2 === 'current') return `${h.poss} ${humanize(s1)} ${onlyHi ? (s1.endsWith('s') ? 'are' : 'is') : s1.endsWith('s') ? 'reach' : 'reaches'} ${compare(p)}`
-    return `${within({ self: h }, () => value(v))} ${f === 'hp.current' ? 'are' : 'is'} ${compare(p)}`
+    return `${within({ self: h }, () => value(v))} ${f === 'hp.current' || f === 'hp.temp' ? 'are' : 'is'} ${compare(p)}`
   }
 
 
   // An attack as a head noun and what follows it: "melee weapon attack" + " with this weapon".
   function attackParts(a: N): [string, string] {
     const range = a.range === 'melee-or-ranged' ? 'melee or ranged' : a.range
-    const head = a.via === 'unarmed' ? 'unarmed strike' : [range, a.via, 'attack'].filter(Boolean).join(' ')
+    // A list of ways is any of them: "melee weapon attack or unarmed strike"
+    const head = asArray(a.via ?? [undefined]).map((v: N) => v === 'unarmed' ? 'unarmed strike' : [range, v, 'attack'].filter(Boolean).join(' ')).join(' or ')
     let tail = ''
     const held = a.hands ? ` held in ${a.hands === 2 ? 'two hands' : 'one hand'}` : ''
     const thing = a.item === 'this' ? 'this weapon' : typeof a.item === 'string' ? lower(a.item) : a.item ? itemNoun(a.item, false) : a.hands ? 'weapon' : ''
@@ -1579,7 +1580,8 @@ export function renderer(nameOf: (id: string) => string) {
         const rules = (r: N) => r.activity?.choose?.from.every((x: N) => typeof x === 'string' && kindOf(x) === 'rule') ? r.activity.choose.from : undefined
         if (o.runs.length === 1 && rules(o.runs[0])) return `take the ${list(rules(o.runs[0]).map(name), 'or')} action (your choice)`
         if (o.runs.every((r: N) => typeof r.matching?.activity === 'string' && kindOf(r.matching.activity) === 'rule')) return `take the ${list(o.runs.map((r: N) => name(r.matching.activity)))} action${o.runs.length > 1 ? 's' : ''}`
-        return `make ${o.runs.map((r: N) => `${r.times === 1 || r.times === undefined ? 'one' : value(r.times)} ${runNoun(r)}`).join(' and ')}${against}`
+        // "make a number of darts equal to 2 + the spell's level"
+        return `make ${o.runs.map((r: N) => r.times === 1 || r.times === undefined ? `one ${runNoun(r)}` : computed(r.times) && typeof r.activity === 'string' ? `a number of ${plural(runNoun(r))} equal to ${value(r.times)}` : `${value(r.times)} ${runNoun(r)}`).join(' and ')}${against}`
       }
       if ('pool' in o) {
         const p = o.pool
@@ -1745,7 +1747,8 @@ export function renderer(nameOf: (id: string) => string) {
     return `${cap(MOMENTS[x.at](what))}${x.when ? ` and ${clause(x.when)}` : ''}, the ${name(x.event)} event happens${whose}${fields.length ? ` (${fields.join('; ')})` : ''}.`
   }
 
-  function activity(a: N): string {
+  // `ranBy`: another activity of the entity runs this one, as Magic Missile's cast runs its darts
+  function activity(a: N, ranBy = false): string {
     const emitted = (a.emits ?? []).map(emitLine).join(' ')
     if (emitted && !a.outcomes && !a.step && !a.effects?.length && !a.action && !a.trigger && !a.cost?.length)
       return `${a.time ? `It takes ${value(a.time.amount)} ${a.time.unit}${a.time.amount === 1 ? '' : 's'}. ` : ''}${emitted}`
@@ -1784,6 +1787,7 @@ export function renderer(nameOf: (id: string) => string) {
     const body = within(forcer, () => step(a)) || (a.action ? `take the ${name(a.action)} action` : effectText)
     let lead: string
     if (costs[0] === 'one of your attacks') lead = `When you take the Attack action, you can replace one of your attacks${costs.length > 1 ? ` and spend ${list(costs.slice(1))}` : ''}: `
+    else if (a.standalone === false && ranBy) lead = cond ? `${cap(cond)}, ` : ''
     else if (a.standalone === false) lead = `As one of the attacks of an action that makes attacks, such as the Attack action${cond ? `, ${cond}` : ''}, `
     else if (a.trigger) lead = `${cap(trigger(a.trigger).when)}${cond ? `, ${cond}` : ''}, you can ${costs.length ? `${/^a use of|^\d/.test(costs[0]) ? 'spend' : 'use'} ${list(costs)}${named} to ` : 'choose to '}`
     else if (costs.length && costs[0].startsWith('movement')) lead = `${cond ? `${cap(cond)}, you` : 'You'} can spend ${list(costs)} to `
@@ -1798,7 +1802,7 @@ export function renderer(nameOf: (id: string) => string) {
     else if (lead.endsWith('to ')) joined = /^you /.test(body) ? lead + body.replace(/^you (can )?/, '')
       : !/^(the|that|this|each|every|it|its|a|an|any|your|on|if|unless|for|until|while|within|one|when|whenever|immediately)\b/.test(body) ? lead + body
       : `${lead.replace(/ (choose )?to $/, '').replace(/can$/, 'can use this feature')}. If you do, ${body}`
-    else joined = lead + body
+    else joined = lead ? lead + body : cap(body)
     // Once per casting on a roll: the bonus goes on one of the spell's rolls, not each
     const perCast = a.uses?.max === 1 && a.uses.recover?.length === 1 && a.uses.recover[0].on?.event === 'event:spell-cast' && a.trigger?.event === 'event:roll-made'
     const times = perCast ? ' You can do this to only one roll of each spell you cast.' : a.uses ? ` You can do this ${computed(a.uses.max) ? per(a.uses).replace(/^(.+?) times/, 'a number of times equal to $1') : per(a.uses)}.` : ''
@@ -1859,7 +1863,8 @@ export function renderer(nameOf: (id: string) => string) {
       if (e.stacks === 'levels') out.push(`It stacks in levels, up to ${e.maxLevel ?? 'any number'}.`)
       for (const [k, v] of Object.entries(e.values ?? {})) out.push(`${cap(humanize(k).replace(/^push drag lift/, 'push, drag, or lift'))}: ${value(v)}.`)
       for (const x of e.effects ?? []) out.push(effect(x))
-      for (const a of e.activities ?? []) out.push(`${a.name ?? cap(humanize(a.key))}. ${activity(a)}`)
+      const run = new Set(JSON.stringify(e.activities ?? []).match(/"runs":\[[^\]]*\]/g)?.flatMap((r) => [...r.matchAll(/"activity":"([a-z0-9-]+)"/g)].map((m) => m[1])))
+      for (const a of e.activities ?? []) out.push(`${a.name ?? cap(humanize(a.key))}. ${activity(a, run.has(a.key))}`)
       for (const f of e.features ?? []) if (typeof f === 'object' && 'choose' in f) out.push(chooseLine(f.choose, name))
       for (const x of e.startingEquipment ?? []) if ('choose' in x) out.push(chooseLine(x.choose, (y: N) => 'item' in y ? name(y.item) : `${value(y.amount)} ${name(y.currency)}`))
       if (e.firstClass?.length) out.push(`If this is your first class, you gain ${list(e.firstClass.map(name))}.`)

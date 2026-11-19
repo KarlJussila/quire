@@ -31,7 +31,161 @@
       "range": {
         "self": true
       },
-      "duration": "instant"
+      "duration": "instant",
+      "area": {
+        "shape": "area-shape:cone",
+        "size": 60,
+        "origin": "self",
+        "affects": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:dex"
+        }
+      },
+      "outcomes": [
+        {
+          "random": {
+            "dice": "1d8",
+            "results": [
+              {
+                "range": [
+                  1,
+                  1
+                ],
+                "outcomes": [
+                  {
+                    "damage": {
+                      "amount": "10d6",
+                      "type": "damage-type:fire"
+                    }
+                  }
+                ]
+              },
+              {
+                "range": [
+                  2,
+                  2
+                ],
+                "outcomes": [
+                  {
+                    "damage": {
+                      "amount": "10d6",
+                      "type": "damage-type:acid"
+                    }
+                  }
+                ]
+              },
+              {
+                "range": [
+                  3,
+                  3
+                ],
+                "outcomes": [
+                  {
+                    "damage": {
+                      "amount": "10d6",
+                      "type": "damage-type:lightning"
+                    }
+                  }
+                ]
+              },
+              {
+                "range": [
+                  4,
+                  4
+                ],
+                "outcomes": [
+                  {
+                    "damage": {
+                      "amount": "10d6",
+                      "type": "damage-type:poison"
+                    }
+                  }
+                ]
+              },
+              {
+                "range": [
+                  5,
+                  5
+                ],
+                "outcomes": [
+                  {
+                    "damage": {
+                      "amount": "10d6",
+                      "type": "damage-type:cold"
+                    }
+                  }
+                ]
+              },
+              {
+                "range": [
+                  6,
+                  6
+                ],
+                "outcomes": [
+                  {
+                    "applyState": {
+                      "state": "condition:restrained"
+                    }
+                  },
+                  {
+                    "prose": {
+                      "text": "It makes a Constitution save at the end of each of its turns: three successes end the spell, three failures turn it to stone (petrified).",
+                      "gap": {
+                        "category": "spell-mechanics",
+                        "name": "three saves to petrification"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "range": [
+                  7,
+                  7
+                ],
+                "outcomes": [
+                  {
+                    "applyState": {
+                      "state": "condition:blinded"
+                    }
+                  },
+                  {
+                    "prose": {
+                      "text": "It makes a Wisdom save at the start of your next turn: a success ends the blindness, a failure sends it to another plane of the DM's choosing.",
+                      "gap": {
+                        "category": "spell-mechanics",
+                        "name": "banishing ray"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "range": [
+                  8,
+                  8
+                ],
+                "outcomes": [
+                  {
+                    "prose": {
+                      "text": "The target is struck by two rays: roll twice more, rerolling any 8.",
+                      "gap": {
+                        "category": "spell-mechanics",
+                        "name": "two rays"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "otherwise": "half"
     }
   ]
 }

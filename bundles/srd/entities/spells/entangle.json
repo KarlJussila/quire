@@ -35,7 +35,38 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "area": {
+        "shape": "area-shape:square",
+        "size": 20,
+        "origin": "point",
+        "affects": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:str"
+        }
+      },
+      "outcomes": [
+        {
+          "applyState": {
+            "state": "condition:restrained",
+            "escape": {
+              "check": {
+                "ability": "ability:str"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "The area is difficult terrain for the duration."
     }
   ]
 }

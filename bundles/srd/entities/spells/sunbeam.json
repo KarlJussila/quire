@@ -40,7 +40,108 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "outcomes": [
+        {
+          "to": "self",
+          "applyState": {
+            "state": {
+              "effects": [],
+              "activities": [
+                {
+                  "key": "strike",
+                  "name": "Sunbeam",
+                  "cost": [
+                    {
+                      "resource": "action"
+                    }
+                  ],
+                  "area": {
+                    "shape": "area-shape:line",
+                    "size": 60,
+                    "width": 5,
+                    "origin": "self",
+                    "affects": {
+                      "pool": "any"
+                    }
+                  },
+                  "delivery": {
+                    "save": {
+                      "ability": "ability:con"
+                    }
+                  },
+                  "outcomes": [
+                    {
+                      "damage": {
+                        "amount": "6d8",
+                        "type": "damage-type:radiant"
+                      }
+                    },
+                    {
+                      "applyState": {
+                        "state": "condition:blinded",
+                        "ends": [
+                          {
+                            "event": "event:turn-start",
+                            "subject": "source",
+                            "next": true
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "otherwise": "half"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "then": {
+            "area": {
+              "shape": "area-shape:line",
+              "size": 60,
+              "width": 5,
+              "origin": "self",
+              "affects": {
+                "pool": "any"
+              }
+            },
+            "delivery": {
+              "save": {
+                "ability": "ability:con"
+              }
+            },
+            "outcomes": [
+              {
+                "damage": {
+                  "amount": "6d8",
+                  "type": "damage-type:radiant"
+                }
+              },
+              {
+                "applyState": {
+                  "state": "condition:blinded",
+                  "ends": [
+                    {
+                      "event": "event:turn-start",
+                      "subject": "source",
+                      "next": true
+                    }
+                  ]
+                }
+              }
+            ],
+            "otherwise": "half"
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "Undead and oozes have disadvantage on the save; a mote of sunlight in your hand sheds bright light in a 30-foot radius and dim light for 30 feet more."
     }
   ]
 }

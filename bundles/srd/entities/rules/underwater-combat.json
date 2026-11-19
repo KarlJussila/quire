@@ -26,7 +26,10 @@
               "roll": "roll:attack",
               "attack": {
                 "range": "melee",
-                "via": "weapon"
+                "via": [
+                  "weapon",
+                  "unarmed"
+                ]
               }
             }
           },

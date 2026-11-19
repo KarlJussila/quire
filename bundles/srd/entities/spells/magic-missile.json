@@ -31,7 +31,54 @@
       "range": {
         "distance": 120
       },
-      "duration": "instant"
+      "duration": "instant",
+      "outcomes": [
+        {
+          "runs": [
+            {
+              "activity": "dart",
+              "times": {
+                "sum": [
+                  2,
+                  {
+                    "slotLevel": true
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "dart",
+      "name": "Magic Missile",
+      "standalone": false,
+      "range": {
+        "distance": 120
+      },
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": "1d4+1",
+            "type": "damage-type:force"
+          }
+        }
+      ]
     }
   ]
 }

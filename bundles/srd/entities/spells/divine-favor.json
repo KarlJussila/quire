@@ -34,7 +34,48 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "outcomes": [
+        {
+          "to": "self",
+          "applyState": {
+            "state": {
+              "effects": [
+                {
+                  "type": "triggered",
+                  "on": {
+                    "event": "event:roll-resolved",
+                    "by": "self",
+                    "match": {
+                      "roll": "roll:attack",
+                      "success": true,
+                      "attack": {
+                        "via": [
+                          "weapon",
+                          "unarmed"
+                        ]
+                      }
+                    }
+                  },
+                  "step": {
+                    "target": {
+                      "who": "subject"
+                    },
+                    "outcomes": [
+                      {
+                        "damage": {
+                          "amount": "1d4",
+                          "type": "damage-type:radiant"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }
