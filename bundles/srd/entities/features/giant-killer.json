@@ -8,5 +8,69 @@
     "formatted": "When a Large or larger creature within 5 feet of you hits or misses you with an attack, you can use your reaction to attack that creature immediately after its attack, provided that you can see the creature.",
     "plain": "When a Large or larger creature within 5 feet of you hits or misses you with an attack, you can use your reaction to attack that creature immediately after its attack, provided that you can see the creature.",
     "wording": "srd"
-  }
+  },
+  "activities": [
+    {
+      "key": "giant-killer",
+      "name": "Giant Killer",
+      "trigger": {
+        "event": "event:roll-resolved",
+        "by": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "within": 5,
+                "of": "self"
+              },
+              {
+                "match": {
+                  "size": {
+                    "atLeast": "size:large"
+                  }
+                }
+              },
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        },
+        "subject": "self",
+        "match": {
+          "roll": "roll:attack"
+        }
+      },
+      "cost": [
+        {
+          "resource": "reaction"
+        }
+      ],
+      "target": {
+        "who": "actor"
+      },
+      "outcomes": [
+        {
+          "runs": [
+            {
+              "activity": {
+                "kind": "activity",
+                "where": {
+                  "match": {
+                    "delivery": {
+                      "attack": {
+                        "via": "weapon"
+                      }
+                    }
+                  }
+                }
+              },
+              "times": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }

@@ -8,5 +8,53 @@
     "formatted": "When a creature hits you with an attack roll, that creature has Disadvantage on all other attack rolls against you this turn.",
     "plain": "When a creature hits you with an attack roll, that creature has Disadvantage on all other attack rolls against you this turn.",
     "wording": "srd"
-  }
+  },
+  "effects": [
+    {
+      "type": "triggered",
+      "on": {
+        "event": "event:roll-resolved",
+        "by": {
+          "pool": "any"
+        },
+        "subject": "self",
+        "match": {
+          "roll": "roll:attack",
+          "success": true
+        }
+      },
+      "step": {
+        "outcomes": [
+          {
+            "applyState": {
+              "state": {
+                "effects": [
+                  {
+                    "type": "roll-mod",
+                    "mode": "disadvantage",
+                    "when": {
+                      "event": "event:roll-made",
+                      "by": "self",
+                      "subject": "source",
+                      "match": {
+                        "roll": "roll:attack"
+                      }
+                    }
+                  }
+                ],
+                "ends": [
+                  {
+                    "event": "event:turn-end",
+                    "subject": "self"
+                  }
+                ]
+              },
+              "source": "self"
+            },
+            "to": "actor"
+          }
+        ]
+      }
+    }
+  ]
 }

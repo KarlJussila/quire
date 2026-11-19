@@ -8,5 +8,42 @@
     "formatted": "When a hostile creature misses you with a melee attack, you can use your reaction to force that creature to repeat the same attack against another creature (other than itself) of your choice.",
     "plain": "When a hostile creature misses you with a melee attack, you can use your reaction to force that creature to repeat the same attack against another creature (other than itself) of your choice.",
     "wording": "srd"
-  }
+  },
+  "activities": [
+    {
+      "key": "stand-against-the-tide",
+      "name": "Stand Against the Tide",
+      "trigger": {
+        "event": "event:roll-resolved",
+        "by": {
+          "pool": "enemy"
+        },
+        "subject": "self",
+        "match": {
+          "roll": "roll:attack",
+          "success": false,
+          "attack": {
+            "range": "melee"
+          }
+        }
+      },
+      "cost": [
+        {
+          "resource": "reaction"
+        }
+      ],
+      "outcomes": [
+        {
+          "prose": {
+            "text": "Force the creature to repeat the same attack against another creature of your choice, other than itself.",
+            "gap": {
+              "category": "attack",
+              "name": "redirect the repeated attack"
+            }
+          },
+          "to": "self"
+        }
+      ]
+    }
+  ]
 }

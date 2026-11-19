@@ -8,5 +8,110 @@
     "formatted": "Once on each of your turns when you make an attack with a weapon, you can make another attack with the same weapon against a different creature that is within 5 feet of the original target, that is within the weapon's range, and that you haven't attacked this turn.",
     "plain": "Once on each of your turns when you make an attack with a weapon, you can make another attack with the same weapon against a different creature that is within 5 feet of the original target, that is within the weapon's range, and that you haven't attacked this turn.",
     "wording": "srd"
-  }
+  },
+  "activities": [
+    {
+      "key": "horde-breaker",
+      "name": "Horde Breaker",
+      "trigger": {
+        "event": "event:roll-made",
+        "by": "self",
+        "subject": {
+          "pool": "any",
+          "where": {
+            "kind": "creature"
+          }
+        },
+        "match": {
+          "roll": "roll:attack",
+          "attack": {
+            "via": "weapon"
+          }
+        }
+      },
+      "uses": {
+        "max": 1,
+        "recover": [
+          {
+            "on": {
+              "event": "event:turn-start",
+              "subject": "self"
+            },
+            "amount": "all"
+          }
+        ]
+      },
+      "target": {
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "kind": "creature"
+              },
+              {
+                "not": {
+                  "is": "subject"
+                }
+              },
+              {
+                "within": 5,
+                "of": "subject"
+              },
+              {
+                "not": {
+                  "happened": {
+                    "event": "event:roll-made",
+                    "by": "self",
+                    "subject": "target",
+                    "match": {
+                      "roll": "roll:attack"
+                    },
+                    "since": "turn-start"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "count": 1,
+        "select": "chosen"
+      },
+      "outcomes": [
+        {
+          "runs": [
+            {
+              "activity": {
+                "kind": "activity",
+                "where": {
+                  "match": {
+                    "delivery": {
+                      "attack": {
+                        "via": "weapon",
+                        "item": {
+                          "kind": "item",
+                          "where": {
+                            "event": "event:roll-made",
+                            "by": "self",
+                            "match": {
+                              "attack": {
+                                "item": "candidate"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "when": {
+        "turn": "self"
+      }
+    }
+  ]
 }

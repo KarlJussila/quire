@@ -13,10 +13,6 @@
     {
       "key": "superior-hunters-defense",
       "name": "Superior Hunter's Defense",
-      "when": {
-        "compare": "levels.class:ranger",
-        "atLeast": 15
-      },
       "trigger": {
         "event": "event:damaged",
         "subject": "self"

@@ -8,5 +8,57 @@
     "formatted": "When a creature hits you with an attack, you gain a +4 bonus to AC against all subsequent attacks made by that creature for the rest of the turn.",
     "plain": "When a creature hits you with an attack, you gain a +4 bonus to AC against all subsequent attacks made by that creature for the rest of the turn.",
     "wording": "srd"
-  }
+  },
+  "effects": [
+    {
+      "type": "triggered",
+      "on": {
+        "event": "event:roll-resolved",
+        "by": {
+          "pool": "any"
+        },
+        "subject": "self",
+        "match": {
+          "roll": "roll:attack",
+          "success": true
+        }
+      },
+      "step": {
+        "outcomes": [
+          {
+            "applyState": {
+              "state": {
+                "effects": [
+                  {
+                    "type": "change",
+                    "set": {
+                      "ac": {
+                        "$add": 4
+                      }
+                    },
+                    "when": {
+                      "event": "event:roll-made",
+                      "by": "source",
+                      "subject": "self",
+                      "match": {
+                        "roll": "roll:attack"
+                      }
+                    }
+                  }
+                ],
+                "ends": [
+                  {
+                    "event": "event:turn-end",
+                    "subject": "source"
+                  }
+                ]
+              },
+              "source": "actor"
+            },
+            "to": "self"
+          }
+        ]
+      }
+    }
+  ]
 }

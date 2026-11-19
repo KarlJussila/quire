@@ -8,5 +8,56 @@
     "formatted": "You can use your action to make a ranged attack against any number of creatures within 10 feet of a point you can see within your weapon's range. You must have ammunition for each target, as normal, and you make a separate attack roll for each target.",
     "plain": "You can use your action to make a ranged attack against any number of creatures within 10 feet of a point you can see within your weapon's range. You must have ammunition for each target, as normal, and you make a separate attack roll for each target.",
     "wording": "srd"
-  }
+  },
+  "activities": [
+    {
+      "key": "volley",
+      "name": "Volley",
+      "cost": [
+        {
+          "resource": "action"
+        }
+      ],
+      "area": {
+        "shape": "area-shape:sphere",
+        "size": 10,
+        "origin": "point",
+        "affects": {
+          "pool": "any",
+          "chosen": true
+        }
+      },
+      "outcomes": [
+        {
+          "runs": [
+            {
+              "activity": {
+                "kind": "activity",
+                "where": {
+                  "match": {
+                    "delivery": {
+                      "attack": {
+                        "range": [
+                          "ranged",
+                          "melee-or-ranged"
+                        ],
+                        "via": "weapon"
+                      }
+                    }
+                  }
+                }
+              },
+              "times": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "attack",
+      "name": "The point must be within your weapon's range, and you need a piece of ammunition for each target."
+    }
+  ]
 }
