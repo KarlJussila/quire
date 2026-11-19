@@ -1262,12 +1262,14 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         if (effect.type !== 'spell-access' || effect.to !== undefined) continue
         try {
           if (effect.when !== undefined && !test(effect.when, g)) continue
-          if (!Array.isArray(effect.spells)) throw new Unknown('every spell a test picks')
+          // A list of spells or picks, or one pick by its key (Magical Secrets' {chosen}); a filter alone is every spell it fits.
+          const entries = Array.isArray(effect.spells) ? effect.spells : plain(effect.spells) && 'chosen' in effect.spells ? [effect.spells] : undefined
+          if (!entries) throw new Unknown('every spell a test picks')
           // The ability may be a pick (Magic Initiate's), and the level it is cast at a value.
           let ability: string | undefined, castAt: number | undefined
           ability = abilityOf(effect, g)
           try { if (effect.castAt !== undefined) castAt = number(effect.castAt, g) } catch (e) { if (!(e instanceof Unknown)) throw e }
-          for (const entry of effect.spells)
+          for (const entry of entries)
             for (const spell of keysOf(entry, g) ?? [])
               out.push({ spell, how: effect.how as string, from: g.id, ...ability && { ability }, ...effect.counts === false && { counts: false },
                 ...typeof effect.countsAs === 'string' && { countsAs: effect.countsAs }, ...castAt !== undefined && { castAt } })

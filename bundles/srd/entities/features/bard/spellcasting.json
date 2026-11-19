@@ -74,6 +74,9 @@
             },
             "casterLevel": {
               "$base": "levels.class:bard"
+            },
+            "knownElsewhere": {
+              "$base": 0
             }
           }
         }
@@ -166,7 +169,15 @@
           "choose": {
             "key": "known",
             "name": "Bard Spells Known",
-            "count": "spellcasting.class:bard.known",
+            "count": {
+              "sum": [
+                "spellcasting.class:bard.known",
+                {
+                  "times": -1,
+                  "by": "spellcasting.class:bard.knownElsewhere"
+                }
+              ]
+            },
             "distinct": true,
             "from": [
               {

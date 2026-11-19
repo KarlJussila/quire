@@ -19,10 +19,6 @@
             "event": "event:turn-end"
           }
         }
-      },
-      "when": {
-        "compare": "levels.class:barbarian",
-        "atLeast": 15
       }
     }
   ]

@@ -55,10 +55,6 @@
             ]
           }
         }
-      },
-      "when": {
-        "compare": "levels.class:bard",
-        "atLeast": 5
       }
     }
   ]

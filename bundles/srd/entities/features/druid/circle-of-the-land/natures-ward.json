@@ -17,14 +17,17 @@
         "condition:frightened"
       ],
       "when": {
-        "event": "event:taking-damage",
+        "event": "event:state-applied",
         "subject": "self",
-        "match": {
-          "against": {
-            "creatureType": [
-              "creature-type:elemental",
-              "creature-type:fey"
-            ]
+        "by": {
+          "pool": "any",
+          "where": {
+            "match": {
+              "creatureType": [
+                "creature-type:elemental",
+                "creature-type:fey"
+              ]
+            }
           }
         }
       }
@@ -33,7 +36,8 @@
       "type": "defense",
       "immune": [
         "damage-type:poison",
-        "condition:poisoned"
+        "condition:poisoned",
+        "source-type:disease"
       ]
     }
   ]
