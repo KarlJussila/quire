@@ -12,10 +12,6 @@
   "group": "group:pact-boon",
   "gaps": [
     {
-      "category": "spellcasting",
-      "name": "Choose three cantrips from any class spell list; cast them at will only while the Book of Shadows is on your person, without counting them among known cantrips, and treat off-list choices as warlock spells."
-    },
-    {
       "category": "item-destruction",
       "name": "Replace a lost Book of Shadows in a 1-hour ceremony during a short or long rest, destroying the previous book; it turns to ash when you die."
     }
@@ -40,6 +36,17 @@
             }
           ]
         }
+      }
+    },
+    {
+      "type": "spell-access",
+      "spells": {
+        "chosen": "cantrips"
+      },
+      "how": "known",
+      "counts": false,
+      "when": {
+        "has": "item:book-of-shadows"
       }
     }
   ]

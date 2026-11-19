@@ -191,8 +191,9 @@ to the entity that gives it (a `change` whose `of` is a filter of
 activities, or names an entity: [effects.md](effects.md) "Changing
 things"); a change with a `variant` adds the changed activity beside the
 original. A spell's activities are
-listed once for each spellcasting ability it is cast with, at its own
-level, along with those of a state it puts on the caster (Produce Flame's
+listed once for each spellcasting ability it is cast with, at the lowest
+level of spell slot the character has of its level or higher (a Warlock's
+are all one level), or at its own level when it isn't cast with a slot, along with those of a state it puts on the caster (Produce Flame's
 hurl), each rule of a zone it makes (Spirit Guardians' save), and a step
 that follows its own (`then`). **The attacks** are the activities delivered by an attack, each with
 its roll and its damage worked out ([activities.md](activities.md), "What

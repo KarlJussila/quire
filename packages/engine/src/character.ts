@@ -1301,6 +1301,16 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   const castings = (): Gained[] => {
     const entries = (read('spellcasting') ?? {}) as Record<string, O>
     const out: Gained[] = []
+    // A spell cast with a slot is cast with the lowest the character has of its level or higher: a Warlock's are all one level.
+    const slotLevels: number[] = []
+    for (const g of gained)
+      for (const effect of effectsOf(g)) {
+        if (effect.type !== 'resource' || effect.group !== 'spell-slots' || typeof effect.key !== 'string') continue
+        const pool = read(`pools.${effect.key}`) as O | undefined
+        const level = plain(pool?.values) ? pool.values.level : undefined
+        if (typeof pool?.max === 'number' && pool.max > 0 && typeof level === 'number') slotLevels.push(level)
+      }
+    const slotFor = (level: number) => slotLevels.filter((l) => l >= level).sort((a, b) => a - b)[0] ?? level
     for (const h of spells()) {
       const found = resolve(catalog, h.spell)?.entity
       if (!found) continue
@@ -1309,7 +1319,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       const ability = h.ability ?? (cls ? entries[untagged(cls)]?.ability as string | undefined : undefined)
       if (out.some((c) => c.id === entity.id && c.ability === ability)) continue
       out.push({ id: entity.id, from: h.from, entity, picks: {}, ...cls && { class: cls }, ...ability && { ability },
-        ...typeof entity.level === 'number' && { slot: h.castAt ?? entity.level } })
+        ...typeof entity.level === 'number' && { slot: h.castAt ?? (entity.level > 0 && h.how !== 'innate' ? slotFor(entity.level) : entity.level) } })
     }
     return out
   }

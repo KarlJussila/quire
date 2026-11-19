@@ -157,6 +157,15 @@ test('a weapon gives one attack by rule, which its kind and properties change; a
   assert.deepEqual(got.items()[0].pools, { charges: { max: 7, spent: 3, current: 4 } })
 })
 
+test('a spell cast with a slot is cast with the lowest the character has of its level or higher', () => {
+  // A Warlock 5 has only level 3 slots, so a level 1 Hellish Rebuke is cast at level 3
+  const warlock = { ...ilsa, firstClass: 'class:warlock@2024', classes: { 'class:warlock@2024': [
+    { hp: 8, chosen: { 'feature:warlock/pact-magic@2024': { prepared: ['spell:hellish-rebuke@2024'] } } }, { hp: 5 }, { hp: 5 }, { hp: 5 }, { hp: 5 }] } } as Character
+  const got = workOut(load(ilsa.bundles as string[]), warlock)
+  assert.equal(got.read('pools.pact-magic.values.level'), 3)
+  assert.equal(got.saves().find((x) => x.id === 'spell:hellish-rebuke@2024')!.damage[0].amount, '4d10')
+})
+
 test('a roll lists its advantage, critical range, and least die, and what holds only at times', () => {
   const fighter = character('fighter-5')
   const attacks = workOut(load(fighter.bundles as string[]), fighter).attacks()
