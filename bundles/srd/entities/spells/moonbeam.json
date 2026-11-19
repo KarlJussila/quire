@@ -38,7 +38,89 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "outcomes": [
+        {
+          "to": "self",
+          "zone": {
+            "anchor": "point",
+            "area": {
+              "shape": "area-shape:cylinder",
+              "size": 5,
+              "height": 40
+            },
+            "on": [
+              {
+                "on": [
+                  {
+                    "event": "event:moved"
+                  },
+                  {
+                    "event": "event:turn-start"
+                  }
+                ],
+                "step": {
+                  "delivery": {
+                    "save": {
+                      "ability": "ability:con"
+                    }
+                  },
+                  "outcomes": [
+                    {
+                      "damage": {
+                        "amount": {
+                          "dice": {
+                            "count": {
+                              "sum": [
+                                0,
+                                {
+                                  "slotLevel": true
+                                }
+                              ]
+                            },
+                            "die": 10
+                          }
+                        },
+                        "type": "damage-type:radiant"
+                      }
+                    },
+                    {
+                      "prose": {
+                        "text": "A creature that is shape-shifted reverts to its true form and can't shape-shift until it leaves the Cylinder.",
+                        "gap": {
+                          "category": "spell-mechanics",
+                          "name": "reverting a shape-shifter"
+                        }
+                      }
+                    }
+                  ],
+                  "otherwise": "half"
+                },
+                "uses": {
+                  "max": 1,
+                  "recover": [
+                    {
+                      "on": {
+                        "event": "event:turn-start",
+                        "subject": {
+                          "pool": "any"
+                        }
+                      },
+                      "amount": "all"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "Dim light fills the cylinder; a shapechanger makes the save with disadvantage; you can use an action to move it 60 feet."
     }
   ]
 }

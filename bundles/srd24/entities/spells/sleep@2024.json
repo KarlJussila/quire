@@ -40,7 +40,41 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "area": {
+        "shape": "area-shape:sphere",
+        "size": 5,
+        "origin": "point",
+        "affects": {
+          "pool": "any",
+          "chosen": true
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:wis"
+        }
+      },
+      "outcomes": [
+        {
+          "applyState": {
+            "state": "condition:incapacitated",
+            "ends": [
+              {
+                "event": "event:turn-end",
+                "subject": "source",
+                "next": true
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "At the end of its next turn the target repeats the save, and on a failure has the Unconscious condition for the duration; the spell ends on a target that takes damage or that someone within 5 feet shakes awake as an action; creatures that don't sleep or are immune to Exhaustion succeed automatically."
     }
   ]
 }

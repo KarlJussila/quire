@@ -39,7 +39,73 @@
         "unit": "hour",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "outcomes": [
+        {
+          "to": "self",
+          "zone": {
+            "anchor": "point",
+            "area": {
+              "shape": "area-shape:cube",
+              "size": 20
+            },
+            "terrain": "difficult",
+            "obscured": "light",
+            "on": [
+              {
+                "on": [
+                  {
+                    "event": "event:moved"
+                  },
+                  {
+                    "event": "event:turn-start"
+                  }
+                ],
+                "step": {
+                  "delivery": {
+                    "save": {
+                      "ability": "ability:dex"
+                    }
+                  },
+                  "outcomes": [
+                    {
+                      "applyState": {
+                        "state": "condition:restrained",
+                        "escape": {
+                          "check": {
+                            "ability": "ability:str",
+                            "skill": "skill:athletics"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "uses": {
+                  "max": 1,
+                  "recover": [
+                    {
+                      "on": {
+                        "event": "event:turn-start",
+                        "subject": {
+                          "pool": "any"
+                        }
+                      },
+                      "amount": "all"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "Webs not anchored between two solid masses or layered over a surface collapse, and the spell ends at the start of your next turn; the Restrained condition lasts while the creature is in the webs; webs exposed to fire burn away in 1 round, dealing 2d4 Fire damage to a creature that starts its turn in the fire."
     }
   ]
 }

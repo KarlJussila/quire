@@ -35,7 +35,54 @@
       "range": {
         "distance": 300
       },
-      "duration": "instant"
+      "duration": "instant",
+      "area": {
+        "shape": "area-shape:cylinder",
+        "size": 20,
+        "height": 40,
+        "origin": "point",
+        "affects": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:dex"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": {
+              "dice": {
+                "count": {
+                  "sum": [
+                    -2,
+                    {
+                      "slotLevel": true
+                    }
+                  ]
+                },
+                "die": 8
+              }
+            },
+            "type": "damage-type:bludgeoning"
+          }
+        },
+        {
+          "damage": {
+            "amount": "4d6",
+            "type": "damage-type:cold"
+          }
+        }
+      ],
+      "otherwise": "half"
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "Hailstones make the area difficult terrain until the end of your next turn."
     }
   ]
 }

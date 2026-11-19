@@ -33,7 +33,42 @@
       "range": {
         "distance": 60
       },
-      "duration": "instant"
+      "duration": "instant",
+      "area": {
+        "shape": "area-shape:cylinder",
+        "size": 10,
+        "height": 40,
+        "origin": "point",
+        "affects": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:dex"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": "4d6",
+            "type": "damage-type:fire"
+          }
+        },
+        {
+          "damage": {
+            "amount": "4d6",
+            "type": "damage-type:radiant"
+          }
+        }
+      ],
+      "otherwise": "half"
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "With a higher-level slot, the fire or the radiant damage (your choice) increases by 1d6 for each slot level above 5th."
     }
   ]
 }

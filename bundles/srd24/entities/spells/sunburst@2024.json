@@ -36,7 +36,47 @@
       "range": {
         "distance": 150
       },
-      "duration": "instant"
+      "duration": "instant",
+      "area": {
+        "shape": "area-shape:sphere",
+        "size": 60,
+        "origin": "point",
+        "affects": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:con"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": "12d6",
+            "type": "damage-type:radiant"
+          }
+        },
+        {
+          "applyState": {
+            "state": "condition:blinded",
+            "repeatSave": {
+              "on": {
+                "event": "event:turn-end",
+                "subject": "self"
+              },
+              "ability": "ability:con"
+            }
+          }
+        }
+      ],
+      "otherwise": "half"
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "This spell dispels Darkness in its area that was created by any spell."
     }
   ]
 }

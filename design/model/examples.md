@@ -92,7 +92,7 @@ one. The grammar for each part is in the other files of this folder.
                         "when": { "match": { "creatureType": [ "creature-type:undead",
                                                                "creature-type:fiend" ] } } } ] } ] }
 
-// Spirit Guardians (SRD 5.1): a zone anchored to the caster
+// Spirit Guardians (SRD 5.1): a zone anchored to the caster; its save has no DC, since that is the casting's
 { "activities": [ { "key": "cast", "action": "action:cast-a-spell", "cost": [ { "resource": "action" } ],
     "range": { "self": true }, "concentration": true,
     "duration": { "amount": 10, "unit": "minute", "upTo": true },
@@ -103,11 +103,11 @@ one. The grammar for each part is in the other files of this folder.
         "on": [ { "on": [ { "event": "event:moved" }, { "event": "event:turn-start" } ],
                   "uses": { "max": 1, "recover": [ { "on": { "event": "event:turn-start", "subject": { "pool": "any" } }, "amount": "all" } ] },
                   "step": {
-                    "delivery": { "save": { "ability": "ability:wis", "dc": { "spellcasting": "dc" } } },
+                    "delivery": { "save": { "ability": "ability:wis" } },
                     "outcomes": [
                       { "damage": { "amount": { "dice": { "count": { "slotLevel": true }, "die": 8 } },
                                     "type": "damage-type:necrotic" },
-                        "when": { "creature": "source", "where": { "alignment": "alignment:evil" } },
+                        "when": { "creature": "source", "where": { "match": { "alignment": "alignment:evil" } } },
                         "otherwise": [ { "damage": { "amount": { "dice": { "count": { "slotLevel": true }, "die": 8 } },
                                                      "type": "damage-type:radiant" } } ] } ],
                     "otherwise": "half" } } ] } } ] } ] }

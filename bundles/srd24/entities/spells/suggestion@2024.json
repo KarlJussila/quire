@@ -40,7 +40,42 @@
         "unit": "hour",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:wis"
+        }
+      },
+      "outcomes": [
+        {
+          "applyState": {
+            "state": "condition:charmed"
+          }
+        },
+        {
+          "prose": {
+            "text": "The Charmed target pursues the suggestion, described in no more than 25 words, to the best of its ability; the spell ends for it once the activity is done, or if you or your allies deal damage to it.",
+            "gap": {
+              "category": "spell-mechanics",
+              "name": "pursuing a suggestion"
+            }
+          }
+        }
+      ]
     }
   ]
 }

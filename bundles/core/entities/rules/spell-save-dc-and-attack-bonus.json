@@ -5,7 +5,7 @@
     "book": "core"
   },
   "text": {
-    "plain": "Each source of a creature's spellcasting has a spellcasting ability. Its spell save DC is 8 plus the creature's proficiency bonus plus that ability's modifier, and its spell attack bonus is the proficiency bonus plus that modifier."
+    "plain": "Each source of a creature's spellcasting has a spellcasting ability. Its spell save DC is 8 plus the creature's proficiency bonus plus that ability's modifier, its spell attack bonus is the proficiency bonus plus that modifier, and its spellcasting modifier is that ability's modifier."
   },
   "group": "group:character",
   "appliesTo": {
@@ -33,6 +33,9 @@
                 "modifiers.{ability}"
               ]
             }
+          },
+          "mod": {
+            "$base": "modifiers.{ability}"
           }
         }
       }

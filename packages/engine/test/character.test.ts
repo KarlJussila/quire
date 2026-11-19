@@ -195,3 +195,15 @@ test('a change can name an entity: a spell\'s own values, or an activity it adds
   assert.ok(unarmed.some((a) => a.damage[0].type === 'damage-type:force'), "Empowered Strikes' Force damage, beside the Bludgeoning")
   assert.ok(unarmed.some((a) => a.damage[0].type === 'damage-type:bludgeoning'))
 })
+
+test("a spell's zone lists its save, and a spell that adds the caster's modifier reads the casting's", () => {
+  const cleric = character('cleric-5-2014')
+  const got = workOut(load(cleric.bundles as string[]), cleric)
+  const guardians = got.saves().filter((s) => s.id === 'spell:spirit-guardians')
+  assert.equal(guardians.length, 1)
+  assert.deepEqual([guardians[0].dc, guardians[0].damage[0].amount, guardians[0].damage[0].type], [15, '3d8', ['damage-type:necrotic', 'damage-type:radiant']],
+    'radiant, or necrotic for an evil caster, which the sheet can\'t tell')
+  const weapon = got.attacks().filter((a) => a.id === 'spell:spiritual-weapon')
+  assert.equal(weapon.length, 1, 'the attack when cast and the one each later turn show alike')
+  assert.deepEqual([weapon[0].toHit.total, weapon[0].damage[0].amount], [7, '1d8+4'])
+})

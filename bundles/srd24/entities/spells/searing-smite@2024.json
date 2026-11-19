@@ -31,7 +31,89 @@
       "duration": {
         "amount": 1,
         "unit": "minute"
-      }
+      },
+      "trigger": {
+        "event": "event:roll-resolved",
+        "by": "self",
+        "match": {
+          "roll": "roll:attack",
+          "success": true,
+          "attack": {
+            "range": "melee",
+            "via": [
+              "weapon",
+              "unarmed"
+            ]
+          }
+        }
+      },
+      "target": {
+        "who": "subject"
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": {
+              "dice": {
+                "count": {
+                  "sum": [
+                    0,
+                    {
+                      "slotLevel": true
+                    }
+                  ]
+                },
+                "die": 6
+              }
+            },
+            "type": "damage-type:fire"
+          }
+        },
+        {
+          "applyState": {
+            "state": {
+              "effects": [
+                {
+                  "type": "triggered",
+                  "on": {
+                    "event": "event:turn-start",
+                    "subject": "self"
+                  },
+                  "step": {
+                    "outcomes": [
+                      {
+                        "damage": {
+                          "amount": {
+                            "dice": {
+                              "count": {
+                                "sum": [
+                                  0,
+                                  {
+                                    "slotLevel": true
+                                  }
+                                ]
+                              },
+                              "die": 6
+                            }
+                          },
+                          "type": "damage-type:fire"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "repeatSave": {
+              "on": {
+                "event": "event:turn-start",
+                "subject": "self"
+              },
+              "ability": "ability:con"
+            }
+          }
+        }
+      ]
     }
   ]
 }

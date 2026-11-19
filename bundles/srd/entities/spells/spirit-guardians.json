@@ -38,7 +38,118 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "outcomes": [
+        {
+          "to": "self",
+          "zone": {
+            "anchor": "self",
+            "area": {
+              "shape": "area-shape:emanation",
+              "size": 15
+            },
+            "affects": {
+              "pool": "any",
+              "chosen": "except"
+            },
+            "effects": [
+              {
+                "type": "change",
+                "set": {
+                  "speeds": {
+                    "$where": true,
+                    "speed": {
+                      "$multiply": 0.5
+                    }
+                  }
+                }
+              }
+            ],
+            "on": [
+              {
+                "on": [
+                  {
+                    "event": "event:moved"
+                  },
+                  {
+                    "event": "event:turn-start"
+                  }
+                ],
+                "step": {
+                  "delivery": {
+                    "save": {
+                      "ability": "ability:wis"
+                    }
+                  },
+                  "outcomes": [
+                    {
+                      "damage": {
+                        "amount": {
+                          "dice": {
+                            "count": {
+                              "sum": [
+                                0,
+                                {
+                                  "slotLevel": true
+                                }
+                              ]
+                            },
+                            "die": 8
+                          }
+                        },
+                        "type": "damage-type:necrotic"
+                      },
+                      "when": {
+                        "creature": "source",
+                        "where": {
+                          "match": {
+                            "alignment": "alignment:evil"
+                          }
+                        }
+                      },
+                      "otherwise": [
+                        {
+                          "damage": {
+                            "amount": {
+                              "dice": {
+                                "count": {
+                                  "sum": [
+                                    0,
+                                    {
+                                      "slotLevel": true
+                                    }
+                                  ]
+                                },
+                                "die": 8
+                              }
+                            },
+                            "type": "damage-type:radiant"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "otherwise": "half"
+                },
+                "uses": {
+                  "max": 1,
+                  "recover": [
+                    {
+                      "on": {
+                        "event": "event:turn-start",
+                        "subject": {
+                          "pool": "any"
+                        }
+                      },
+                      "amount": "all"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
     }
   ]
 }

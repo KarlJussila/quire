@@ -36,7 +36,65 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:con"
+        }
+      },
+      "outcomes": [
+        {
+          "applyState": {
+            "state": {
+              "effects": [
+                {
+                  "type": "roll-mod",
+                  "mode": "disadvantage",
+                  "when": {
+                    "event": "event:roll-made",
+                    "by": "self",
+                    "match": {
+                      "ability": "ability:str"
+                    }
+                  }
+                }
+              ]
+            },
+            "repeatSave": {
+              "on": {
+                "event": "event:turn-end",
+                "subject": "self"
+              }
+            }
+          }
+        },
+        {
+          "prose": {
+            "text": "The target also subtracts 1d8 from all its damage rolls.",
+            "gap": {
+              "category": "spell-mechanics",
+              "name": "subtracting from damage"
+            }
+          }
+        }
+      ],
+      "otherwise": [
+        {
+          "prose": {
+            "text": "The target has Disadvantage on the next attack roll it makes until the start of your next turn.",
+            "gap": {
+              "category": "spell-mechanics",
+              "name": "disadvantage on the next attack"
+            }
+          }
+        }
+      ]
     }
   ]
 }

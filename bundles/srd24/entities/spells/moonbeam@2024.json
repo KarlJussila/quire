@@ -38,7 +38,137 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "outcomes": [
+        {
+          "to": "self",
+          "zone": {
+            "anchor": "point",
+            "area": {
+              "shape": "area-shape:cylinder",
+              "size": 5,
+              "height": 40
+            },
+            "on": [
+              {
+                "on": [
+                  {
+                    "event": "event:moved"
+                  },
+                  {
+                    "event": "event:turn-end"
+                  }
+                ],
+                "step": {
+                  "delivery": {
+                    "save": {
+                      "ability": "ability:con"
+                    }
+                  },
+                  "outcomes": [
+                    {
+                      "damage": {
+                        "amount": {
+                          "dice": {
+                            "count": {
+                              "sum": [
+                                0,
+                                {
+                                  "slotLevel": true
+                                }
+                              ]
+                            },
+                            "die": 10
+                          }
+                        },
+                        "type": "damage-type:radiant"
+                      }
+                    },
+                    {
+                      "prose": {
+                        "text": "A creature that is shape-shifted reverts to its true form and can't shape-shift until it leaves the Cylinder.",
+                        "gap": {
+                          "category": "spell-mechanics",
+                          "name": "reverting a shape-shifter"
+                        }
+                      }
+                    }
+                  ],
+                  "otherwise": "half"
+                },
+                "uses": {
+                  "max": 1,
+                  "recover": [
+                    {
+                      "on": {
+                        "event": "event:turn-start",
+                        "subject": {
+                          "pool": "any"
+                        }
+                      },
+                      "amount": "all"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "then": {
+            "area": {
+              "shape": "area-shape:cylinder",
+              "size": 5,
+              "height": 40,
+              "origin": "point",
+              "affects": {
+                "pool": "any"
+              }
+            },
+            "delivery": {
+              "save": {
+                "ability": "ability:con"
+              }
+            },
+            "outcomes": [
+              {
+                "damage": {
+                  "amount": {
+                    "dice": {
+                      "count": {
+                        "sum": [
+                          0,
+                          {
+                            "slotLevel": true
+                          }
+                        ]
+                      },
+                      "die": 10
+                    }
+                  },
+                  "type": "damage-type:radiant"
+                }
+              },
+              {
+                "prose": {
+                  "text": "A creature that is shape-shifted reverts to its true form and can't shape-shift until it leaves the Cylinder.",
+                  "gap": {
+                    "category": "spell-mechanics",
+                    "name": "reverting a shape-shifter"
+                  }
+                }
+              }
+            ],
+            "otherwise": "half"
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "Dim Light fills the Cylinder; the save is also made when the Cylinder moves into a creature's space; you can take a Magic action to move it up to 60 feet."
     }
   ]
 }

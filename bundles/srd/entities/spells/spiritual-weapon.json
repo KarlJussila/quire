@@ -32,7 +32,134 @@
       "duration": {
         "amount": 1,
         "unit": "minute"
-      }
+      },
+      "outcomes": [
+        {
+          "to": "self",
+          "applyState": {
+            "state": {
+              "effects": [],
+              "activities": [
+                {
+                  "key": "strike",
+                  "name": "Spiritual Weapon",
+                  "cost": [
+                    {
+                      "resource": "bonus-action"
+                    }
+                  ],
+                  "delivery": {
+                    "attack": {
+                      "range": "melee",
+                      "via": "spell"
+                    }
+                  },
+                  "target": {
+                    "count": 1,
+                    "who": {
+                      "pool": "any"
+                    }
+                  },
+                  "outcomes": [
+                    {
+                      "damage": {
+                        "amount": {
+                          "sum": [
+                            {
+                              "dice": {
+                                "count": {
+                                  "sum": [
+                                    1,
+                                    {
+                                      "divide": {
+                                        "sum": [
+                                          -2,
+                                          {
+                                            "slotLevel": true
+                                          }
+                                        ]
+                                      },
+                                      "by": 2,
+                                      "round": "down"
+                                    }
+                                  ]
+                                },
+                                "die": 8
+                              }
+                            },
+                            {
+                              "spellcasting": "mod"
+                            }
+                          ]
+                        },
+                        "type": "damage-type:force"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "then": {
+            "delivery": {
+              "attack": {
+                "range": "melee",
+                "via": "spell"
+              }
+            },
+            "target": {
+              "count": 1,
+              "who": {
+                "pool": "any"
+              }
+            },
+            "outcomes": [
+              {
+                "damage": {
+                  "amount": {
+                    "sum": [
+                      {
+                        "dice": {
+                          "count": {
+                            "sum": [
+                              1,
+                              {
+                                "divide": {
+                                  "sum": [
+                                    -2,
+                                    {
+                                      "slotLevel": true
+                                    }
+                                  ]
+                                },
+                                "by": 2,
+                                "round": "down"
+                              }
+                            ]
+                          },
+                          "die": 8
+                        }
+                      },
+                      {
+                        "spellcasting": "mod"
+                      }
+                    ]
+                  },
+                  "type": "damage-type:force"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "The attack is against a creature within 5 feet of the weapon, which moves up to 20 feet before each later attack."
     }
   ]
 }

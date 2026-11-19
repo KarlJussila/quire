@@ -34,7 +34,116 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "outcomes": [
+        {
+          "to": "self",
+          "applyState": {
+            "state": {
+              "effects": [],
+              "activities": [
+                {
+                  "key": "strike",
+                  "name": "Spiritual Weapon",
+                  "cost": [
+                    {
+                      "resource": "bonus-action"
+                    }
+                  ],
+                  "delivery": {
+                    "attack": {
+                      "range": "melee",
+                      "via": "spell"
+                    }
+                  },
+                  "target": {
+                    "count": 1,
+                    "who": {
+                      "pool": "any"
+                    }
+                  },
+                  "outcomes": [
+                    {
+                      "damage": {
+                        "amount": {
+                          "sum": [
+                            {
+                              "dice": {
+                                "count": {
+                                  "sum": [
+                                    -1,
+                                    {
+                                      "slotLevel": true
+                                    }
+                                  ]
+                                },
+                                "die": 8
+                              }
+                            },
+                            {
+                              "spellcasting": "mod"
+                            }
+                          ]
+                        },
+                        "type": "damage-type:force"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "then": {
+            "delivery": {
+              "attack": {
+                "range": "melee",
+                "via": "spell"
+              }
+            },
+            "target": {
+              "count": 1,
+              "who": {
+                "pool": "any"
+              }
+            },
+            "outcomes": [
+              {
+                "damage": {
+                  "amount": {
+                    "sum": [
+                      {
+                        "dice": {
+                          "count": {
+                            "sum": [
+                              -1,
+                              {
+                                "slotLevel": true
+                              }
+                            ]
+                          },
+                          "die": 8
+                        }
+                      },
+                      {
+                        "spellcasting": "mod"
+                      }
+                    ]
+                  },
+                  "type": "damage-type:force"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "The attack is against a creature within 5 feet of the weapon, which moves up to 20 feet before each later attack."
     }
   ]
 }

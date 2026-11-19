@@ -85,7 +85,7 @@ export interface Attack {
   /** The ability used: the best of those the attack may use. */
   ability?: string
   toHit: Roll
-  damage: { amount: number | string; bonus: Roll; type: unknown }[]
+  damage: { amount: number | string; bonus: Roll; type: unknown }[] // type: a list when it is one or another by a test the sheet can't make
   /** How many attacks one use makes, where another activity of the same entity runs this one several times:
    *  Eldritch Blast's beams, Scorching Ray's rays. */
   times?: number
@@ -98,7 +98,7 @@ export interface Save {
   name: string
   ability: string[]
   dc: number
-  damage: { amount: number | string; bonus: Roll; type: unknown }[]
+  damage: { amount: number | string; bonus: Roll; type: unknown }[] // type: a list when it is one or another by a test the sheet can't make
   /** What a successful save does: half the damage, or other outcomes. */
   otherwise?: unknown
 }
@@ -698,6 +698,10 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       return value((v.byLevel as O)[String(step)], holder)
     }
     if ('if' in v) return value(test(v.if, holder) ? v.then : v.else, holder)
+    if (typeof v.spellcasting === 'string') {
+      if (holder.ability === undefined) throw new Unknown('a number of the casting, which only a spell being cast shows')
+      return casting(holder, v.spellcasting)
+    }
     if (v.slotLevel === true) {
       if (holder.slot === undefined) throw new Unknown('the slot level, which only a casting shows')
       return holder.slot
@@ -1088,9 +1092,18 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     const changes = gained.flatMap((h) => effectsOf(h).filter((e): e is O => plain(e) && e.type === 'change' && e.to === undefined
       && plain(e.of) && e.of.kind === 'activity').map((effect) => ({ h, effect })))
     const out: { from: Gained; activity: O }[] = []
-    // What an activity gives the one using it while a state it applies lasts: Produce Flame's hurl.
-    const given = (a: unknown) => list(plain(a) ? a.outcomes : undefined).flatMap((o) =>
-      plain(o) && o.to === 'self' && plain(o.applyState) && plain(o.applyState.state) ? list(o.applyState.state.activities) : [])
+    // What an activity gives the one using it while a state it applies lasts (Produce Flame's hurl), what a zone it
+    // makes does to those in it (Spirit Guardians' save), and a step that follows its own: each as an activity of its
+    // own, keyed as a form of the activity, so one that shows the same numbers isn't listed twice.
+    const given = (a: unknown): unknown[] => !plain(a) ? [] : list(a.outcomes).flatMap((o) => {
+      if (!plain(o)) return []
+      const part = (step: unknown, key: string) => ({ ...step as O, key: `${a.key}/${key}`, ...a.name !== undefined && { name: a.name } })
+      if (o.to === 'self' && plain(o.applyState) && plain(o.applyState.state)) return list(o.applyState.state.activities)
+      if (plain(o.then)) return [part(o.then, 'then')]
+      if (!plain(o.zone)) return []
+      const rules = list(o.zone.on).filter((r): r is O => plain(r) && plain(r.step))
+      return rules.map((r, i) => part(r.step, `zone${rules.length > 1 ? `-${i + 1}` : ''}`))
+    })
     for (const g of [...gained, ...castings()])
       for (const a of list(g.entity.activities).flatMap((x) => [x, ...given(x)])) {
         if (!plain(a)) continue
@@ -1171,31 +1184,40 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
 
   /** A variant that changes nothing the sheet shows of an attack or save (Distant Spell's range) isn't listed beside it. */
   const sameForm = (a: Attack | Save, b: Attack | Save): boolean => {
-    if (a.id !== b.id || a.key.includes('/') || a.key !== b.key.split('/')[0]) return false
-    const { key: _a, name: _an, ...x } = a
-    const { key: _b, name: _bn, ...y } = b
-    return JSON.stringify(x) === JSON.stringify(y)
+    if (a.id !== b.id) return false
+    const { key: _a, name: an, ...x } = a
+    const { key: _b, name: bn, ...y } = b
+    if (JSON.stringify(x) !== JSON.stringify(y)) return false
+    // A variant that shows the same as its original (Distant Spell's range), or two parts of one entity the sheet
+    // shows alike (Moonbeam's save when it appears and its save for entering)
+    return an === bn || !a.key.includes('/') && a.key === b.key.split('/')[0]
   }
 
   /** The damage an activity's outcomes deal, each with what the rules add to its roll. */
   const damageOf = (a: O, g: Gained, fields: O, item?: Gained) => list(a.outcomes).filter((o): o is O => plain(o) && plain(o.damage)).map((o) => {
     const d = o.damage as O
     // A type that is a pick, or a value of one (a Draconic Ancestry's), is the type picked.
-    const type = plain(d.type) && d.type.of === 'weapon' ? ((item?.entity.weapon as O | undefined)?.damage as O | undefined)?.type
-      : plain(d.type) && !('of' in d.type) ? keysOf(d.type, g)?.[0] ?? d.type : d.type
-    return { amount: amountOf(d.amount, g), bonus: rollWith({ roll: 'roll:damage', ...fields }), type }
+    const typeOf = (t: unknown) => plain(t) && t.of === 'weapon' ? ((item?.entity.weapon as O | undefined)?.damage as O | undefined)?.type
+      : plain(t) && !('of' in t) ? keysOf(t, g)?.[0] ?? t : t
+    // The same amount of another type when a test the sheet can't make fails: Spirit Guardians' necrotic for an evil caster, otherwise radiant.
+    const instead = o.when !== undefined ? list(o.otherwise).filter((x): x is O => plain(x) && plain(x.damage)) : []
+    const types = instead.length === 1 && JSON.stringify((instead[0].damage as O).amount) === JSON.stringify(d.amount)
+      ? [typeOf(d.type), typeOf((instead[0].damage as O).type)] : undefined
+    return { amount: amountOf(d.amount, g), bonus: rollWith({ roll: 'roll:damage', ...fields }), type: types ?? typeOf(d.type) }
   })
   /** An outcome's amount, where a test in it reads the recipient, which the sheet doesn't know: a homebrew cantrip's "1d8 or 1d12" by whether the target is hurt. */
   const amountOf = (v: unknown, g: Gained): number | string =>
     plain(v) && 'if' in v ? [...new Set([amountOf(v.then, g), amountOf(v.else, g)])].join(' or ') : value(v, g) as number | string
 
-  /** The save DC a spell is cast with: its class's, or that of the class or feature whose ability it uses. */
-  const castingDc = (g: Gained): number => {
+  /** A number a spell is cast with (its save DC, attack bonus, or spellcasting ability modifier): its class's, or that
+   *  of the class or feature whose ability it uses. */
+  function casting(g: Gained, field: string): number {
     const entries = (read('spellcasting') ?? {}) as Record<string, O>
     const entry = (g.class ? entries[untagged(g.class)] : undefined) ?? entries[untagged(g.from)] ?? Object.values(entries).find((e) => e.ability === g.ability)
-    if (typeof entry?.dc !== 'number') throw new Unknown(`the save DC of a spell cast with ${g.ability ?? 'no spellcasting ability'}`)
-    return entry.dc
+    if (typeof entry?.[field] !== 'number') throw new Unknown(`the spellcasting ${field} of a spell cast with ${g.ability ?? 'no spellcasting ability'}`)
+    return entry[field] as number
   }
+  const castingDc = (g: Gained): number => casting(g, 'dc')
 
   const saves = (): Save[] => {
     const out: Save[] = []

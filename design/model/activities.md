@@ -76,7 +76,10 @@ printed outright, as a stat block's is, and then nothing else is added.
 different numbers: the spellcasting ability and spell save DC of the class
 or feature it is cast through, or what a `cast` outcome's `stats` gives (a
 wand's DC 15). The damage roll of a spell attack adds no ability modifier;
-a feature that adds one (Agonizing Blast) is a `change` of that roll.
+a feature that adds one (Agonizing Blast) is a `change` of that roll. A
+spell that adds "your spellcasting ability modifier" itself reads the
+casting's number as a Value, `{spellcasting: "mod"}` (or `"dc"` or
+`"attack"`): Spiritual Weapon's `{sum: [1d8, {spellcasting: "mod"}]}`.
 
 **A weapon has one attack, which a rule for items gives it.** No weapon
 carries an activity. `rule:weapon-attack` applies to every weapon and gives

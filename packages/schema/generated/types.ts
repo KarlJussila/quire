@@ -28,6 +28,8 @@ by?: Value
 } | {
 slotLevel: true
 } | {
+spellcasting: ("mod" | "dc" | "attack")
+} | {
 value: string
 /**
  * A flat id: kind:key
@@ -320,6 +322,8 @@ column?: string
 by?: Value
 } | {
 slotLevel: true
+} | {
+spellcasting: ("mod" | "dc" | "attack")
 } | {
 value: string
 /**

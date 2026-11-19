@@ -40,7 +40,118 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "outcomes": [
+        {
+          "to": "self",
+          "zone": {
+            "anchor": "point",
+            "area": {
+              "shape": "area-shape:line",
+              "size": 60,
+              "width": 1,
+              "height": 20
+            },
+            "blocks": [
+              "sight"
+            ],
+            "on": [
+              {
+                "on": [
+                  {
+                    "event": "event:moved"
+                  },
+                  {
+                    "event": "event:turn-end"
+                  }
+                ],
+                "step": {
+                  "outcomes": [
+                    {
+                      "damage": {
+                        "amount": {
+                          "dice": {
+                            "count": {
+                              "sum": [
+                                1,
+                                {
+                                  "slotLevel": true
+                                }
+                              ]
+                            },
+                            "die": 8
+                          }
+                        },
+                        "type": "damage-type:fire"
+                      }
+                    }
+                  ]
+                },
+                "uses": {
+                  "max": 1,
+                  "recover": [
+                    {
+                      "on": {
+                        "event": "event:turn-start",
+                        "subject": {
+                          "pool": "any"
+                        }
+                      },
+                      "amount": "all"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "then": {
+            "area": {
+              "shape": "area-shape:line",
+              "size": 60,
+              "width": 1,
+              "height": 20,
+              "origin": "point",
+              "affects": {
+                "pool": "any"
+              }
+            },
+            "delivery": {
+              "save": {
+                "ability": "ability:dex"
+              }
+            },
+            "outcomes": [
+              {
+                "damage": {
+                  "amount": {
+                    "dice": {
+                      "count": {
+                        "sum": [
+                          1,
+                          {
+                            "slotLevel": true
+                          }
+                        ]
+                      },
+                      "die": 8
+                    }
+                  },
+                  "type": "damage-type:fire"
+                }
+              }
+            ],
+            "otherwise": "half"
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "The wall can be a ring 20 feet across; only one side, chosen when you cast it, deals damage, to each creature that ends its turn within 10 feet of that side."
     }
   ]
 }

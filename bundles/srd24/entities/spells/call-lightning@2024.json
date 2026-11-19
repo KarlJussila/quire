@@ -35,7 +35,107 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "outcomes": [
+        {
+          "to": "self",
+          "applyState": {
+            "state": {
+              "effects": [],
+              "activities": [
+                {
+                  "key": "strike",
+                  "name": "Call Lightning",
+                  "cost": [
+                    {
+                      "resource": "action"
+                    }
+                  ],
+                  "area": {
+                    "shape": "area-shape:sphere",
+                    "size": 5,
+                    "origin": "point",
+                    "affects": {
+                      "pool": "any"
+                    }
+                  },
+                  "delivery": {
+                    "save": {
+                      "ability": "ability:dex"
+                    }
+                  },
+                  "outcomes": [
+                    {
+                      "damage": {
+                        "amount": {
+                          "dice": {
+                            "count": {
+                              "sum": [
+                                0,
+                                {
+                                  "slotLevel": true
+                                }
+                              ]
+                            },
+                            "die": 10
+                          }
+                        },
+                        "type": "damage-type:lightning"
+                      }
+                    }
+                  ],
+                  "otherwise": "half",
+                  "action": "action:magic"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "then": {
+            "area": {
+              "shape": "area-shape:sphere",
+              "size": 5,
+              "origin": "point",
+              "affects": {
+                "pool": "any"
+              }
+            },
+            "delivery": {
+              "save": {
+                "ability": "ability:dex"
+              }
+            },
+            "outcomes": [
+              {
+                "damage": {
+                  "amount": {
+                    "dice": {
+                      "count": {
+                        "sum": [
+                          0,
+                          {
+                            "slotLevel": true
+                          }
+                        ]
+                      },
+                      "die": 10
+                    }
+                  },
+                  "type": "damage-type:lightning"
+                }
+              }
+            ],
+            "otherwise": "half"
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "Outdoors in a storm, you control that storm instead, and the damage increases by 1d10."
     }
   ]
 }

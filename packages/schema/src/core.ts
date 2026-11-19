@@ -107,6 +107,8 @@ const ValueDecl = Type.Union([
   Obj({ table: Type.Union([TableRef, Ref('Path')]), column: Opt(Type.String()), by: Opt(Value) },
     'A table\'s column at a level: `by`, or the level in the class the rule came from. The table is an id, or a path to a field that holds one: "spellcasting.{at}.slots"'),
   Obj({ slotLevel: Type.Literal(true) }, 'The level the spell was cast at'),
+  Obj({ spellcasting: OneOf('mod', 'dc', 'attack') },
+    'A number of the casting a spell is cast through: its spellcasting ability modifier, save DC, or attack bonus ("1d8 plus your spellcasting ability modifier")'),
   Obj({ value: Key, from: Opt(AnyId) }, "A named value from an entity's `values` (default: the entity the rule is on)"),
   Obj({ stackLevel: StateRef }, 'The level of a stacking state, such as exhaustion'),
   Obj({ pool: Key, facet: Type.Literal('spent') }, 'The total on the units of this pool that this use\'s cost spent: their kept numbers in a `rolled` pool, or a roll of their dice (Hit Dice). `pool` can name a group. A fact of the moment, not a field, like an event\'s'),

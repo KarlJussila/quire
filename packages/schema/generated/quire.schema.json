@@ -869,6 +869,30 @@
             {
               "type": "object",
               "required": [
+                "spellcasting"
+              ],
+              "properties": {
+                "spellcasting": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "mod",
+                        "dc",
+                        "attack"
+                      ]
+                    },
+                    {
+                      "$ref": "#/$defs/StandIn"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "description": "A number of the casting a spell is cast through: its spellcasting ability modifier, save DC, or attack bonus (\"1d8 plus your spellcasting ability modifier\")"
+            },
+            {
+              "type": "object",
+              "required": [
                 "value"
               ],
               "properties": {
@@ -25061,6 +25085,30 @@
               },
               "additionalProperties": false,
               "description": "The level the spell was cast at"
+            },
+            {
+              "type": "object",
+              "required": [
+                "spellcasting"
+              ],
+              "properties": {
+                "spellcasting": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "mod",
+                        "dc",
+                        "attack"
+                      ]
+                    },
+                    {
+                      "$ref": "#/$defs/StandIn"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "description": "A number of the casting a spell is cast through: its spellcasting ability modifier, save DC, or attack bonus (\"1d8 plus your spellcasting ability modifier\")"
             },
             {
               "type": "object",

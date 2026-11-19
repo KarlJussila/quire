@@ -33,7 +33,81 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "trigger": {
+        "event": "event:roll-resolved",
+        "by": "self",
+        "match": {
+          "roll": "roll:attack",
+          "success": true,
+          "attack": {
+            "range": "melee",
+            "via": "weapon"
+          }
+        }
+      },
+      "target": {
+        "who": "subject"
+      },
+      "outcomes": [
+        {
+          "applyState": {
+            "state": {
+              "effects": [
+                {
+                  "type": "triggered",
+                  "on": {
+                    "event": "event:turn-start",
+                    "subject": "self"
+                  },
+                  "step": {
+                    "outcomes": [
+                      {
+                        "damage": {
+                          "amount": {
+                            "dice": {
+                              "count": {
+                                "sum": [
+                                  0,
+                                  {
+                                    "slotLevel": true
+                                  }
+                                ]
+                              },
+                              "die": 6
+                            }
+                          },
+                          "type": "damage-type:piercing"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "implies": [
+                "condition:restrained"
+              ]
+            },
+            "escape": {
+              "check": {
+                "ability": "ability:str",
+                "skill": "skill:athletics"
+              }
+            }
+          }
+        }
+      ],
+      "delivery": {
+        "save": {
+          "ability": "ability:str"
+        }
+      }
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "A Large or larger creature has Advantage on the save; a creature within reach of the target can also make the check to free it; on a successful save the spell ends."
     }
   ]
 }

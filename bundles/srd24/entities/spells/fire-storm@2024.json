@@ -32,7 +32,35 @@
       "range": {
         "distance": 150
       },
-      "duration": "instant"
+      "duration": "instant",
+      "area": {
+        "shape": "area-shape:cube",
+        "size": 10,
+        "origin": "point",
+        "affects": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:dex"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": "7d10",
+            "type": "damage-type:fire"
+          }
+        }
+      ],
+      "otherwise": "half"
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "The area is up to ten 10-foot Cubes, each touching another; flammable objects not worn or carried start burning."
     }
   ]
 }

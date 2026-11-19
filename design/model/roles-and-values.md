@@ -115,6 +115,7 @@ type Value =
   | { byLevel: Record<string, Value | "unlimited">; of?: ClassRef }  // class level with `of`, else character level
   | { table: TableRef; column?: string; by?: Value } // a progression's column; a value by size
   | { slotLevel: true }                       // the level the spell was cast at
+  | { spellcasting: "mod" | "dc" | "attack" } // a number of the casting a spell is cast through
   | { value: string; from?: Id }              // a named value from an entity's `values`: a rune's DC, Hex's die
   | { chosen: string; value?: string; from?: Id }  // a pick, or a value the picked entity carries (choices.md)
   | { weapon: "damage" | "die"; of?: Role }   // the weapon's own damage dice

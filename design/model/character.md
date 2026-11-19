@@ -191,7 +191,8 @@ things"); a change with a `variant` adds the changed activity beside the
 original. A spell's activities are
 listed once for each spellcasting ability it is cast with, at its own
 level, along with those of a state it puts on the caster (Produce Flame's
-hurl). **The attacks** are the activities delivered by an attack, each with
+hurl), each rule of a zone it makes (Spirit Guardians' save), and a step
+that follows its own (`then`). **The attacks** are the activities delivered by an attack, each with
 its roll and its damage worked out ([activities.md](activities.md), "What
 an attack adds to its roll"), and how many attacks one use makes when
 another activity runs it several times (Eldritch Blast's beams). **The
@@ -200,7 +201,10 @@ A spell's DC is that of the source it is cast through: a class's
 Spellcasting, or the entity whose `spell-access` names its own ability (Magic
 Initiate), which is a source of spellcasting with an entry in
 `spellcasting` like a class's. A variant that changes nothing either list
-shows (Distant Spell's range) isn't listed beside its original.
+shows (Distant Spell's range) isn't listed beside its original, nor are two
+parts of one entity that show alike (Moonbeam's save when it appears and
+its save for entering). A damage that is one type or another by a test the
+sheet can't make lists both (Spirit Guardians' radiant or necrotic).
 
 Each worked-out field is computed by a loaded rule, so homebrew and optional
 rules change it as data, except `levels`: the engine counts the stored
