@@ -181,8 +181,10 @@ total counts as (a `change` of the event's `criticalMinimum`, `die`, or
 roll says only what kind of roll it is (its `roll`, `ability`, `skill`,
 `attack`, `spell`, and `slot`), so a rule that tests what only play shows,
 such as the natural die or what a save is against, is listed as holding at
-times, with what it does: Luck's reroll of a natural 1, Brave's advantage
-against being Frightened.
+times, with what it does and the effect itself, whose `when` a sheet puts
+into words: Luck's reroll of a natural 1, Brave's advantage
+against being Frightened, Natural Explorer's expertise on a check about the
+favored terrain.
 **The activities** are every activity the character's entities, rules,
 and spells give it, each with the changes other entities make to it or
 to the entity that gives it (a `change` whose `of` is a filter of

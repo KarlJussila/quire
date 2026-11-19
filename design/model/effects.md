@@ -310,6 +310,14 @@ rules then need no case for expertise or Jack of All Trades: a check adds
 `{times: {max: ["proficiencies.{skill}", "proficiencies.group:ability-checks"]},
 by: "proficiencyBonus"}`, rounded down.
 
+A proficiency whose `when` turns on a roll ("when you make an Intelligence
+or Wisdom check related to your favored terrain") isn't a field: it belongs
+to the rolls it can apply to, as advantage on them does, and the sheet lists
+it on each as holding at times. Its `in` can be a filter about the
+character: Natural Explorer's expertise is in `{kind: "skill", where:
+{proficient: "candidate"}}`, every skill the ranger is proficient in
+without it.
+
 ### What a roll adds
 
 A roll's bonus isn't a field. It is whatever the loaded rules add to that

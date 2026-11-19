@@ -3,13 +3,18 @@
 // With paths, prints only those fields.
 
 import { readFileSync } from 'node:fs'
-import { load, workOut, type Character, type Roll } from '../src/index.ts'
+import { load, workOut, type Character, type Conditional, type Roll } from '../src/index.ts'
 import { bundleDir } from './bundles.ts'
+import { renderer } from '../../render/src/index.ts'
 
 const [file, ...paths] = process.argv.slice(2)
 const character = JSON.parse(readFileSync(file, 'utf8')) as Character
 const catalog = load((character.bundles as string[]).map(bundleDir))
 const out = workOut(catalog, character)
+// Each rule that holds only at times, once, to say in words at the end when it holds.
+const english = renderer((id: string) => (out.entity(id)?.name as string | undefined) ?? id)
+const atTimes = new Map<string, Conditional>()
+const seen = (c: Conditional) => { atTimes.set(`${c.id} ${JSON.stringify(c.effect)}`, c); return c }
 const show = (label: string, v: unknown) => console.log(`${label}: ${typeof v === 'string' ? v : JSON.stringify(v)}`)
 const signed = (n: number) => (n < 0 ? `${n}` : `+${n}`)
 // What a roll has besides its bonus. A rule every creature has (a `rule:`) isn't the character's own, so it's left out.
@@ -20,7 +25,7 @@ const notes = (r: Roll) => {
     ...r.dieMinimum === undefined ? [] : [`a die counts as at least ${r.dieMinimum}`],
     ...r.totalMinimum === undefined ? [] : [`a total of at least ${r.totalMinimum}`],
     ...r.dice.map(({ id, ...how }) => `${Object.keys(how).join(', ')} (${id})`),
-    ...r.conditional.filter((c) => !c.id.startsWith('rule:')).map((c) => `at times ${c.message} (${c.id})`),
+    ...r.conditional.filter((c) => !c.id.startsWith('rule:')).map((c) => `at times ${seen(c).message} (${c.id})`),
   ]
   return n.length ? ` [${n.join('; ')}]` : ''
 }
@@ -42,7 +47,7 @@ else {
   for (const s of out.saves()) console.log(`  ${s.name}: DC ${s.dc} ${s.ability.map((a) => a.split(':')[1]).join(' or ')}${s.damage.length ? `, ${damageText(s.damage)}` : ''}${s.otherwise === 'half' ? ', half on a success' : ''}`)
   show('sight', out.sight().map(({ id, range, ...how }) => `${id}${range === undefined ? '' : ` to ${range} ft`}: ${Object.entries(how).map(([k, v]) => (v === true ? k : `${k} ${JSON.stringify(v)}`)).join(', ')}`).join('; '))
   const d = out.defenses()
-  show('defenses', `resists ${d.resist.join(', ') || 'nothing'}; immune to ${d.immune.join(', ') || 'nothing'}; vulnerable to ${d.vulnerable.join(', ') || 'nothing'}${d.conditional.filter((n) => !n.id.startsWith("rule:")).map((n) => `; ${n.message} at times (${n.id})`).join("")}`)
+  show('defenses', `resists ${d.resist.join(', ') || 'nothing'}; immune to ${d.immune.join(', ') || 'nothing'}; vulnerable to ${d.vulnerable.join(', ') || 'nothing'}${d.conditional.filter((n) => !n.id.startsWith("rule:")).map((n) => `; ${seen(n).message} at times (${n.id})`).join("")}`)
   show('masteries', Object.keys((out.read('masteries') ?? {}) as object).join(', '))
   show('spellcasting', out.read('spellcasting'))
   const held = out.spells()
@@ -50,6 +55,12 @@ else {
   const pools = (out.read('pools') ?? {}) as Record<string, { max?: unknown }>
   show('pools', Object.entries(pools).filter(([, p]) => p.max !== 0 && p.max !== undefined).map(([k, p]) => `${k} ${p.max}`).join(', '))
   show('proficiencies', out.read('proficiencies'))
+  console.log('at times')
+  for (const c of atTimes.values()) {
+    let said: string
+    try { said = english.effect(c.effect) } catch { said = JSON.stringify(c.effect.when) }
+    console.log(`  ${c.id}: ${said}`)
+  }
   console.log(`\ngained ${out.gained.filter((g) => !g.from.startsWith('rules')).length} entities and ${out.gained.filter((g) => g.from.startsWith('rules')).length} rules`)
   for (const g of out.gained.filter((g) => !g.from.startsWith('rules'))) console.log(`  ${g.id}  (${g.from})`)
 }

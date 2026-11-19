@@ -8,5 +8,36 @@
     "formatted": "Whenever you make an Intelligence (History) check related to the origin of stonework, you are considered proficient in the History skill and add double your proficiency bonus to the check, instead of your normal proficiency bonus.",
     "plain": "Whenever you make an Intelligence (History) check related to the origin of stonework, you are considered proficient in the History skill and add double your proficiency bonus to the check, instead of your normal proficiency bonus.",
     "wording": "srd"
-  }
+  },
+  "effects": [
+    {
+      "type": "proficiency",
+      "in": [
+        "skill:history"
+      ],
+      "level": "expertise",
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-made",
+            "by": "self",
+            "match": {
+              "roll": "roll:check",
+              "ability": "ability:int",
+              "skill": "skill:history"
+            }
+          },
+          {
+            "prose": {
+              "text": "The check is related to the origin of stonework.",
+              "gap": {
+                "category": "test",
+                "name": "check-related-to-stonework"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
 }

@@ -207,3 +207,18 @@ test("a spell's zone lists its save, and a spell that adds the caster's modifier
   assert.equal(weapon.length, 1, 'the attack when cast and the one each later turn show alike')
   assert.deepEqual([weapon[0].toHit.total, weapon[0].damage[0].amount], [7, '1d8+4'])
 })
+
+test('a proficiency only on some rolls is listed on them: expertise on checks a feature names', () => {
+  const ranger = { format: 1, id: 'x', name: 'x', bundles: ['core', 'srd'], firstClass: 'class:ranger',
+    abilities: { 'ability:str': 10, 'ability:dex': 16, 'ability:con': 14, 'ability:int': 10, 'ability:wis': 16, 'ability:cha': 8 },
+    classes: { 'class:ranger': [{ hp: 10, chosen: { 'feature:ranger/proficiencies': { skills: ['skill:perception', 'skill:stealth', 'skill:survival'] } } }] } } as unknown as Character
+  const got = workOut(load(ranger.bundles as string[]), ranger)
+  const check = (skill: string, ability: string) => got.roll({ roll: 'roll:check', ability, skill })
+  const explorer = (skill: string, ability: string) => check(skill, ability).conditional
+    .filter((c) => c.id === 'feature:ranger/natural-explorer').map(({ id, message, effect }) => ({ id, message, level: effect.level }))
+  assert.equal(check('skill:perception', 'ability:wis').total, 5, 'Wisdom and the proficiency bonus, with no expertise on the sheet')
+  assert.deepEqual(explorer('skill:perception', 'ability:wis'), [{ id: 'feature:ranger/natural-explorer', message: 'expertise', level: 'expertise' }],
+    'on a check about the favored terrain, with the effect that says when')
+  assert.deepEqual(explorer('skill:stealth', 'ability:dex'), [], 'a Dexterity check')
+  assert.deepEqual(explorer('skill:nature', 'ability:int'), [], 'a skill the ranger isn\'t proficient in')
+})

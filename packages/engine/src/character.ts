@@ -51,6 +51,8 @@ export interface Gained {
 }
 
 export interface Note { id: string; message: string }
+/** A rule that holds only at times: what it does, and the effect, whose `when` says when. */
+export interface Conditional extends Note { effect: O }
 
 /** What a roll adds to its die, from every rule that applies to it. */
 export interface Roll {
@@ -71,7 +73,7 @@ export interface Roll {
   /** Each rule that changes how the dice are rolled: a reroll, an extra die, maximized dice. */
   dice: (O & { id: string })[]
   /** Rules that change this roll only under a condition of play the sheet can't know, each with what it does. */
-  conditional: Note[]
+  conditional: Conditional[]
 }
 
 /** An attack the character can make: what it adds to the d20, and the damage it deals. */
@@ -108,7 +110,7 @@ export interface Defenses {
   immune: string[]
   vulnerable: string[]
   /** Defenses that hold only under a condition of play the sheet can't know. */
-  conditional: Note[]
+  conditional: Conditional[]
 }
 
 /** A spell the character has, and how: always prepared, picked to be prepared, known, or cast innately. */
@@ -179,6 +181,10 @@ const DICE = /^\d*d\d+([+-]\d+)?$/
 const PATH = /^[a-z][A-Za-z]*(\.|$)/
 const ROLES = ['this', 'target', 'source', 'subject', 'actor', 'candidate']
 const untagged = (id: string) => id.replace(/@\d{4}$/, '')
+/** How many times the proficiency bonus counts at each level of proficiency. */
+const TIMES: Record<string, number> = { proficient: 1, expertise: 2, half: 0.5 }
+/** Whether a test turns on a roll or another event in play: "when you make a check related to your favored terrain". */
+const inPlay = (p: unknown): boolean => plain(p) && ('event' in p || [p.all, p.any].some((x) => Array.isArray(x) && x.some(inPlay)))
 
 export function workOut(catalog: Catalog, character: Character): WorkedOut {
   const unevaluated: Note[] = []
@@ -480,6 +486,15 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     }
     return ids.map(untagged)
   }
+  /** What a proficiency is in: each key, with the test a filter about the character leaves on it. "A skill you are
+   * proficient in" is every skill, each settled when it is read, without this feature's own proficiency. */
+  type Proficient = { key: string; when?: O }
+  const proficientIn = (entry: unknown, holder: Gained): Proficient[] | undefined => {
+    const asks = plain(entry) && typeof entry.kind === 'string' && plain(entry.where)
+      ? ['proficient', 'has'].find((k) => (entry.where as O)[k] === 'candidate') : undefined
+    if (asks) return ofKind((entry as O).kind as string).map((e) => ({ key: untagged(e.id), when: { ...(entry as O).where as O, [asks]: e.id } }))
+    return keysOf(entry, holder)?.map((k) => ({ key: untagged(k) }))
+  }
   const flatten = (set: unknown, segs: string[], holder: Gained, when: unknown, outer: { at?: string; where?: O } = {}) => {
     if (!plain(set)) { writes.push({ segs, op: '$replace', operand: set, holder, when, ...outer }); return }
     let heres = [segs]
@@ -544,14 +559,18 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       // Proficiency is a number under `proficiencies`, by what it is in: how many times the proficiency
       // bonus counts (half, once, or twice for expertise). The highest applies.
       if (effect.type === 'proficiency') {
-        const times = ({ proficient: 1, expertise: 2, half: 0.5 } as Record<string, number>)[(effect.level as string | undefined) ?? 'proficient']
+        const times = TIMES[(effect.level as string | undefined) ?? 'proficient']
         if (times === undefined) { skip(holder.id, `a proficiency at the level "${effect.level}"`); continue }
         for (const entry of list(effect.in)) {
-          let keys: string[] | undefined
-          try { keys = keysOf(entry, holder) } catch (e) { if (!(e instanceof Unknown)) throw e; skip(holder.id, `its proficiency needs ${e.message}`); continue }
+          let keys: Proficient[] | undefined
+          try { keys = proficientIn(entry, holder) } catch (e) { if (!(e instanceof Unknown)) throw e; skip(holder.id, `its proficiency needs ${e.message}`); continue }
           if (plain(entry) && plain(entry.choose)) asked.push({ g: holder, choose: entry.choose, when: effect.when })
-          if (!keys) continue
-          for (const k of keys) writes.push({ segs: ['proficiencies', untagged(k)], op: '$atLeast', operand: times, holder, when: effect.when })
+          // A proficiency only on some rolls is the roll's to list, as advantage on them is.
+          if (!keys || inPlay(effect.when)) continue
+          for (const { key, when } of keys) {
+            const both = [effect.when, when].filter((t) => t !== undefined)
+            writes.push({ segs: ['proficiencies', key], op: '$atLeast', operand: times, holder, when: both.length > 1 ? { all: both } : both[0] })
+          }
         }
       }
     }
@@ -883,8 +902,9 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     try {
       if (w.at !== undefined || entry !== undefined) w = { ...w, holder: { ...w.holder, at: w.at ?? entry?.split('.').pop(), entry } }
       if (w.when !== undefined && !test(w.when, w.holder)) return undefined
-      // An activity that is one option of a pick has no pool when another option was picked: a Hunter who chose
-      // Colossus Slayer has no Horde Breaker. The rest of an activity's `when` is about play, and the pool stands.
+      // An activity that is one option of a pick has no pool when another option was picked: a Cleric whose Blessed
+      // Strikes are Divine Strike has no use of Potent Spellcasting's healing. The rest of an activity's `when` is
+      // about play, and the pool stands.
       if (list(plain(w.option) && 'all' in w.option ? w.option.all : w.option).some((t) => plain(t) && 'has' in t && plain(t.chosen) && !test(t, w.holder))) return undefined
       if (plain(w.operand) && 'upTo' in w.operand) {
         const cap = w.operand.upTo === 'maximum' ? read(['abilityMaximums', w.segs[w.segs.length - 1]].join('.')) : value(w.operand.upTo, w.holder)
@@ -996,6 +1016,23 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         if (effect.type === 'roll-mod' && (effect.mode === 'advantage' || effect.mode === 'disadvantage')) {
           const mode = effect.mode
           say = mode; apply = () => out[mode].push(g.id)
+        } else if (effect.type === 'proficiency' && inPlay(effect.when)) {
+          // On a check with a skill, or a save, the proficiency it gives: the proficiency bonus counted more times.
+          const at = fields.roll === 'roll:save' ? fields.ability : fields.skill
+          const times = TIMES[(effect.level as string | undefined) ?? 'proficient']
+          if (typeof at !== 'string' || times === undefined) continue
+          const hit = list(effect.in).flatMap((entry) => { try { return proficientIn(entry, g) ?? [] } catch (e) { if (!(e instanceof Unknown)) throw e; return [] } })
+            .find((k) => matches(k.key, at) || matches(at, k.key))
+          if (!hit) continue
+          try { if (hit.when && !test(hit.when, g)) continue } catch (e) { if (!(e instanceof Unknown)) throw e }
+          say = (effect.level as string | undefined) ?? 'proficiency'
+          apply = () => {
+            const pb = number('proficiencyBonus', g)
+            const had = [`proficiencies.${untagged(at)}`, ...fields.roll === 'roll:check' ? ['proficiencies.group:ability-checks'] : []]
+              .reduce((best, path) => Math.max(best, (read(path) as number | undefined) ?? 0), 0)
+            const n = Math.floor(times * pb) - Math.floor(had * pb)
+            if (n > 0) { out.total += n; out.parts.push({ id: g.id, amount: n }) }
+          }
         } else if (effect.type === 'die-mod') {
           const { type, when, key, ...how } = effect
           say = `changes the dice (${Object.keys(how).join(', ')})`; apply = () => out.dice.push({ id: g.id, ...how })
@@ -1028,7 +1065,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
           if (!(e instanceof Unknown)) throw e
           // Left for the table when the rule is about this kind of roll at all
           aboutRoll = true
-          try { if (test(rollPart(effect.when), holder)) out.conditional.push({ id: g.id, message: say! }) } catch { /* not about this roll, as far as can be told */ }
+          try { if (test(rollPart(effect.when), holder)) out.conditional.push({ id: g.id, message: say!, effect }) } catch { /* not about this roll, as far as can be told */ }
           finally { aboutRoll = false }
         }
       }
@@ -1315,7 +1352,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
             let ids: string[] | undefined
             if (plain(what)) ids = [what.except ? `all but ${list(what.except).join(', ')}` : 'all']
             else ids = list(what).flatMap((x) => keysOf(x, g) ?? [])
-            for (const id of ids) if (into === out.conditional as unknown) out.conditional.push({ id: g.id, message: `${k} ${id}` }); else if (!out[k].includes(id)) out[k].push(id)
+            for (const id of ids) if (into === out.conditional as unknown) out.conditional.push({ id: g.id, message: `${k} ${id}`, effect }); else if (!out[k].includes(id)) out[k].push(id)
           }
         }
         try {
