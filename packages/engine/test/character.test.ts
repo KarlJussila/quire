@@ -167,3 +167,18 @@ test('a roll lists its advantage, critical range, and least die, and what holds 
   const dex = workOut(load(ilsa.bundles as string[]), barbarian).roll({ roll: 'roll:save', ability: 'ability:dex' })
   assert.deepEqual(dex.advantage, ['feature:barbarian/danger-sense@2024'])
 })
+
+test("a spell's attacks and saves use the numbers of what it is cast through, and a spell run several times says so", () => {
+  const sorcerer = character('sorcerer-17')
+  const got = workOut(load(sorcerer.bundles as string[]), sorcerer)
+  const fireBolt = got.attacks().find((a) => a.id === 'spell:fire-bolt@2024')!
+  assert.deepEqual([fireBolt.ability, fireBolt.toHit.total, fireBolt.damage[0].amount, fireBolt.damage[0].bonus.total], ['ability:cha', 11, '4d10', 0],
+    'the Sorcerer\'s Charisma to hit, the cantrip\'s dice at level 17, and no modifier on the damage')
+  assert.equal(got.attacks().find((a) => a.id === 'spell:scorching-ray@2024')!.times, 3, 'three rays from a level 2 slot')
+  // Distant Spell's longer range is a variant the sheet shows no differently, so it isn't listed twice
+  assert.equal(got.attacks().filter((a) => a.id === 'spell:fire-bolt@2024').length, 1)
+  const fireball = got.saves().find((s) => s.id === 'spell:fireball@2024')!
+  assert.deepEqual([fireball.dc, fireball.ability, fireball.damage[0].amount, fireball.otherwise], [19, ['ability:dex'], '8d6', 'half'])
+  // Sacred Flame from Magic Initiate, with Wisdom picked as its spellcasting ability
+  assert.equal(got.saves().find((s) => s.id === 'spell:sacred-flame@2024')!.dc, 15)
+})

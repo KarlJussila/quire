@@ -35,7 +35,67 @@
       "range": {
         "distance": 60
       },
-      "duration": "instant"
+      "duration": "instant",
+      "area": {
+        "shape": "area-shape:sphere",
+        "size": 10,
+        "origin": "point",
+        "affects": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:con"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": {
+              "dice": {
+                "count": {
+                  "sum": [
+                    1,
+                    {
+                      "slotLevel": true
+                    }
+                  ]
+                },
+                "die": 8
+              }
+            },
+            "type": "damage-type:thunder"
+          }
+        }
+      ],
+      "otherwise": "half",
+      "effects": [
+        {
+          "type": "roll-mod",
+          "to": "target",
+          "mode": "disadvantage",
+          "when": {
+            "all": [
+              {
+                "event": "event:roll-made",
+                "by": "target",
+                "match": {
+                  "roll": "roll:save"
+                }
+              },
+              {
+                "creature": "target",
+                "where": {
+                  "match": {
+                    "creatureType": "creature-type:construct"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
     }
   ]
 }

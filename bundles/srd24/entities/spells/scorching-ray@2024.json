@@ -31,7 +31,52 @@
       "range": {
         "distance": 120
       },
-      "duration": "instant"
+      "duration": "instant",
+      "outcomes": [
+        {
+          "runs": [
+            {
+              "activity": "ray",
+              "times": {
+                "sum": [
+                  1,
+                  {
+                    "slotLevel": true
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "ray",
+      "name": "Scorching Ray",
+      "standalone": false,
+      "range": {
+        "distance": 120
+      },
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "attack": {
+          "range": "ranged",
+          "via": "spell"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": "2d6",
+            "type": "damage-type:fire"
+          }
+        }
+      ]
     }
   ]
 }

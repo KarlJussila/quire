@@ -32,7 +32,69 @@
       "duration": {
         "amount": 10,
         "unit": "minute"
-      }
+      },
+      "outcomes": [
+        {
+          "applyState": {
+            "state": {
+              "effects": [],
+              "activities": [
+                {
+                  "key": "hurl",
+                  "name": "Produce Flame",
+                  "action": "action:magic",
+                  "cost": [
+                    {
+                      "resource": "action"
+                    }
+                  ],
+                  "range": {
+                    "distance": 60
+                  },
+                  "target": {
+                    "count": 1,
+                    "who": {
+                      "pool": "any"
+                    }
+                  },
+                  "delivery": {
+                    "attack": {
+                      "range": "ranged",
+                      "via": "spell"
+                    }
+                  },
+                  "outcomes": [
+                    {
+                      "damage": {
+                        "amount": {
+                          "byLevel": {
+                            "1": "1d8",
+                            "5": "2d8",
+                            "11": "3d8",
+                            "17": "4d8"
+                          }
+                        },
+                        "type": "damage-type:fire"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "to": "self"
+        },
+        {
+          "prose": {
+            "text": "The flame sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. The spell ends if you cast it again.",
+            "gap": {
+              "category": "spell-mechanics",
+              "name": "light from a held flame"
+            }
+          },
+          "to": "self"
+        }
+      ]
     }
   ]
 }

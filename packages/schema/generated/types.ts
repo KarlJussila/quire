@@ -1652,7 +1652,7 @@ hands?: (1 | 2)
 }
 } | {
 /**
- * A save; `kind` names a save tied to no ability: roll:death-save
+ * A save; `kind` names a save tied to no ability: roll:death-save. A spell's save has no `dc`: it is the casting's, as a spell attack's ability is
  */
 save: {
 ability?: (string | [string, ...(string)[]])
@@ -1660,7 +1660,7 @@ ability?: (string | [string, ...(string)[]])
  * An id of kind roll
  */
 kind?: string
-dc: Value
+dc?: Value
 unwillingOnly?: true
 by?: "self"
 }
@@ -1918,7 +1918,7 @@ hands?: (1 | 2)
 }
 } | {
 /**
- * A save; `kind` names a save tied to no ability: roll:death-save
+ * A save; `kind` names a save tied to no ability: roll:death-save. A spell's save has no `dc`: it is the casting's, as a spell attack's ability is
  */
 save: {
 ability?: (string | [string, ...(string)[]])
@@ -1926,7 +1926,7 @@ ability?: (string | [string, ...(string)[]])
  * An id of kind roll
  */
 kind?: string
-dc: Value
+dc?: Value
 unwillingOnly?: true
 by?: "self"
 }

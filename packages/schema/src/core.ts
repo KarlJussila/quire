@@ -436,8 +436,8 @@ const Delivery = Type.Union([
     item: Opt(ItemRef), // what the attack is made with: `this` item, or any item of a group (an improvised weapon)
     hands: Opt(Type.Union([Type.Literal(1), Type.Literal(2)])), // how many hands hold the weapon: a weapon's attack is 1, a Two-Handed weapon's and the Versatile form's are 2
   }) }),
-  Obj({ save: Obj({ ability: Opt(OneOrMany(AbilityRef)), kind: Opt(RollRef), dc: Value, unwillingOnly: Opt(Type.Literal(true)), by: Opt(Type.Literal('self')) },
-    'A save; `kind` names a save tied to no ability: roll:death-save') }),
+  Obj({ save: Obj({ ability: Opt(OneOrMany(AbilityRef)), kind: Opt(RollRef), dc: Opt(Value), unwillingOnly: Opt(Type.Literal(true)), by: Opt(Type.Literal('self')) },
+    'A save; `kind` names a save tied to no ability: roll:death-save. A spell\'s save has no `dc`: it is the casting\'s, as a spell attack\'s ability is') }),
   Obj({ check: Obj({ ability: Opt(AbilityRef), skill: Opt(OneOrMany(SkillRef)), choose: Opt(ChooseBody(CheckSpec)), dc: Value, by: Opt(Type.Literal('self')) },
     'A check against `dc`, of `ability` and `skill`, or of the checks in `choose`, which the roller picks from: "a Strength (Athletics) or Dexterity (Acrobatics) check"') }),
   Obj({ contest: Obj({ self: CheckSpec, target: CheckSpec }, 'Each side rolls its check; a choice is the roller\'s') }),

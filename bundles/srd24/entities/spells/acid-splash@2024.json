@@ -31,7 +31,35 @@
       "range": {
         "distance": 60
       },
-      "duration": "instant"
+      "duration": "instant",
+      "area": {
+        "shape": "area-shape:sphere",
+        "size": 5,
+        "origin": "point",
+        "affects": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:dex"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": {
+              "byLevel": {
+                "1": "1d6",
+                "5": "2d6",
+                "11": "3d6",
+                "17": "4d6"
+              }
+            },
+            "type": "damage-type:acid"
+          }
+        }
+      ]
     }
   ]
 }

@@ -37,8 +37,12 @@ export interface Gained {
   /** For an item, and for a rule applied to one: the item as the character carries it, and the item itself (`this`). */
   carried?: O
   item?: Entity
-  /** For a feature gained from a class's or subclass's levels: that class, whose level a class-level table reads. */
+  /** For a feature gained from a class's or subclass's levels: that class, whose level a class-level table reads.
+   *  For a spell: the class it is cast as. */
   class?: string
+  /** For a spell: the spellcasting ability it is cast with, and the slot level it is cast at (its own level on the sheet). */
+  ability?: string
+  slot?: number
   /** While a rule is being worked out: the roll it is tested against, and the key a `$at` over a kind is at. */
   event?: O
   at?: string
@@ -82,6 +86,21 @@ export interface Attack {
   ability?: string
   toHit: Roll
   damage: { amount: number | string; bonus: Roll; type: unknown }[]
+  /** How many attacks one use makes, where another activity of the same entity runs this one several times:
+   *  Eldritch Blast's beams, Scorching Ray's rays. */
+  times?: number
+}
+
+/** An activity that forces a save: who saves with what ability against what DC, and the damage on a failed save. */
+export interface Save {
+  id: string
+  key: string
+  name: string
+  ability: string[]
+  dc: number
+  damage: { amount: number | string; bonus: Roll; type: unknown }[]
+  /** What a successful save does: half the damage, or other outcomes. */
+  otherwise?: unknown
 }
 
 export interface Defenses {
@@ -101,6 +120,9 @@ export interface SpellHeld {
   ability?: string
   /** False when it doesn't count against the number prepared or known. */
   counts?: boolean
+  /** The class it counts as a spell of, and the level it is cast at, when the entity giving it says. */
+  countsAs?: string
+  castAt?: number
 }
 
 export interface WorkedOut {
@@ -112,9 +134,11 @@ export interface WorkedOut {
   /** What a roll adds to its die: `roll({roll: "roll:save", ability: "ability:wis"})`. The fields are the
    *  roll event's (`roll`, `ability`, `skill`), and every loaded rule that changes such a roll's total applies. */
   roll(fields: O): Roll
-  /** Every attack the character's items, rules, and features give it. */
+  /** Every attack the character's items, rules, features, and spells give it. */
   attacks(): Attack[]
-  /** Every activity the character has, each as its other rules change it. */
+  /** Every activity of the character's that forces a save. */
+  saves(): Save[]
+  /** Every activity the character has, its spells' among them, each as its other rules change it. */
   activities(): { from: Gained; activity: O }[]
   /** Each carried item, with how it is carried and its own pools (charges). */
   items(): { id: string; name: string; carried: O; pools: Record<string, { max: unknown; spent: number; current: unknown }> }[]
@@ -437,6 +461,12 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         else flatten(v, [...here, k], holder, when, key)
       }
   }
+  /** The spellcasting ability a `spell-access` effect names, or the one picked for it. */
+  const abilityOf = (effect: O, g: Gained): string | undefined => {
+    const ab = effect.ability
+    const pick = plain(ab) ? g.picks[(plain(ab.choose) ? ab.choose.key : ab.chosen) as string] : ab
+    return typeof pick === 'string' ? pick : undefined
+  }
   for (const holder of gained)
     for (const effect of effectsOf(holder)) {
       if (!plain(effect) || effect.to !== undefined) continue
@@ -448,6 +478,12 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         writes.push({ segs: [...at, 'max'], op: '$base', operand: effect.max ?? 'unlimited', holder, when: effect.when })
         for (const f of ['die', 'dc']) if (effect[f] !== undefined) writes.push({ segs: [...at, f], op: '$base', operand: effect[f], holder, when: effect.when })
         for (const [k, v] of Object.entries((effect.values as O | undefined) ?? {})) writes.push({ segs: [...at, 'values', k], op: '$base', operand: v, holder, when: effect.when })
+      }
+      // Spells given with their own spellcasting ability are a source of spellcasting, under the entity giving them,
+      // so the spellcasting rules work out its save DC and attack bonus: Magic Initiate's, a species' innate spells.
+      if (effect.type === 'spell-access' && effect.ability !== undefined) {
+        const ability = abilityOf(effect, holder)
+        if (ability) writes.push({ segs: ['spellcasting', untagged(holder.id), 'ability'], op: '$base', operand: ability, holder, when: effect.when })
       }
       // A speed or a sense an effect gives is a starting value for that field: the best one applies.
       if (effect.type === 'speed' && typeof effect.mode === 'string')
@@ -620,6 +656,10 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       return value((v.byLevel as O)[String(step)], holder)
     }
     if ('if' in v) return value(test(v.if, holder) ? v.then : v.else, holder)
+    if (v.slotLevel === true) {
+      if (holder.slot === undefined) throw new Unknown('the slot level, which only a casting shows')
+      return holder.slot
+    }
     // How many carried things a filter picks: the weapons held, the items attuned.
     if (plain(v.count) && v.count.pool === 'object') {
       const fits = (g: Gained, w: unknown): boolean => {
@@ -739,8 +779,27 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         return list(pattern).some((want) => typeof want === 'string' && typeof have === 'string' ? isA(have, want) : want === have)
       })
     }
+    // The spell a roll or an activity is about: on the sheet, a roll's `spell`, or the spell whose activity it is.
+    if ('spell' in p && Object.keys(p).length === 1) {
+      const id = holder.event ? holder.event.spell : holder.id.startsWith('spell:') ? holder.id : undefined
+      if (id === undefined) {
+        if (holder.event && sheetRolls.has(holder.event)) return false
+        throw new Unknown('the spell being cast, which only play shows')
+      }
+      return spellFits(id as string, p.spell, holder)
+    }
     if ('prose' in p) throw new Unknown(`a test still in words: "${(p.prose as O).text}"`)
     throw new Unknown(`the test {${Object.keys(p).join(', ')}}`)
+  }
+
+  /** Whether a spell is one a test names: by id, or by a spell filter. */
+  const spellFits = (id: string, want: unknown, holder: Gained): boolean => {
+    if (typeof want === 'string' || Array.isArray(want)) return list(want).some((w) => typeof w === 'string' && (matches(w, id) || matches(id, w)))
+    if (plain(want) && want.kind === 'spell') {
+      const entity = resolve(catalog, id)?.entity
+      return entity !== undefined && (want.where === undefined || candidateFits(entity, want.where, holder))
+    }
+    throw new Unknown(`the spell filter ${JSON.stringify(want)}`)
   }
 
   /** Whether the attack a roll belongs to fits a pattern: its range, what it is made by, and the item it is made with. */
@@ -963,6 +1022,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     if (typeof where.grantedBy === 'string') return where.grantedBy === 'this' ? g.entity === holder.entity : matches(where.grantedBy, g.id)
     // A filter by the spell an activity casts passes none of a rule's or a feature's own activities.
     if ('spell' in where && !g.id.startsWith('spell:')) return false
+    if ('spell' in where) return spellFits(g.id, where.spell, holder)
     if (plain(where.match)) {
       const want = ((where.match.delivery as O | undefined)?.attack as O | undefined)?.item
       if (want === undefined || typeof want === 'string' && !want.includes(':') && want !== 'this') return fitsPattern(a, where.match)
@@ -979,8 +1039,11 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     const changes = gained.flatMap((h) => effectsOf(h).filter((e): e is O => plain(e) && e.type === 'change' && e.to === undefined
       && plain(e.of) && e.of.kind === 'activity').map((effect) => ({ h, effect })))
     const out: { from: Gained; activity: O }[] = []
-    for (const g of gained)
-      for (const a of list(g.entity.activities)) {
+    // What an activity gives the one using it while a state it applies lasts: Produce Flame's hurl.
+    const given = (a: unknown) => list(plain(a) ? a.outcomes : undefined).flatMap((o) =>
+      plain(o) && o.to === 'self' && plain(o.applyState) && plain(o.applyState.state) ? list(o.applyState.state.activities) : [])
+    for (const g of [...gained, ...castings()])
+      for (const a of list(g.entity.activities).flatMap((x) => [x, ...given(x)])) {
         if (!plain(a)) continue
         // The activity with every plain change, then one more form for each change that adds a variant of it.
         let base = a
@@ -1009,16 +1072,17 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         if (!plain(atk)) continue
         try {
           const item = itemUsed(g, a)
+          const spell = g.id.startsWith('spell:') ? { spell: g.id, slot: g.slot } : {}
+          // A spell's attack uses the ability it is cast with.
+          if (spell.spell && atk.ability === undefined && atk.bonus === undefined && g.ability === undefined)
+            throw new Unknown('the spellcasting ability it is cast with')
           // An attack with any item of a group (an improvised weapon) carries the group as what it is made with.
-          const fields = { ability: atk.ability, attack: { range: atk.range, via: atk.via, hands: atk.hands, item: item ?? (typeof atk.item === 'string' && atk.item !== 'this' ? atk.item : undefined) } }
+          const fields = { ability: atk.ability ?? g.ability, ...spell, attack: { range: atk.range, via: atk.via, hands: atk.hands, item: item ?? (typeof atk.item === 'string' && atk.item !== 'this' ? atk.item : undefined) } }
           // A stated bonus is the whole of it, as a stat block's is. Otherwise the rules for such a roll add up.
           const toHit: Roll = atk.bonus !== undefined ? { total: number(atk.bonus, g), parts: [], advantage: [], disadvantage: [], dice: [], conditional: [] } : roll({ roll: 'roll:attack', ...fields })
-          const ability = toHit.ability
-          const damage = list(a.outcomes).filter((o): o is O => plain(o) && plain(o.damage)).map((o) => {
-            const d = o.damage as O
-            const type = plain(d.type) && d.type.of === 'weapon' ? ((item?.entity.weapon as O | undefined)?.damage as O | undefined)?.type : d.type
-            return { amount: value(d.amount, g) as number | string, bonus: rollWith({ roll: 'roll:damage', ...fields, ability }), type }
-          })
+          // A spell's damage adds no ability modifier unless a rule says so.
+          const ability = spell.spell ? undefined : toHit.ability
+          const damage = damageOf(a, g, { ...fields, ability }, item)
           // Extra damage of its own type that an effect adds to such a damage roll: Radiant Strikes' 1d8
           const event = { event: 'event:roll-made', roll: 'roll:damage', ...fields, ability }
           for (const h of gained)
@@ -1029,13 +1093,77 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
                 damage.push({ amount: value(effect.amount, { ...h, event }) as number | string, bonus: { total: 0, parts: [], advantage: [], disadvantage: [], dice: [], conditional: [] }, type: effect.damageType })
               } catch (e) { if (!(e instanceof Unknown)) throw e }
             }
-          out.push({ id: g.id, key: a.key as string, ...item && { item: item.id }, name: [item?.entity.name, a.name ?? g.entity.name].filter(Boolean).join(': '),
-            range: atk.range as string, ...ability && { ability }, toHit, damage })
+          const run = list(g.entity.activities).flatMap((x) => (plain(x) ? list(x.outcomes) : [])).flatMap((o) => (plain(o) ? list(o.runs) : []))
+            .find((r): r is O => plain(r) && r.activity === a.key && r.times !== undefined)
+          const times = run ? number(run.times, g) : undefined
+          const made: Attack = { id: g.id, key: a.key as string, ...item && { item: item.id }, name: [item?.entity.name, a.name ?? g.entity.name].filter(Boolean).join(': '),
+            range: atk.range as string, ...toHit.ability && { ability: toHit.ability }, toHit, damage, ...times !== undefined && times !== 1 && { times } }
+          if (!out.some((b) => sameForm(b, made))) out.push(made)
         } catch (e) {
           if (!(e instanceof Unknown)) throw e
           skip(g.id, `its attack "${a.key}" needs ${e.message}`)
         }
       }
+    return out
+  }
+
+  /** A variant that changes nothing the sheet shows of an attack or save (Distant Spell's range) isn't listed beside it. */
+  const sameForm = (a: Attack | Save, b: Attack | Save): boolean => {
+    if (a.id !== b.id || a.key.includes('/') || a.key !== b.key.split('/')[0]) return false
+    const { key: _a, name: _an, ...x } = a
+    const { key: _b, name: _bn, ...y } = b
+    return JSON.stringify(x) === JSON.stringify(y)
+  }
+
+  /** The damage an activity's outcomes deal, each with what the rules add to its roll. */
+  const damageOf = (a: O, g: Gained, fields: O, item?: Gained) => list(a.outcomes).filter((o): o is O => plain(o) && plain(o.damage)).map((o) => {
+    const d = o.damage as O
+    // A type that is a pick, or a value of one (a Draconic Ancestry's), is the type picked.
+    const type = plain(d.type) && d.type.of === 'weapon' ? ((item?.entity.weapon as O | undefined)?.damage as O | undefined)?.type
+      : plain(d.type) && !('of' in d.type) ? keysOf(d.type, g)?.[0] ?? d.type : d.type
+    return { amount: value(d.amount, g) as number | string, bonus: rollWith({ roll: 'roll:damage', ...fields }), type }
+  })
+
+  /** The save DC a spell is cast with: its class's, or that of the class or feature whose ability it uses. */
+  const castingDc = (g: Gained): number => {
+    const entries = (read('spellcasting') ?? {}) as Record<string, O>
+    const entry = (g.class ? entries[untagged(g.class)] : undefined) ?? entries[untagged(g.from)] ?? Object.values(entries).find((e) => e.ability === g.ability)
+    if (typeof entry?.dc !== 'number') throw new Unknown(`the save DC of a spell cast with ${g.ability ?? 'no spellcasting ability'}`)
+    return entry.dc
+  }
+
+  const saves = (): Save[] => {
+    const out: Save[] = []
+    for (const { from: g, activity: a } of activities()) {
+      const save = plain(a.delivery) ? a.delivery.save : undefined
+      if (!plain(save) || save.by === 'self') continue
+      try {
+        const dc = save.dc !== undefined ? number(save.dc, g) : castingDc(g)
+        const spell = g.id.startsWith('spell:') ? { spell: g.id, slot: g.slot } : {}
+        const made: Save = { id: g.id, key: a.key as string, name: (a.name ?? g.entity.name) as string, ability: list(save.ability ?? save.kind).flatMap((x) => (typeof x === 'string' ? [x] : keysOf(x, g) ?? [])), dc,
+          damage: damageOf(a, g, spell), ...a.otherwise !== undefined && { otherwise: a.otherwise } }
+        if (!out.some((b) => sameForm(b, made))) out.push(made)
+      } catch (e) {
+        if (!(e instanceof Unknown)) throw e
+        skip(g.id, `its save "${a.key}" needs ${e.message}`)
+      }
+    }
+    return out
+  }
+
+  /** Each spell the character has, once for each spellcasting ability it is cast with, as something its activities come from. */
+  const castings = (): Gained[] => {
+    const entries = (read('spellcasting') ?? {}) as Record<string, O>
+    const out: Gained[] = []
+    for (const h of spells()) {
+      const entity = resolve(catalog, h.spell)?.entity
+      if (!entity) continue
+      const cls = h.countsAs ?? gained.find((x) => x.id === h.from)?.class
+      const ability = h.ability ?? (cls ? entries[untagged(cls)]?.ability as string | undefined : undefined)
+      if (out.some((c) => c.id === entity.id && c.ability === ability)) continue
+      out.push({ id: entity.id, from: h.from, entity, picks: {}, ...cls && { class: cls }, ...ability && { ability },
+        ...typeof entity.level === 'number' && { slot: h.castAt ?? entity.level } })
+    }
     return out
   }
 
@@ -1047,9 +1175,14 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         try {
           if (effect.when !== undefined && !test(effect.when, g)) continue
           if (!Array.isArray(effect.spells)) throw new Unknown('every spell a test picks')
+          // The ability may be a pick (Magic Initiate's), and the level it is cast at a value.
+          let ability: string | undefined, castAt: number | undefined
+          ability = abilityOf(effect, g)
+          try { if (effect.castAt !== undefined) castAt = number(effect.castAt, g) } catch (e) { if (!(e instanceof Unknown)) throw e }
           for (const entry of effect.spells)
             for (const spell of keysOf(entry, g) ?? [])
-              out.push({ spell, how: effect.how as string, from: g.id, ...typeof effect.ability === 'string' && { ability: effect.ability }, ...effect.counts === false && { counts: false } })
+              out.push({ spell, how: effect.how as string, from: g.id, ...ability && { ability }, ...effect.counts === false && { counts: false },
+                ...typeof effect.countsAs === 'string' && { countsAs: effect.countsAs }, ...castAt !== undefined && { castAt } })
         } catch (e) {
           if (!(e instanceof Unknown)) throw e
           skip(g.id, `its spells need ${e.message}`)
@@ -1189,7 +1322,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   }
 
   return {
-    levels, gained, unevaluated, picks, roll, attacks, activities, defenses, sight, spells, items,
+    levels, gained, unevaluated, picks, roll, attacks, saves, activities, defenses, sight, spells, items,
     read: (path) => {
       try { return read(path) } catch (e) {
         if (!(e instanceof Unknown)) throw e

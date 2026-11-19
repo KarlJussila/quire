@@ -31,7 +31,63 @@
       "range": {
         "distance": 60
       },
-      "duration": "instant"
+      "duration": "instant",
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "kind": "creature"
+          }
+        }
+      },
+      "delivery": {
+        "attack": {
+          "range": "ranged",
+          "via": "spell"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": {
+              "byLevel": {
+                "1": "1d8",
+                "5": "2d8",
+                "11": "3d8",
+                "17": "4d8"
+              }
+            },
+            "type": "damage-type:cold"
+          }
+        },
+        {
+          "applyState": {
+            "state": {
+              "effects": [
+                {
+                  "type": "change",
+                  "set": {
+                    "speeds": {
+                      "$where": true,
+                      "speed": {
+                        "$add": -10
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "ends": [
+              {
+                "event": "event:turn-start",
+                "subject": "source",
+                "next": true
+              }
+            ]
+          }
+        }
+      ]
     }
   ]
 }

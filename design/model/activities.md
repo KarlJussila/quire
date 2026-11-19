@@ -48,7 +48,7 @@ type Delivery =
                 ability?: AbilityRef; bonus?: Value; reach?: number;
                 item?: ItemRef } }  // "this" weapon, or any item of a group: an improvised weapon
   | { save: { ability?: AbilityRef | AbilityRef[]; kind?: RollRef;  // kind: a save with no ability, roll:death-save
-              dc: Value; unwillingOnly?: true; by?: "self" } }
+              dc?: Value; unwillingOnly?: true; by?: "self" } }  // a spell's has no dc: the casting's
   | { check: { ability?: AbilityRef; skill?: SkillRef | SkillRef[]; choose?: { key; name; from: CheckSpec[] };  // the roller picks one
                dc: Value; by?: "self" } }
   | { contest: { self: CheckSpec | Choose<CheckSpec>; target: CheckSpec | Choose<CheckSpec> } }  // 2014 grapple and shove; its rolls are roll:contest
@@ -70,6 +70,13 @@ part the same way, each as a `change` of the roll event. An
 `ability-substitute` lets another ability stand in, and the attacker uses
 the best one. A `bonus` on the attack is for an attack whose total is
 printed outright, as a stat block's is, and then nothing else is added.
+
+**A spell's numbers are the casting's.** A spell's attack names no
+`ability` and its save no `dc`, since the same spell is cast with
+different numbers: the spellcasting ability and spell save DC of the class
+or feature it is cast through, or what a `cast` outcome's `stats` gives (a
+wand's DC 15). The damage roll of a spell attack adds no ability modifier;
+a feature that adds one (Agonizing Blast) is a `change` of that roll.
 
 **A weapon has one attack, which a rule for items gives it.** No weapon
 carries an activity. `rule:weapon-attack` applies to every weapon and gives

@@ -33,7 +33,37 @@
       "range": {
         "distance": 30
       },
-      "duration": "instant"
+      "duration": "instant",
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "kind": "creature"
+          }
+        }
+      },
+      "delivery": {
+        "attack": {
+          "range": "ranged",
+          "via": "spell"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": {
+              "byLevel": {
+                "1": "1d12",
+                "5": "2d12",
+                "11": "3d12",
+                "17": "4d12"
+              }
+            },
+            "type": "damage-type:poison"
+          }
+        }
+      ]
     }
   ]
 }

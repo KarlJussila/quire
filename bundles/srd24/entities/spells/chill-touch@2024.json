@@ -32,7 +32,43 @@
       "range": {
         "touch": true
       },
-      "duration": "instant"
+      "duration": "instant",
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "attack": {
+          "range": "melee",
+          "via": "spell"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": {
+              "byLevel": {
+                "1": "1d10",
+                "5": "2d10",
+                "11": "3d10",
+                "17": "4d10"
+              }
+            },
+            "type": "damage-type:necrotic"
+          }
+        },
+        {
+          "prose": {
+            "text": "The target can't regain Hit Points until the end of your next turn.",
+            "gap": {
+              "category": "state",
+              "name": "can't regain hit points"
+            }
+          }
+        }
+      ]
     }
   ]
 }

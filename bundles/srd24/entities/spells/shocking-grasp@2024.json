@@ -31,7 +31,46 @@
       "range": {
         "touch": true
       },
-      "duration": "instant"
+      "duration": "instant",
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "kind": "creature"
+          }
+        }
+      },
+      "delivery": {
+        "attack": {
+          "range": "melee",
+          "via": "spell"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": {
+              "byLevel": {
+                "1": "1d8",
+                "5": "2d8",
+                "11": "3d8",
+                "17": "4d8"
+              }
+            },
+            "type": "damage-type:lightning"
+          }
+        },
+        {
+          "prose": {
+            "text": "The target can't make Opportunity Attacks until the start of its next turn.",
+            "gap": {
+              "category": "state",
+              "name": "no opportunity attacks"
+            }
+          }
+        }
+      ]
     }
   ]
 }

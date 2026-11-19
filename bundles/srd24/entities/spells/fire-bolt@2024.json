@@ -31,7 +31,34 @@
       "range": {
         "distance": 120
       },
-      "duration": "instant"
+      "duration": "instant",
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "attack": {
+          "range": "ranged",
+          "via": "spell"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": {
+              "byLevel": {
+                "1": "1d10",
+                "5": "2d10",
+                "11": "3d10",
+                "17": "4d10"
+              }
+            },
+            "type": "damage-type:fire"
+          }
+        }
+      ]
     }
   ]
 }

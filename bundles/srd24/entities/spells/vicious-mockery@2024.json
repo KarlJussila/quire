@@ -29,7 +29,45 @@
       "range": {
         "distance": 60
       },
-      "duration": "instant"
+      "duration": "instant",
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "kind": "creature"
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:wis"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": {
+              "byLevel": {
+                "1": "1d6",
+                "5": "2d6",
+                "11": "3d6",
+                "17": "4d6"
+              }
+            },
+            "type": "damage-type:psychic"
+          }
+        },
+        {
+          "prose": {
+            "text": "The target has Disadvantage on the next attack roll it makes before the end of its next turn.",
+            "gap": {
+              "category": "roll",
+              "name": "disadvantage on its next attack"
+            }
+          }
+        }
+      ]
     }
   ]
 }

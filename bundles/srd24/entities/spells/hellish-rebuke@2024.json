@@ -29,7 +29,55 @@
       "range": {
         "distance": 60
       },
-      "duration": "instant"
+      "duration": "instant",
+      "trigger": {
+        "event": "event:damaged",
+        "by": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "within": 60,
+                "of": "self"
+              },
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        },
+        "subject": "self"
+      },
+      "target": {
+        "who": "actor"
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:dex"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": {
+              "dice": {
+                "count": {
+                  "sum": [
+                    1,
+                    {
+                      "slotLevel": true
+                    }
+                  ]
+                },
+                "die": 10
+              }
+            },
+            "type": "damage-type:fire"
+          }
+        }
+      ],
+      "otherwise": "half"
     }
   ]
 }

@@ -31,7 +31,41 @@
       "range": {
         "self": true
       },
-      "duration": "instant"
+      "duration": "instant",
+      "area": {
+        "shape": "area-shape:cone",
+        "size": 15,
+        "origin": "self",
+        "affects": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:dex"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": {
+              "dice": {
+                "count": {
+                  "sum": [
+                    2,
+                    {
+                      "slotLevel": true
+                    }
+                  ]
+                },
+                "die": 6
+              }
+            },
+            "type": "damage-type:fire"
+          }
+        }
+      ],
+      "otherwise": "half"
     }
   ]
 }

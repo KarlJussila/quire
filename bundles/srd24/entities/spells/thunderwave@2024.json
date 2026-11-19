@@ -33,7 +33,50 @@
       "range": {
         "self": true
       },
-      "duration": "instant"
+      "duration": "instant",
+      "area": {
+        "shape": "area-shape:cube",
+        "size": 15,
+        "origin": "self",
+        "affects": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:con"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": {
+              "dice": {
+                "count": {
+                  "sum": [
+                    1,
+                    {
+                      "slotLevel": true
+                    }
+                  ]
+                },
+                "die": 8
+              }
+            },
+            "type": "damage-type:thunder"
+          }
+        },
+        {
+          "move": {
+            "kind": "push",
+            "distance": 10,
+            "toward": {
+              "awayFrom": "self"
+            }
+          }
+        }
+      ],
+      "otherwise": "half"
     }
   ]
 }

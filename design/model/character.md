@@ -154,7 +154,7 @@ only a character has:
 | `levels` | levels per class, keyed by class id, and `total` (counted by the engine) |
 | `modifiers` | each ability's modifier, keyed by ability id |
 | `proficiencyBonus` | from the total level |
-| `spellcasting` | per class: ability, `dc`, `attack`, `mod`, prepared and known spells; for a 2024 Wizard, a Wizard prepares from what its spellbook item holds |
+| `spellcasting` | per class, and per other source of spellcasting (a feat or trait that names its own ability): ability, `dc`, `attack`, `mod`, prepared and known spells; for a 2024 Wizard, a Wizard prepares from what its spellbook item holds |
 | `pools` | every pool's `max` and `current` (`current` is `max` minus `spent`) |
 | `proficiencies` | skills, saves, tools, weapons, armor, languages, with their level |
 | `features` | everything gained, each with where it came from (`grantedBy` reads this) |
@@ -183,12 +183,22 @@ roll says only what kind of roll it is (its `roll`, `ability`, `skill`,
 such as the natural die or what a save is against, is listed as holding at
 times, with what it does: Luck's reroll of a natural 1, Brave's advantage
 against being Frightened.
-**The activities** are every activity the character's entities and rules
-give it, each with the changes other entities make to it (a `change` whose
-`of` is a filter of activities); a change with a `variant` adds the changed
-activity beside the original. **The attacks** are the activities delivered
-by an attack, each with its roll and its damage worked out
-([activities.md](activities.md), "What an attack adds to its roll").
+**The activities** are every activity the character's entities, rules,
+and spells give it, each with the changes other entities make to it (a
+`change` whose `of` is a filter of activities); a change with a `variant`
+adds the changed activity beside the original. A spell's activities are
+listed once for each spellcasting ability it is cast with, at its own
+level, along with those of a state it puts on the caster (Produce Flame's
+hurl). **The attacks** are the activities delivered by an attack, each with
+its roll and its damage worked out ([activities.md](activities.md), "What
+an attack adds to its roll"), and how many attacks one use makes when
+another activity runs it several times (Eldritch Blast's beams). **The
+saves** are the activities that force a save, each with its DC and damage.
+A spell's DC is that of the source it is cast through: a class's
+Spellcasting, or the entity whose `spell-access` names its own ability (Magic
+Initiate), which is a source of spellcasting with an entry in
+`spellcasting` like a class's. A variant that changes nothing either list
+shows (Distant Spell's range) isn't listed beside its original.
 
 Each worked-out field is computed by a loaded rule, so homebrew and optional
 rules change it as data, except `levels`: the engine counts the stored

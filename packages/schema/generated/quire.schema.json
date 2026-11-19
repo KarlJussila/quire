@@ -5392,9 +5392,6 @@
                           "anyOf": [
                             {
                               "type": "object",
-                              "required": [
-                                "dc"
-                              ],
                               "properties": {
                                 "ability": {
                                   "anyOf": [
@@ -5447,7 +5444,7 @@
                                 }
                               },
                               "additionalProperties": false,
-                              "description": "A save; `kind` names a save tied to no ability: roll:death-save"
+                              "description": "A save; `kind` names a save tied to no ability: roll:death-save. A spell's save has no `dc`: it is the casting's, as a spell attack's ability is"
                             },
                             {
                               "$ref": "#/$defs/StandIn"
@@ -6491,9 +6488,6 @@
                           "anyOf": [
                             {
                               "type": "object",
-                              "required": [
-                                "dc"
-                              ],
                               "properties": {
                                 "ability": {
                                   "anyOf": [
@@ -6546,7 +6540,7 @@
                                 }
                               },
                               "additionalProperties": false,
-                              "description": "A save; `kind` names a save tied to no ability: roll:death-save"
+                              "description": "A save; `kind` names a save tied to no ability: roll:death-save. A spell's save has no `dc`: it is the casting's, as a spell attack's ability is"
                             },
                             {
                               "$ref": "#/$defs/StandIn"
