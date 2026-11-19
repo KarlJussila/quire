@@ -159,8 +159,10 @@ test('a weapon gives one attack by rule, which its kind and properties change; a
 
 test('a roll lists its advantage, critical range, and least die, and what holds only at times', () => {
   const fighter = character('fighter-5')
-  const longsword = workOut(load(fighter.bundles as string[]), fighter).attacks().find((a) => a.name === 'Longsword: Attack')!
-  assert.equal(longsword.toHit.criticalMinimum, 19, 'Improved Critical')
+  const attacks = workOut(load(fighter.bundles as string[]), fighter).attacks()
+  const crit = (name: string) => attacks.find((a) => a.name === name)!.toHit.criticalMinimum
+  assert.equal(crit('Longsword: Attack'), 19, 'Improved Critical')
+  assert.equal(crit('Unarmed Strike: Damage'), 19, 'a weapon attack or an Unarmed Strike')
 
   // Taken to Rogue level 7 for Reliable Talent
   const halfling = character('rogue-5')

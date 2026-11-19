@@ -19,28 +19,17 @@
         }
       },
       "when": {
-        "any": [
-          {
-            "event": "event:roll-made",
-            "by": "self",
-            "match": {
-              "roll": "roll:attack",
-              "attack": {
-                "via": "weapon"
-              }
-            }
-          },
-          {
-            "event": "event:roll-made",
-            "by": "self",
-            "match": {
-              "roll": "roll:attack",
-              "attack": {
-                "via": "unarmed"
-              }
-            }
+        "event": "event:roll-made",
+        "by": "self",
+        "match": {
+          "roll": "roll:attack",
+          "attack": {
+            "via": [
+              "weapon",
+              "unarmed"
+            ]
           }
-        ]
+        }
       }
     }
   ]

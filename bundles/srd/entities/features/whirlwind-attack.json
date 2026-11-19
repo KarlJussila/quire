@@ -47,34 +47,20 @@
               "activity": {
                 "kind": "activity",
                 "where": {
-                  "any": [
-                    {
-                      "match": {
-                        "delivery": {
-                          "attack": {
-                            "range": [
-                              "melee",
-                              "melee-or-ranged"
-                            ],
-                            "via": "weapon"
-                          }
-                        }
-                      }
-                    },
-                    {
-                      "match": {
-                        "delivery": {
-                          "attack": {
-                            "range": [
-                              "melee",
-                              "melee-or-ranged"
-                            ],
-                            "via": "unarmed"
-                          }
-                        }
+                  "match": {
+                    "delivery": {
+                      "attack": {
+                        "range": [
+                          "melee",
+                          "melee-or-ranged"
+                        ],
+                        "via": [
+                          "weapon",
+                          "unarmed"
+                        ]
                       }
                     }
-                  ]
+                  }
                 }
               },
               "times": 1

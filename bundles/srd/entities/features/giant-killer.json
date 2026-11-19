@@ -60,7 +60,10 @@
                   "match": {
                     "delivery": {
                       "attack": {
-                        "via": "weapon"
+                        "via": [
+                          "weapon",
+                          "unarmed"
+                        ]
                       }
                     }
                   }

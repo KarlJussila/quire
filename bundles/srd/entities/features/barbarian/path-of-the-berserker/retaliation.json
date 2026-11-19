@@ -46,7 +46,10 @@
                           "melee",
                           "melee-or-ranged"
                         ],
-                        "via": "weapon"
+                        "via": [
+                          "weapon",
+                          "unarmed"
+                        ]
                       }
                     }
                   }

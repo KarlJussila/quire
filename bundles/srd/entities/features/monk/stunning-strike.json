@@ -21,7 +21,10 @@
           "success": true,
           "attack": {
             "range": "melee",
-            "via": "weapon"
+            "via": [
+              "weapon",
+              "unarmed"
+            ]
           }
         }
       },

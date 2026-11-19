@@ -94,6 +94,10 @@ damage as a `variant`, since it is another way to make the same attack. The
 Unarmed Strike is an attack of the same shape on its own rule, with
 Strength; only a feature's `ability-substitute` (Martial Arts) lets another
 ability stand in. A homebrew weapon property is one more such rule.
+Its `via` is `unarmed`, and a rule about weapon attacks that counts it too
+matches either, `{"via": ["weapon", "unarmed"]}`: under the 2014 rules an
+unarmed strike is a melee weapon attack, so Improved Critical and Divine
+Smite work with it.
 
 **Variants stand beside the attack and don't combine.** An activity gets
 every plain change that applies, and then one more form for each change

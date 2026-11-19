@@ -34,16 +34,10 @@
                       "match": {
                         "delivery": {
                           "attack": {
-                            "via": "weapon"
-                          }
-                        }
-                      }
-                    },
-                    {
-                      "match": {
-                        "delivery": {
-                          "attack": {
-                            "via": "unarmed"
+                            "via": [
+                              "weapon",
+                              "unarmed"
+                            ]
                           }
                         }
                       }

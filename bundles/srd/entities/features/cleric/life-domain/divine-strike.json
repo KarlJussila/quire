@@ -23,7 +23,10 @@
           "roll": "roll:attack",
           "success": true,
           "attack": {
-            "via": "weapon"
+            "via": [
+              "weapon",
+              "unarmed"
+            ]
           }
         }
       },

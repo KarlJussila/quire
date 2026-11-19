@@ -30,7 +30,10 @@
         "match": {
           "roll": "roll:attack",
           "attack": {
-            "via": "weapon"
+            "via": [
+              "weapon",
+              "unarmed"
+            ]
           }
         }
       }

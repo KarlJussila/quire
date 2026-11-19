@@ -55,7 +55,10 @@
           "roll": "roll:damage",
           "attack": {
             "range": "melee",
-            "via": "weapon",
+            "via": [
+              "weapon",
+              "unarmed"
+            ],
             "ability": "ability:str"
           }
         }

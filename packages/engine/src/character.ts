@@ -879,9 +879,10 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
 
   /** Whether the attack a roll belongs to fits a pattern: its range, what it is made by, and the item it is made with. */
   const withAttack = (attack: O, pattern: O, holder: Gained): boolean => Object.entries(pattern).every(([k, want]) => {
-    if (k === 'range') return attack.range === want || attack.range === 'melee-or-ranged'
-    if (k === 'via') return attack.via === want
-    if (k === 'hands') return attack.hands === want
+    // A list is any of them: an attack via a weapon or unarmed.
+    if (k === 'range') return attack.range === 'melee-or-ranged' || list(want).includes(attack.range)
+    if (k === 'via') return list(want).includes(attack.via)
+    if (k === 'hands') return list(want).includes(attack.hands)
     if (k === 'item') {
       if (typeof attack.item === 'string') return want === true || want === attack.item
       const it = attack.item as Gained | undefined
