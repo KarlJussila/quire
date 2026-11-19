@@ -12,6 +12,44 @@
   "effects": [
     {
       "type": "change",
+      "of": "event",
+      "set": {
+        "total": {
+          "$add": {
+            "divide": "proficiencyBonus",
+            "by": 2,
+            "round": "up"
+          }
+        }
+      },
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-made",
+            "by": "self",
+            "match": {
+              "roll": "roll:check",
+              "ability": [
+                "ability:str",
+                "ability:dex",
+                "ability:con"
+              ]
+            }
+          },
+          {
+            "compare": {
+              "max": [
+                "proficiencies.{skill}",
+                "proficiencies.group:ability-checks"
+              ]
+            },
+            "atMost": 0
+          }
+        ]
+      }
+    },
+    {
+      "type": "change",
       "set": {
         "jump": {
           "$add": "modifiers.ability:str"
@@ -26,12 +64,6 @@
           }
         }
       }
-    }
-  ],
-  "gaps": [
-    {
-      "category": "feature-mechanics",
-      "name": "Half proficiency rounded up on unproficient Strength, Dexterity, and Constitution checks needs a rounding-aware proficiency rule."
     }
   ]
 }
