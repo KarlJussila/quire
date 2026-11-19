@@ -315,6 +315,13 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     })
   }
   for (const s of character.states ?? []) gain(s.state, s, 'states')
+  // A state brings the states it implies, and the one it is a kind of: Unconscious is Incapacitated too.
+  for (let i = 0; i < gained.length; i++) {
+    const g = gained[i]
+    if (!g.from.startsWith('states') && !g.from.startsWith('implied by')) continue
+    for (const r of [...list(g.entity.implies), ...list(g.entity.isA)])
+      if (typeof r === 'string' && /^(state|condition):/.test(r) && !gained.some((x) => matches(r, x.id))) gain(r, {}, `implied by ${g.id}`)
+  }
 
   // Items: each with its base item's fields, groups, and rules under its own (a magic armor's armor).
   // What is inside a container isn't applied.

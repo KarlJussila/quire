@@ -9,18 +9,12 @@
     "plain": "Starting at 7th level, you and friendly creatures within 10 feet of you can't be Charmed while you are conscious.\n\nAt 18th level, the range of this aura increases to 30 feet.",
     "wording": "srd"
   },
-  "gaps": [
-    {
-      "category": "aura",
-      "name": "nearby allies' immunity to being charmed while the paladin is conscious"
-    }
-  ],
   "effects": [
     {
       "type": "zone",
       "when": {
         "not": {
-          "has": "condition:incapacitated"
+          "has": "condition:unconscious"
         }
       },
       "zone": {

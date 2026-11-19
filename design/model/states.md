@@ -20,6 +20,10 @@ interface State extends Entity {        // also the shape of Condition
 }
 ```
 
+A creature with a state has the states it `implies` and the one it `isA`
+as well, with their effects: an Unconscious creature is Incapacitated, so
+whatever tests for Incapacitated holds for it.
+
 Applying a state the creature already has refreshes its duration, unless the
 state `stacks`. That is the general "Combining Game Effects" rule.
 

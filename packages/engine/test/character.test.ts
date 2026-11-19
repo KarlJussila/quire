@@ -180,6 +180,9 @@ test('a roll lists its advantage, critical range, and least die, and what holds 
   const barbarian = { ...ilsa, firstClass: 'class:barbarian@2024', classes: { 'class:barbarian@2024': [{ hp: 12 }, { hp: 7 }] } } as Character
   const dex = workOut(load(ilsa.bundles as string[]), barbarian).roll({ roll: 'roll:save', ability: 'ability:dex' })
   assert.deepEqual(dex.advantage, ['feature:barbarian/danger-sense@2024'])
+  // Not while Incapacitated, which an Unconscious creature is too
+  const out = workOut(load(ilsa.bundles as string[]), { ...barbarian, states: [{ state: 'condition:unconscious@2024' }] })
+  assert.deepEqual(out.roll({ roll: 'roll:save', ability: 'ability:dex' }).advantage, [])
 })
 
 test("a spell's attacks and saves use the numbers of what it is cast through, and a spell run several times says so", () => {
