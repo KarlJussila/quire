@@ -43,7 +43,9 @@ and `"innate"` is cast without either, usually with `uses`. `counts: false`
 says the spells don't count against the number you can prepare or know; it is
 written out wherever the text, or the class rule it falls under, says so. A
 subclass's spell table is one `spell-access` per row, gated on the class level:
-`when: {compare: "levels.class:cleric", atLeast: 3}`. A spell granted by a class
+`when: {compare: "levels.class:cleric", atLeast: 3}`. `when: {prepared: true}`
+holds of each spell: Spell Mastery's are cast without a slot only while the
+wizard has them prepared some other way. A spell granted by a class
 or subclass feature counts as that class's spell, so the class isn't repeated.
 A spell a feature grants in a cut-down form is its own spell entity, on no
 class list: a homebrew domain's warm-shield-only Fire Shield is

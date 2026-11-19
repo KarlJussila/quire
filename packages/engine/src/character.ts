@@ -1121,8 +1121,16 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       const { item: _item, ...rest } = (where.match.delivery as O).attack as O
       return fitsPattern(a, { ...where.match, delivery: { ...(where.match.delivery as O), attack: Object.keys(rest).length ? rest : true } })
     }
+    // A spell the character has prepared: a Ritual spell can be cast as one.
+    if (where.prepared === true) return g.id.startsWith('spell:') && spells().some((h) => h.how === 'prepared' && (matches(h.spell, g.id) || matches(g.id, h.spell)))
+    if ('dealsDamage' in where) return deals(a, where.dealsDamage === true ? undefined : list(where.dealsDamage) as string[])
     throw new Unknown(`a filter of activities by {${Object.keys(where).join(', ')}}`)
   }
+  /** Whether an activity deals damage anywhere in its outcomes and the steps they lead to, of one of `types` if given.
+   * A type picked when cast, or the attack's own, may be any of them. */
+  const deals = (v: unknown, types?: string[]): boolean => Array.isArray(v) ? v.some((x) => deals(x, types))
+    : plain(v) && (plain(v.damage) && (!types || list(v.damage.type).some((t) => typeof t !== 'string' || types.some((w) => matches(w, t))))
+      || Object.entries(v).some(([k, x]) => k !== 'damage' && deals(x, types)))
   /** Every activity the character has, with the changes its other rules make to it. A change with a `variant`
    *  adds the changed activity beside the original, as another way to use it; variants don't combine with each other. */
   const activities = (): { from: Gained; activity: O }[] => {
@@ -1294,27 +1302,36 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
 
   const spells = (): SpellHeld[] => {
     const out: SpellHeld[] = []
+    // "When you have them prepared" holds of each spell, so it is settled once every other source is in: Spell Mastery.
+    const whilePrepared: [Gained, O][] = []
+    const access = (g: Gained, effect: O, only?: Set<string>) => {
+      try {
+        if (effect.when !== undefined && !only && !test(effect.when, g)) return
+        // A list of spells or picks, or one pick by its key (Magical Secrets' {chosen}); a filter alone is every spell it fits.
+        const entries = Array.isArray(effect.spells) ? effect.spells : plain(effect.spells) && 'chosen' in effect.spells ? [effect.spells] : undefined
+        if (!entries) throw new Unknown('every spell a test picks')
+        // The ability may be a pick (Magic Initiate's), and the level it is cast at a value.
+        let ability: string | undefined, castAt: number | undefined
+        ability = abilityOf(effect, g)
+        try { if (effect.castAt !== undefined) castAt = number(effect.castAt, g) } catch (e) { if (!(e instanceof Unknown)) throw e }
+        for (const entry of entries)
+          for (const spell of keysOf(entry, g) ?? [])
+            if (!only || only.has(spell))
+              out.push({ spell, how: effect.how as string, from: g.id, ...ability && { ability }, ...effect.counts === false && { counts: false },
+                ...typeof effect.countsAs === 'string' && { countsAs: effect.countsAs }, ...castAt !== undefined && { castAt } })
+      } catch (e) {
+        if (!(e instanceof Unknown)) throw e
+        skip(g.id, `its spells need ${e.message}`)
+      }
+    }
     for (const g of gained)
       for (const effect of effectsOf(g)) {
         if (effect.type !== 'spell-access' || effect.to !== undefined) continue
-        try {
-          if (effect.when !== undefined && !test(effect.when, g)) continue
-          // A list of spells or picks, or one pick by its key (Magical Secrets' {chosen}); a filter alone is every spell it fits.
-          const entries = Array.isArray(effect.spells) ? effect.spells : plain(effect.spells) && 'chosen' in effect.spells ? [effect.spells] : undefined
-          if (!entries) throw new Unknown('every spell a test picks')
-          // The ability may be a pick (Magic Initiate's), and the level it is cast at a value.
-          let ability: string | undefined, castAt: number | undefined
-          ability = abilityOf(effect, g)
-          try { if (effect.castAt !== undefined) castAt = number(effect.castAt, g) } catch (e) { if (!(e instanceof Unknown)) throw e }
-          for (const entry of entries)
-            for (const spell of keysOf(entry, g) ?? [])
-              out.push({ spell, how: effect.how as string, from: g.id, ...ability && { ability }, ...effect.counts === false && { counts: false },
-                ...typeof effect.countsAs === 'string' && { countsAs: effect.countsAs }, ...castAt !== undefined && { castAt } })
-        } catch (e) {
-          if (!(e instanceof Unknown)) throw e
-          skip(g.id, `its spells need ${e.message}`)
-        }
+        if (plain(effect.when) && effect.when.prepared === true && Object.keys(effect.when).length === 1) whilePrepared.push([g, effect])
+        else access(g, effect)
       }
+    const prepared = new Set(out.filter((h) => h.how === 'prepared').map((h) => h.spell))
+    for (const [g, effect] of whilePrepared) access(g, effect, prepared)
     return out
   }
 

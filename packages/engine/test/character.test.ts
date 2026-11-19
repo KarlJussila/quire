@@ -222,3 +222,12 @@ test('a proficiency only on some rolls is listed on them: expertise on checks a 
   assert.deepEqual(explorer('skill:stealth', 'ability:dex'), [], 'a Dexterity check')
   assert.deepEqual(explorer('skill:nature', 'ability:int'), [], 'a skill the ranger isn\'t proficient in')
 })
+
+test('a filter of activities by a spell prepared: a prepared Ritual spell can be cast as one', () => {
+  const wizard = character('wizard-5')
+  const got = workOut(load(wizard.bundles as string[]), wizard)
+  const casts = (spell: string) => got.activities().filter((a) => a.from.id === spell).map((a) => [a.activity.key, a.activity.time])
+  assert.deepEqual(casts('spell:detect-magic@2024'), [['cast', undefined], ['cast/ritual', { amount: 10, unit: 'minute' }]], '10 minutes longer as a Ritual')
+  assert.deepEqual(casts('spell:fireball@2024'), [['cast', undefined]], 'not a Ritual spell')
+  assert.ok(!got.unevaluated.some((n) => /filter of activities/.test(n.message)))
+})
