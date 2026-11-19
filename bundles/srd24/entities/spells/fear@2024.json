@@ -41,7 +41,38 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "area": {
+        "shape": "area-shape:cone",
+        "size": 30,
+        "origin": "self",
+        "affects": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:wis"
+        }
+      },
+      "outcomes": [
+        {
+          "drop": {
+            "item": "held"
+          }
+        },
+        {
+          "applyState": {
+            "state": "condition:frightened"
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "A Frightened creature takes the Dash action and moves away from you each turn; it repeats the save when it ends its turn out of your line of sight."
     }
   ]
 }

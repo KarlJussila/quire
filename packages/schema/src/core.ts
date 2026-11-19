@@ -552,7 +552,7 @@ const OutcomeDecl = Type.Union([
     duration: Opt(Duration),
     ends: Opt(Type.Array(Trigger)),
     repeatSave: Opt(Ref('RepeatSave')),
-    escape: Opt(Obj({ dc: Value, check: Opt(CheckSpec) })),
+    escape: Opt(Obj({ dc: Opt(Value), check: Opt(CheckSpec) })), // a spell's has no dc: the casting's
     while: Opt(Key),
     source: Opt(Role), // who the state records as its source, if not the creature acting: mounting makes the mount the rider's source
   })),

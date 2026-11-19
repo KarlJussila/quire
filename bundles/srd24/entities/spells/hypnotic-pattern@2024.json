@@ -40,7 +40,62 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "area": {
+        "shape": "area-shape:cube",
+        "size": 30,
+        "origin": "point",
+        "affects": {
+          "pool": "any",
+          "where": {
+            "perceives": {
+              "sense": "sight"
+            }
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:wis"
+        }
+      },
+      "outcomes": [
+        {
+          "applyState": {
+            "state": "condition:charmed"
+          }
+        },
+        {
+          "applyState": {
+            "state": "condition:incapacitated"
+          }
+        },
+        {
+          "applyState": {
+            "state": {
+              "effects": [
+                {
+                  "type": "change",
+                  "set": {
+                    "speeds": {
+                      "$where": true,
+                      "speed": {
+                        "$replace": 0
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "The spell ends for a creature if it takes damage or someone else takes an action to shake it out of its stupor."
     }
   ]
 }

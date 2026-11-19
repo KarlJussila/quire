@@ -43,7 +43,51 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "target": {
+        "count": {
+          "sum": [
+            -1,
+            {
+              "slotLevel": true
+            }
+          ]
+        },
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              },
+              {
+                "match": {
+                  "creatureType": "creature-type:humanoid"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:wis"
+        }
+      },
+      "outcomes": [
+        {
+          "applyState": {
+            "state": "condition:paralyzed",
+            "repeatSave": {
+              "on": {
+                "event": "event:turn-end",
+                "subject": "self"
+              }
+            }
+          }
+        }
+      ]
     }
   ]
 }

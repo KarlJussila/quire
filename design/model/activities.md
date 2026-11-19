@@ -72,7 +72,7 @@ the best one. A `bonus` on the attack is for an attack whose total is
 printed outright, as a stat block's is, and then nothing else is added.
 
 **A spell's numbers are the casting's.** A spell's attack names no
-`ability` and its save no `dc`, since the same spell is cast with
+`ability`, and its save and the check to escape it name no `dc`, since the same spell is cast with
 different numbers: the spellcasting ability and spell save DC of the class
 or feature it is cast through, or what a `cast` outcome's `stats` gives (a
 wand's DC 15). The damage roll of a spell attack adds no ability modifier;
@@ -167,7 +167,7 @@ The outcome union is also closed. Every outcome, as a list item, takes `key?` (s
 | `damage` | `amount`, `type` (a type, a `{chosen}` pick, a `choose`, or `{of: "attack" \| "weapon" \| "component"}` for "the attack's type") | Fire Breath, Divine Smite |
 | `heal` | `amount`, `split?` (one total divided among the targets, as `tempHp`) | Cure Wounds, Lay on Hands, Preserve Life |
 | `tempHp` | `amount`, `split?` (one total shared among targets) | Heroism, Aid |
-| `applyState` | `state` (id, inline, or `{chosen}`), `duration?`, `ends?`, `repeatSave?`, `escape?: {dc, check?}` (`check` a CheckSpec or a `choose` of them), `while?`, `source?` (a role to record as the source instead of the creature acting) | conditions, Rage, Hex, permanent states, mounting |
+| `applyState` | `state` (id, inline, or `{chosen}`), `duration?`, `ends?`, `repeatSave?`, `escape?: {dc?, check?}` (`check` a CheckSpec or a `choose` of them; a spell's has no `dc`, as its save has none), `while?`, `source?` (a role to record as the source instead of the creature acting) | conditions, Rage, Hex, permanent states, mounting |
 | `endState` | `state` (an id; or a `{kind: "state", where}` filter or a choice of one, which picks among the states the recipient has now: Cleansing Touch's "end one spell"), `levels?` (remove only that many levels of a stacking state), and a state filter's `lowers` test picks the states whose effects lower these stats: a long rest's `{state: {kind: "state", where: {lowers: ["hp.max", "abilities.ability:str", …]}}}` (general rules like this skip states that `persist`) | Lesser Restoration, dousing a flame blade, a long rest's one exhaustion level |
 | `replace` | `choice` (a choice key; `from?` the entity it's on, if not this one), or `what` and `with` (two `{kind, where}` filters: what you give up, what replaces it), `same?` (stored fields the two share: `["level"]`) | "whenever you gain a level, you can replace one invocation", a feature's "replace one spell you gained from this feature with another spell of the same level", a cursed item becoming another item (`what` is `{kind: "item", where: {is: "this"}}`) |
 | `move` | `kind: "move" \| "push" \| "pull" \| "teleport" \| "throw" \| "swap" \| "plane" \| "fall"`, `distance?`, `toward?: Role \| {awayFrom: Role} \| "random" \| "up" \| "down"`, `plane?`, `where?: Predicate` (the destination), `cost?` (what the mover pays, written as an activity's `cost`: `[{resource: "reaction"}]` for Dissonant Whispers), `provokes?: false` | Thunderwave, Misty Step, Banishment, a random-direction throw |

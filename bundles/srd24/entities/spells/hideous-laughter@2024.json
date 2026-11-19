@@ -40,7 +40,57 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "target": {
+        "count": {
+          "sum": [
+            0,
+            {
+              "slotLevel": true
+            }
+          ]
+        },
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:wis"
+        }
+      },
+      "outcomes": [
+        {
+          "applyState": {
+            "state": "condition:prone"
+          }
+        },
+        {
+          "applyState": {
+            "state": "condition:incapacitated",
+            "repeatSave": {
+              "on": {
+                "event": "event:turn-end",
+                "subject": "self"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "The target can't end the Prone condition on itself, and also repeats the save, with Advantage, each time it takes damage."
     }
   ]
 }

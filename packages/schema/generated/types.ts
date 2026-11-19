@@ -952,7 +952,7 @@ duration?: Duration
 ends?: Trigger[]
 repeatSave?: RepeatSave
 escape?: {
-dc: Value
+dc?: Value
 check?: CheckSpec
 }
 while?: string

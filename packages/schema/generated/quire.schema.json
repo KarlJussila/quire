@@ -7273,9 +7273,6 @@
                           "anyOf": [
                             {
                               "type": "object",
-                              "required": [
-                                "dc"
-                              ],
                               "properties": {
                                 "dc": {
                                   "$ref": "#/$defs/Value"

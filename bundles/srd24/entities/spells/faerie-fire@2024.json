@@ -35,7 +35,61 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "area": {
+        "shape": "area-shape:cube",
+        "size": 20,
+        "origin": "point",
+        "affects": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:dex"
+        }
+      },
+      "outcomes": [
+        {
+          "applyState": {
+            "state": {
+              "effects": [
+                {
+                  "type": "roll-mod",
+                  "mode": "advantage",
+                  "when": {
+                    "all": [
+                      {
+                        "event": "event:roll-made",
+                        "by": {
+                          "pool": "any"
+                        },
+                        "subject": "self",
+                        "match": {
+                          "roll": "roll:attack"
+                        }
+                      },
+                      {
+                        "perceived": "sight",
+                        "by": "actor"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "prose": {
+            "text": "The creature sheds Dim Light in a 10-foot radius and can't benefit from the Invisible condition.",
+            "gap": {
+              "category": "state",
+              "name": "outlined in light"
+            }
+          }
+        }
+      ]
     }
   ]
 }

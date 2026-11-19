@@ -42,7 +42,51 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "target": {
+        "count": {
+          "sum": [
+            -3,
+            {
+              "slotLevel": true
+            }
+          ]
+        },
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:cha"
+        }
+      },
+      "outcomes": [
+        {
+          "move": {
+            "kind": "plane"
+          }
+        },
+        {
+          "applyState": {
+            "state": "condition:incapacitated"
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "Where the target goes and whether it returns when the spell ends depend on its creature type (2024) or its home plane (2014)."
     }
   ]
 }

@@ -1121,8 +1121,11 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     // A type that is a pick, or a value of one (a Draconic Ancestry's), is the type picked.
     const type = plain(d.type) && d.type.of === 'weapon' ? ((item?.entity.weapon as O | undefined)?.damage as O | undefined)?.type
       : plain(d.type) && !('of' in d.type) ? keysOf(d.type, g)?.[0] ?? d.type : d.type
-    return { amount: value(d.amount, g) as number | string, bonus: rollWith({ roll: 'roll:damage', ...fields }), type }
+    return { amount: amountOf(d.amount, g), bonus: rollWith({ roll: 'roll:damage', ...fields }), type }
   })
+  /** An outcome's amount, where a test in it reads the recipient, which the sheet doesn't know: a homebrew cantrip's "1d8 or 1d12" by whether the target is hurt. */
+  const amountOf = (v: unknown, g: Gained): number | string =>
+    plain(v) && 'if' in v ? [...new Set([amountOf(v.then, g), amountOf(v.else, g)])].join(' or ') : value(v, g) as number | string
 
   /** The save DC a spell is cast with: its class's, or that of the class or feature whose ability it uses. */
   const castingDc = (g: Gained): number => {

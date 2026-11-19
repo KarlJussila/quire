@@ -41,7 +41,56 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "target": {
+        "count": {
+          "sum": [
+            -4,
+            {
+              "slotLevel": true
+            }
+          ]
+        },
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:wis"
+        }
+      },
+      "outcomes": [
+        {
+          "applyState": {
+            "state": "condition:paralyzed",
+            "repeatSave": {
+              "on": {
+                "event": "event:turn-end",
+                "subject": "self"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "test",
+      "name": "The targets must be within 30 feet of each other."
+    },
+    {
+      "category": "test",
+      "name": "No effect on Undead."
     }
   ]
 }

@@ -37,7 +37,51 @@
       "duration": {
         "amount": 1,
         "unit": "hour"
-      }
+      },
+      "target": {
+        "count": {
+          "sum": [
+            0,
+            {
+              "slotLevel": true
+            }
+          ]
+        },
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              },
+              {
+                "match": {
+                  "creatureType": "creature-type:humanoid"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:wis"
+        }
+      },
+      "outcomes": [
+        {
+          "applyState": {
+            "state": "condition:charmed"
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "Advantage on the save if you or your companions are fighting it; the charm ends if you or your companions harm it; the targets must be within 30 feet of each other."
     }
   ]
 }
