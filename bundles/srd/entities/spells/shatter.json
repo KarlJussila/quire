@@ -36,7 +36,47 @@
       "range": {
         "distance": 60
       },
-      "duration": "instant"
+      "duration": "instant",
+      "area": {
+        "shape": "area-shape:sphere",
+        "size": 10,
+        "origin": "point",
+        "affects": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:con"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": {
+              "dice": {
+                "count": {
+                  "sum": [
+                    1,
+                    {
+                      "slotLevel": true
+                    }
+                  ]
+                },
+                "die": 8
+              }
+            },
+            "type": "damage-type:thunder"
+          }
+        }
+      ],
+      "otherwise": "half"
+    }
+  ],
+  "gaps": [
+    {
+      "category": "roll",
+      "name": "A creature made of inorganic material such as stone, crystal, or metal has disadvantage on the save."
     }
   ]
 }

@@ -35,7 +35,7 @@ else {
   const init = out.roll({ roll: 'roll:initiative', ability: 'ability:dex' })
   show('initiative', `${signed(init.total)}${notes(init)}`)
   show('items', out.items().map((i) => `${i.name}${['worn', 'held', 'attuned'].filter((k) => i.carried[k]).map((k) => ` (${k})`).join('')}${Object.entries(i.pools).map(([k, p]) => `, ${k} ${p.current}/${p.max}`).join('')}`).join('; '))
-  const damageText = (ds: { amount: unknown; bonus: Roll; type: unknown }[]) => ds.map((d) => `${d.amount}${d.bonus.total ? signed(d.bonus.total) : ''} ${String(d.type).split(':')[1]}${notes(d.bonus)}`).join(' + ')
+  const damageText = (ds: { amount: unknown; bonus: Roll; type: unknown }[]) => ds.map((d) => `${d.amount}${d.bonus.total ? signed(d.bonus.total) : ''} ${typeof d.type === 'string' ? d.type.split(':')[1] : 'of a type picked when used'}${notes(d.bonus)}`).join(' + ')
   console.log('attacks')
   for (const a of out.attacks()) console.log(`  ${a.name}${a.times ? ` ×${a.times}` : ''} (${a.range}${a.ability ? `, ${a.ability.split(':')[1]}` : ''}): ${signed(a.toHit.total)} to hit${notes(a.toHit)}, ${damageText(a.damage)}`)
   console.log('saves')

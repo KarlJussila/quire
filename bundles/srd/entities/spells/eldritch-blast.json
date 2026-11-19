@@ -36,7 +36,52 @@
       "range": {
         "distance": 120
       },
-      "duration": "instant"
+      "duration": "instant",
+      "outcomes": [
+        {
+          "runs": [
+            {
+              "activity": "beam",
+              "times": {
+                "byLevel": {
+                  "1": 1,
+                  "5": 2,
+                  "11": 3,
+                  "17": 4
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "beam",
+      "name": "Eldritch Blast",
+      "standalone": false,
+      "range": {
+        "distance": 120
+      },
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "attack": {
+          "range": "ranged",
+          "via": "spell"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": "1d10",
+            "type": "damage-type:force"
+          }
+        }
+      ]
     }
   ]
 }

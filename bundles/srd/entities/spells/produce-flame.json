@@ -33,7 +33,72 @@
       "duration": {
         "amount": 10,
         "unit": "minute"
-      }
+      },
+      "outcomes": [
+        {
+          "applyState": {
+            "state": {
+              "effects": [],
+              "activities": [
+                {
+                  "key": "hurl",
+                  "name": "Produce Flame",
+                  "action": "action:cast-a-spell",
+                  "cost": [
+                    {
+                      "resource": "action"
+                    }
+                  ],
+                  "range": {
+                    "distance": 30
+                  },
+                  "target": {
+                    "count": 1,
+                    "who": {
+                      "pool": "any",
+                      "where": {
+                        "kind": "creature"
+                      }
+                    }
+                  },
+                  "delivery": {
+                    "attack": {
+                      "range": "ranged",
+                      "via": "spell"
+                    }
+                  },
+                  "outcomes": [
+                    {
+                      "damage": {
+                        "amount": {
+                          "byLevel": {
+                            "1": "1d8",
+                            "5": "2d8",
+                            "11": "3d8",
+                            "17": "4d8"
+                          }
+                        },
+                        "type": "damage-type:fire"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "to": "self"
+        },
+        {
+          "prose": {
+            "text": "The flame sheds bright light in a 10-foot radius and dim light for an additional 10 feet. You can hurl it as you cast the spell, and hurling it ends the spell, as does dismissing it as an action or casting the spell again.",
+            "gap": {
+              "category": "spell-mechanics",
+              "name": "a held flame that ends when hurled"
+            }
+          },
+          "to": "self"
+        }
+      ]
     }
   ]
 }

@@ -62,12 +62,25 @@
           }
         },
         {
-          "prose": {
-            "text": "The target can't make Opportunity Attacks until the start of its next turn.",
-            "gap": {
-              "category": "state",
-              "name": "no opportunity attacks"
-            }
+          "applyState": {
+            "state": {
+              "effects": [
+                {
+                  "type": "forbid",
+                  "restriction": [
+                    "restriction:reactions"
+                  ],
+                  "activity": "rule:opportunity-attacks"
+                }
+              ]
+            },
+            "ends": [
+              {
+                "event": "event:turn-start",
+                "subject": "target",
+                "next": true
+              }
+            ]
           }
         }
       ]

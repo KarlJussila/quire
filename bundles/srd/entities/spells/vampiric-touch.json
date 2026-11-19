@@ -36,7 +36,126 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "kind": "creature"
+          }
+        }
+      },
+      "delivery": {
+        "attack": {
+          "range": "melee",
+          "via": "spell"
+        }
+      },
+      "outcomes": [
+        {
+          "key": "drain",
+          "damage": {
+            "amount": {
+              "dice": {
+                "count": {
+                  "sum": [
+                    0,
+                    {
+                      "slotLevel": true
+                    }
+                  ]
+                },
+                "die": 6
+              }
+            },
+            "type": "damage-type:necrotic"
+          }
+        },
+        {
+          "heal": {
+            "amount": {
+              "divide": {
+                "result": "drain"
+              },
+              "by": 2,
+              "round": "down"
+            }
+          },
+          "to": "self"
+        },
+        {
+          "applyState": {
+            "state": {
+              "effects": [],
+              "activities": [
+                {
+                  "key": "touch",
+                  "name": "Vampiric Touch",
+                  "action": "action:cast-a-spell",
+                  "cost": [
+                    {
+                      "resource": "action"
+                    }
+                  ],
+                  "range": {
+                    "touch": true
+                  },
+                  "target": {
+                    "count": 1,
+                    "who": {
+                      "pool": "any",
+                      "where": {
+                        "kind": "creature"
+                      }
+                    }
+                  },
+                  "delivery": {
+                    "attack": {
+                      "range": "melee",
+                      "via": "spell"
+                    }
+                  },
+                  "outcomes": [
+                    {
+                      "key": "drain",
+                      "damage": {
+                        "amount": {
+                          "dice": {
+                            "count": {
+                              "sum": [
+                                0,
+                                {
+                                  "slotLevel": true
+                                }
+                              ]
+                            },
+                            "die": 6
+                          }
+                        },
+                        "type": "damage-type:necrotic"
+                      }
+                    },
+                    {
+                      "heal": {
+                        "amount": {
+                          "divide": {
+                            "result": "drain"
+                          },
+                          "by": 2,
+                          "round": "down"
+                        }
+                      },
+                      "to": "self"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "to": "self"
+        }
+      ]
     }
   ]
 }

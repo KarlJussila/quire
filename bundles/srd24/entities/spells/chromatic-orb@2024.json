@@ -42,7 +42,61 @@
       "range": {
         "distance": 90
       },
-      "duration": "instant"
+      "duration": "instant",
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "attack": {
+          "range": "ranged",
+          "via": "spell"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": {
+              "dice": {
+                "count": {
+                  "sum": [
+                    2,
+                    {
+                      "slotLevel": true
+                    }
+                  ]
+                },
+                "die": 8
+              }
+            },
+            "type": {
+              "choose": {
+                "key": "type",
+                "name": "Orb Type",
+                "from": [
+                  "damage-type:acid",
+                  "damage-type:cold",
+                  "damage-type:fire",
+                  "damage-type:lightning",
+                  "damage-type:poison",
+                  "damage-type:thunder"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "prose": {
+            "text": "If two or more of the d8s show the same number, the orb leaps to a different target within 30 feet of the target: a new attack roll and damage roll. It leaps at most once, or as many times as the level of the slot expended, and a creature can be targeted only once per casting.",
+            "gap": {
+              "category": "spell-mechanics",
+              "name": "the orb leaping on matching dice"
+            }
+          }
+        }
+      ]
     }
   ]
 }

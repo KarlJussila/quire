@@ -35,7 +35,48 @@
       "range": {
         "distance": 300
       },
-      "duration": "instant"
+      "duration": "instant",
+      "area": {
+        "shape": "area-shape:cylinder",
+        "size": 20,
+        "origin": "point",
+        "affects": {
+          "pool": "any"
+        },
+        "height": 40
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:dex"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": {
+              "dice": {
+                "count": {
+                  "sum": [
+                    -2,
+                    {
+                      "slotLevel": true
+                    }
+                  ]
+                },
+                "die": 10
+              }
+            },
+            "type": "damage-type:bludgeoning"
+          }
+        },
+        {
+          "damage": {
+            "amount": "4d6",
+            "type": "damage-type:cold"
+          }
+        }
+      ],
+      "otherwise": "half"
     }
   ]
 }

@@ -33,7 +33,53 @@
       "range": {
         "distance": 30
       },
-      "duration": "instant"
+      "duration": "instant",
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:con"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": {
+              "dice": {
+                "count": {
+                  "sum": [
+                    4,
+                    {
+                      "slotLevel": true
+                    }
+                  ]
+                },
+                "die": 8
+              }
+            },
+            "type": "damage-type:necrotic"
+          }
+        }
+      ],
+      "otherwise": "half"
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "No effect on Undead or Constructs; a plant creature or magical plant saves with disadvantage and takes maximum damage; a nonmagical plant withers."
     }
   ]
 }

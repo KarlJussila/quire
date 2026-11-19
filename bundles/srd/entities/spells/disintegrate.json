@@ -34,7 +34,64 @@
       "range": {
         "distance": 60
       },
-      "duration": "instant"
+      "duration": "instant",
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:dex"
+        }
+      },
+      "outcomes": [
+        {
+          "key": "ray",
+          "damage": {
+            "amount": {
+              "sum": [
+                {
+                  "dice": {
+                    "count": {
+                      "sum": [
+                        -8,
+                        {
+                          "times": 3,
+                          "by": {
+                            "slotLevel": true
+                          }
+                        }
+                      ]
+                    },
+                    "die": 6
+                  }
+                },
+                40
+              ]
+            },
+            "type": "damage-type:force"
+          }
+        },
+        {
+          "prose": {
+            "text": "A creature reduced to 0 Hit Points by this damage is disintegrated, along with everything nonmagical it wears and carries. A Large or smaller nonmagical object or creation of force is disintegrated outright, and a 10-foot Cube of a larger one.",
+            "gap": {
+              "category": "spell-mechanics",
+              "name": "disintegration at 0 hit points"
+            }
+          }
+        }
+      ]
     }
   ]
 }

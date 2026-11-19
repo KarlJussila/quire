@@ -60,12 +60,24 @@
           }
         },
         {
-          "prose": {
-            "text": "The target can't regain Hit Points until the end of your next turn.",
-            "gap": {
-              "category": "state",
-              "name": "can't regain hit points"
-            }
+          "applyState": {
+            "state": {
+              "effects": [
+                {
+                  "type": "forbid",
+                  "restriction": [
+                    "restriction:regain-hit-points"
+                  ]
+                }
+              ]
+            },
+            "ends": [
+              {
+                "event": "event:turn-end",
+                "subject": "source",
+                "next": true
+              }
+            ]
           }
         }
       ]

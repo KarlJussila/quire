@@ -34,7 +34,48 @@
       "range": {
         "distance": 150
       },
-      "duration": "instant"
+      "duration": "instant",
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "perceived": "sight",
+            "by": "self"
+          }
+        },
+        "also": {
+          "who": {
+            "pool": "any",
+            "where": {
+              "within": 30,
+              "of": "target"
+            }
+          },
+          "count": {
+            "sum": [
+              -3,
+              {
+                "slotLevel": true
+              }
+            ]
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:dex"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": "10d8",
+            "type": "damage-type:lightning"
+          }
+        }
+      ],
+      "otherwise": "half"
     }
   ]
 }

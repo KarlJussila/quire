@@ -30,7 +30,44 @@
       "range": {
         "distance": 60
       },
-      "duration": "instant"
+      "duration": "instant",
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:con"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": "14d6",
+            "type": "damage-type:necrotic"
+          }
+        },
+        {
+          "prose": {
+            "text": "The target's Hit Point maximum is reduced by the Necrotic damage it took, to no less than 1.",
+            "gap": {
+              "category": "spell-mechanics",
+              "name": "hit point maximum reduction"
+            }
+          }
+        }
+      ],
+      "otherwise": "half"
     }
   ]
 }

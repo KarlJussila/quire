@@ -29,7 +29,60 @@
       "range": {
         "distance": 60
       },
-      "duration": "instant"
+      "duration": "instant",
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:wis"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": {
+              "dice": {
+                "count": {
+                  "sum": [
+                    2,
+                    {
+                      "slotLevel": true
+                    }
+                  ]
+                },
+                "die": 6
+              }
+            },
+            "type": "damage-type:psychic"
+          }
+        },
+        {
+          "move": {
+            "kind": "move",
+            "toward": {
+              "awayFrom": "self"
+            },
+            "cost": [
+              {
+                "resource": "reaction"
+              }
+            ]
+          }
+        }
+      ],
+      "otherwise": "half"
     }
   ]
 }

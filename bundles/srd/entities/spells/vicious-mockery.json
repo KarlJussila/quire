@@ -29,7 +29,50 @@
       "range": {
         "distance": 60
       },
-      "duration": "instant"
+      "duration": "instant",
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:wis"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": {
+              "byLevel": {
+                "1": "1d4",
+                "5": "2d4",
+                "11": "3d4",
+                "17": "4d4"
+              }
+            },
+            "type": "damage-type:psychic"
+          }
+        },
+        {
+          "prose": {
+            "text": "The target has disadvantage on the next attack roll it makes before the end of its next turn. It must be able to hear you to be affected.",
+            "gap": {
+              "category": "roll",
+              "name": "disadvantage on its next attack"
+            }
+          }
+        }
+      ]
     }
   ]
 }

@@ -31,7 +31,84 @@
       "range": {
         "touch": true
       },
-      "duration": "instant"
+      "duration": "instant",
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "kind": "creature"
+          }
+        }
+      },
+      "delivery": {
+        "attack": {
+          "range": "melee",
+          "via": "spell"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": {
+              "byLevel": {
+                "1": "1d8",
+                "5": "2d8",
+                "11": "3d8",
+                "17": "4d8"
+              }
+            },
+            "type": "damage-type:lightning"
+          }
+        },
+        {
+          "applyState": {
+            "state": {
+              "effects": [
+                {
+                  "type": "forbid",
+                  "restriction": [
+                    "restriction:reactions"
+                  ]
+                }
+              ]
+            },
+            "ends": [
+              {
+                "event": "event:turn-start",
+                "subject": "source",
+                "next": true
+              }
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "type": "roll-mod",
+          "mode": "advantage",
+          "when": {
+            "all": [
+              {
+                "event": "event:roll-made",
+                "by": "self",
+                "match": {
+                  "roll": "roll:attack"
+                }
+              },
+              {
+                "prose": {
+                  "text": "The target is wearing armor made of metal.",
+                  "gap": {
+                    "category": "test",
+                    "name": "a target in metal armor"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
     }
   ]
 }
