@@ -8,5 +8,36 @@
     "formatted": "Whenever you make an Intelligence (History) check related to magic items, alchemical objects, or technological devices, you can add twice your proficiency bonus, instead of any proficiency bonus you normally apply.",
     "plain": "Whenever you make an Intelligence (History) check related to magic items, alchemical objects, or technological devices, you can add twice your proficiency bonus, instead of any proficiency bonus you normally apply.",
     "wording": "srd"
-  }
+  },
+  "effects": [
+    {
+      "type": "proficiency",
+      "in": [
+        "skill:history"
+      ],
+      "level": "expertise",
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-made",
+            "by": "self",
+            "match": {
+              "roll": "roll:check",
+              "ability": "ability:int",
+              "skill": "skill:history"
+            }
+          },
+          {
+            "prose": {
+              "text": "The check is related to magic items, alchemical objects, or technological devices.",
+              "gap": {
+                "category": "test",
+                "name": "check-related-to-magic-items-alchemy-or-devices"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
 }

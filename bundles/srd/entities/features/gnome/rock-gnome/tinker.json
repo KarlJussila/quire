@@ -29,5 +29,13 @@
         }
       ]
     }
+  ],
+  "effects": [
+    {
+      "type": "proficiency",
+      "in": [
+        "item:tinkers-tools"
+      ]
+    }
   ]
 }
