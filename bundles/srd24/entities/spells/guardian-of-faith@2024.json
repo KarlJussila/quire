@@ -32,7 +32,70 @@
       "duration": {
         "amount": 8,
         "unit": "hour"
-      }
+      },
+      "outcomes": [
+        {
+          "to": "self",
+          "zone": {
+            "anchor": "point",
+            "area": {
+              "shape": "area-shape:emanation",
+              "size": 10
+            },
+            "affects": {
+              "pool": "enemy"
+            },
+            "on": [
+              {
+                "on": [
+                  {
+                    "event": "event:moved"
+                  },
+                  {
+                    "event": "event:turn-start"
+                  }
+                ],
+                "step": {
+                  "delivery": {
+                    "save": {
+                      "ability": "ability:dex"
+                    }
+                  },
+                  "outcomes": [
+                    {
+                      "damage": {
+                        "amount": 20,
+                        "type": "damage-type:radiant"
+                      }
+                    }
+                  ],
+                  "otherwise": "half"
+                },
+                "uses": {
+                  "max": 1,
+                  "recover": [
+                    {
+                      "on": {
+                        "event": "event:turn-start",
+                        "subject": {
+                          "pool": "any"
+                        }
+                      },
+                      "amount": "all"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "The guardian is Large, invulnerable, and occupies its space; it vanishes once it has dealt 60 damage in all."
     }
   ]
 }

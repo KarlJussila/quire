@@ -36,7 +36,53 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:wis"
+        }
+      },
+      "outcomes": [
+        {
+          "applyState": {
+            "state": "condition:charmed"
+          }
+        },
+        {
+          "applyState": {
+            "state": "condition:incapacitated"
+          }
+        },
+        {
+          "prose": {
+            "text": "While Charmed, you can change the target's memory of an event from the last 24 hours that lasted no more than 10 minutes; the spell ends with no change if it takes damage or is targeted by another spell.",
+            "gap": {
+              "category": "spell-mechanics",
+              "name": "changing a memory"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "The target has Advantage on the save if you are fighting it; a higher-level slot reaches older events."
     }
   ]
 }

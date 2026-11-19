@@ -33,7 +33,56 @@
         "amount": 1,
         "unit": "minute"
       },
-      "ritual": true
+      "ritual": true,
+      "target": {
+        "who": "self"
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:int",
+          "dc": 15,
+          "by": "self"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": "6d6",
+            "type": "damage-type:psychic"
+          }
+        },
+        {
+          "applyState": {
+            "state": "condition:incapacitated",
+            "ends": [
+              {
+                "event": "event:rest-finished",
+                "subject": "self",
+                "match": {
+                  "rest": "rest:long"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "otherwise": [
+        {
+          "prose": {
+            "text": "You can ask the entity up to five questions before the spell ends; the GM answers each with one word, or a short phrase if one word would mislead.",
+            "gap": {
+              "category": "spell-mechanics",
+              "name": "questions to another plane"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "A Greater Restoration spell cast on you ends the Incapacitated condition."
     }
   ]
 }

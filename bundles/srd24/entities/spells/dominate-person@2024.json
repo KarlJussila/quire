@@ -37,7 +37,50 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              },
+              {
+                "match": {
+                  "creatureType": "creature-type:humanoid"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:wis"
+        }
+      },
+      "outcomes": [
+        {
+          "applyState": {
+            "state": "condition:charmed",
+            "repeatSave": {
+              "on": {
+                "event": "event:damaged",
+                "subject": "self"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "The target has Advantage on the save if you or your allies are fighting it; you can command it through a telepathic link, and its Reaction at the cost of your own; a higher-level slot lets Concentration last longer."
     }
   ]
 }

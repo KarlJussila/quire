@@ -31,7 +31,41 @@
       "range": {
         "distance": 5280
       },
-      "duration": "instant"
+      "duration": "instant",
+      "area": {
+        "shape": "area-shape:sphere",
+        "size": 40,
+        "origin": "point",
+        "affects": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:dex"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": "20d6",
+            "type": "damage-type:fire"
+          }
+        },
+        {
+          "damage": {
+            "amount": "20d6",
+            "type": "damage-type:bludgeoning"
+          }
+        }
+      ],
+      "otherwise": "half"
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "There are four spheres, at four points you can see; a creature in more than one is affected once; the spell damages objects and ignites flammable objects not worn or carried."
     }
   ]
 }

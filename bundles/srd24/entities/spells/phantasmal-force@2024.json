@@ -40,7 +40,43 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:int"
+        }
+      },
+      "outcomes": [
+        {
+          "prose": {
+            "text": "You create a phantasm no larger than a 10-foot Cube that only the target perceives and treats as real; on each of your turns it can deal 2d8 Psychic damage to the target if the target is in it or within 5 feet of it.",
+            "gap": {
+              "category": "spell-mechanics",
+              "name": "phantasm"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "The target can take a Study action to make an Intelligence (Investigation) check against your spell save DC, ending the spell on a success."
     }
   ]
 }

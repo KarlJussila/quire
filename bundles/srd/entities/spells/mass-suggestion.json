@@ -38,7 +38,44 @@
       "duration": {
         "amount": 24,
         "unit": "hour"
-      }
+      },
+      "target": {
+        "count": 12,
+        "who": {
+          "pool": "any",
+          "chosen": true,
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:wis"
+        }
+      },
+      "outcomes": [
+        {
+          "prose": {
+            "text": "The target pursues the course of action you described, to the best of its ability, for the duration or until it is done; you can name a condition that triggers it.",
+            "gap": {
+              "category": "spell-mechanics",
+              "name": "pursuing a suggestion"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "Creatures that can't be Charmed are immune; an obviously harmful suggestion negates the spell; damage from you or your companions ends it for that creature; a higher-level slot lasts longer."
     }
   ]
 }

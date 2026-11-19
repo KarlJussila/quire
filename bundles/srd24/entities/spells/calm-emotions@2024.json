@@ -36,7 +36,64 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "area": {
+        "shape": "area-shape:sphere",
+        "size": 20,
+        "origin": "point",
+        "affects": {
+          "pool": "any",
+          "where": {
+            "match": {
+              "creatureType": "creature-type:humanoid"
+            }
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:cha"
+        }
+      },
+      "outcomes": [
+        {
+          "choose": {
+            "key": "effect",
+            "name": "Effect",
+            "by": "self",
+            "from": [
+              {
+                "name": "Immunity",
+                "of": [
+                  {
+                    "prose": {
+                      "text": "The creature has Immunity to the Charmed and Frightened conditions until the spell ends; if it was already Charmed or Frightened, those conditions are suppressed for the duration.",
+                      "gap": {
+                        "category": "spell-mechanics",
+                        "name": "calm"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "Indifference",
+                "of": [
+                  {
+                    "prose": {
+                      "text": "The creature becomes Indifferent about creatures of your choice that it's Hostile toward, until it takes damage or sees its allies take damage.",
+                      "gap": {
+                        "category": "spell-mechanics",
+                        "name": "indifference"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
     }
   ]
 }

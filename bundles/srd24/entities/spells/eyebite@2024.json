@@ -38,7 +38,95 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "within": 60,
+                "of": "self"
+              },
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:wis"
+        }
+      },
+      "outcomes": [
+        {
+          "choose": {
+            "key": "effect",
+            "name": "Effect",
+            "by": "self",
+            "from": [
+              {
+                "name": "Asleep",
+                "of": [
+                  {
+                    "applyState": {
+                      "state": "condition:unconscious"
+                    }
+                  },
+                  {
+                    "prose": {
+                      "text": "It wakes up if it takes any damage or if another creature takes an action to shake it awake.",
+                      "gap": {
+                        "category": "spell-mechanics",
+                        "name": "waking"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "Panicked",
+                "of": [
+                  {
+                    "applyState": {
+                      "state": "condition:frightened"
+                    }
+                  },
+                  {
+                    "prose": {
+                      "text": "On each of its turns the target must take the Dash action and move away from you by the safest and shortest route; the effect ends if it gets at least 60 feet away where it can't see you.",
+                      "gap": {
+                        "category": "creature-action",
+                        "name": "fleeing"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "Sickened",
+                "of": [
+                  {
+                    "applyState": {
+                      "state": "condition:poisoned"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "On each of your later turns you can take a Magic action to target another creature, but not one that succeeded on a save against this casting."
     }
   ]
 }

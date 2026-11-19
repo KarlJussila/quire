@@ -34,7 +34,48 @@
       "duration": {
         "amount": 30,
         "unit": "day"
-      }
+      },
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:wis"
+        }
+      },
+      "outcomes": [
+        {
+          "applyState": {
+            "state": "condition:charmed"
+          }
+        },
+        {
+          "prose": {
+            "text": "While Charmed, the target takes 5d10 Psychic damage, no more than once a day, if it acts directly counter to your command.",
+            "gap": {
+              "category": "spell-mechanics",
+              "name": "acting against a command"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "The target succeeds automatically if it can't understand the command; a suicidal command ends the spell; a higher-level slot lasts longer."
     }
   ]
 }

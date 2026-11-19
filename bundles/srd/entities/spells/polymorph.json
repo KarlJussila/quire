@@ -41,7 +41,44 @@
         "unit": "hour",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:wis",
+          "unwillingOnly": true
+        }
+      },
+      "outcomes": [
+        {
+          "prose": {
+            "text": "The target transforms into a beast whose challenge rating is no higher than its own (or its level), with the beast's statistics and hit points, until the spell ends or it drops to 0 hit points.",
+            "gap": {
+              "category": "spell-mechanics",
+              "name": "transformation"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "No effect on a shapechanger or a creature with 0 hit points."
     }
   ]
 }

@@ -41,7 +41,109 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "outcomes": [
+        {
+          "to": "self",
+          "applyState": {
+            "state": {
+              "effects": [],
+              "activities": [
+                {
+                  "key": "strike",
+                  "name": "Sunbeam",
+                  "cost": [
+                    {
+                      "resource": "action"
+                    }
+                  ],
+                  "area": {
+                    "shape": "area-shape:line",
+                    "size": 60,
+                    "width": 5,
+                    "origin": "self",
+                    "affects": {
+                      "pool": "any"
+                    }
+                  },
+                  "delivery": {
+                    "save": {
+                      "ability": "ability:con"
+                    }
+                  },
+                  "outcomes": [
+                    {
+                      "damage": {
+                        "amount": "6d8",
+                        "type": "damage-type:radiant"
+                      }
+                    },
+                    {
+                      "applyState": {
+                        "state": "condition:blinded",
+                        "ends": [
+                          {
+                            "event": "event:turn-start",
+                            "subject": "source",
+                            "next": true
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "otherwise": "half",
+                  "action": "action:magic"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "then": {
+            "area": {
+              "shape": "area-shape:line",
+              "size": 60,
+              "width": 5,
+              "origin": "self",
+              "affects": {
+                "pool": "any"
+              }
+            },
+            "delivery": {
+              "save": {
+                "ability": "ability:con"
+              }
+            },
+            "outcomes": [
+              {
+                "damage": {
+                  "amount": "6d8",
+                  "type": "damage-type:radiant"
+                }
+              },
+              {
+                "applyState": {
+                  "state": "condition:blinded",
+                  "ends": [
+                    {
+                      "event": "event:turn-start",
+                      "subject": "source",
+                      "next": true
+                    }
+                  ]
+                }
+              }
+            ],
+            "otherwise": "half"
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "A mote of sunlight shines above you for the duration: Bright Light in a 30-foot radius and Dim Light for 30 feet more."
     }
   ]
 }
