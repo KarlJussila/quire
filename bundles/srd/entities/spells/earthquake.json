@@ -40,7 +40,33 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "area": {
+        "shape": "area-shape:circle",
+        "size": 100,
+        "origin": "point",
+        "affects": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:dex"
+        }
+      },
+      "outcomes": [
+        {
+          "applyState": {
+            "state": "condition:prone"
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "Only creatures on the ground are affected; the ground is difficult terrain; each creature concentrating makes a Constitution save or loses concentration; the save is repeated at the end of each turn you concentrate on it; fissures open and structures take 50 bludgeoning damage, and a collapsing one buries those nearby."
     }
   ]
 }

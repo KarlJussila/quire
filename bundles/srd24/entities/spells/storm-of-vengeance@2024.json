@@ -35,7 +35,39 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "area": {
+        "shape": "area-shape:circle",
+        "size": 300,
+        "origin": "point",
+        "affects": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:con"
+        }
+      },
+      "outcomes": [
+        {
+          "damage": {
+            "amount": "2d6",
+            "type": "damage-type:thunder"
+          }
+        },
+        {
+          "applyState": {
+            "state": "condition:deafened"
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "On each later turn the storm does something else: acid rain, then six bolts of lightning (a Dexterity save against 10d6 Lightning damage, half on a success), then hail, then freezing rain that makes the area Difficult Terrain and Heavily Obscured and ranged weapon attacks impossible."
     }
   ]
 }

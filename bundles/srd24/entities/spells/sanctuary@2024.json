@@ -35,7 +35,81 @@
       "duration": {
         "amount": 1,
         "unit": "minute"
-      }
+      },
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "includeSelf": true
+        }
+      },
+      "outcomes": [
+        {
+          "applyState": {
+            "state": {
+              "effects": [
+                {
+                  "type": "triggered",
+                  "on": {
+                    "event": "event:roll-made",
+                    "subject": "self",
+                    "match": {
+                      "roll": "roll:attack"
+                    }
+                  },
+                  "step": {
+                    "target": {
+                      "who": "actor"
+                    },
+                    "delivery": {
+                      "save": {
+                        "ability": "ability:wis"
+                      }
+                    },
+                    "outcomes": [
+                      {
+                        "prose": {
+                          "text": "The attacker must choose a new target or lose the attack.",
+                          "gap": {
+                            "category": "spell-mechanics",
+                            "name": "losing the attack"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "ends": [
+              {
+                "event": "event:roll-made",
+                "by": "self",
+                "match": {
+                  "roll": "roll:attack"
+                }
+              },
+              {
+                "event": "event:activity-used",
+                "by": "self",
+                "match": {
+                  "spell": true
+                }
+              },
+              {
+                "event": "event:damaged",
+                "by": "self"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "A creature that targets the warded creature with a damaging (2014: harmful) spell makes the save too; areas of effect aren't stopped."
     }
   ]
 }

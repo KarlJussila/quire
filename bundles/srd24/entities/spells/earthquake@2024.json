@@ -40,7 +40,42 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "area": {
+        "shape": "area-shape:circle",
+        "size": 100,
+        "origin": "point",
+        "affects": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:dex"
+        }
+      },
+      "outcomes": [
+        {
+          "applyState": {
+            "state": "condition:prone"
+          }
+        },
+        {
+          "prose": {
+            "text": "Its Concentration is broken.",
+            "gap": {
+              "category": "spell-mechanics",
+              "name": "breaking concentration"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "Only creatures on the ground are affected; the ground is Difficult Terrain; the save is repeated at the end of each of your turns; fissures open and structures take 50 Bludgeoning damage, and a collapsing one buries those nearby."
     }
   ]
 }
