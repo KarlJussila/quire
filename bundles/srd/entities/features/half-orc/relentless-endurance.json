@@ -8,5 +8,52 @@
     "formatted": "When you are reduced to 0 hit points but not killed outright, you can drop to 1 hit point instead. You can't use this feature again until you finish a long rest.",
     "plain": "When you are reduced to 0 hit points but not killed outright, you can drop to 1 hit point instead. You can't use this feature again until you finish a long rest.",
     "wording": "srd"
-  }
+  },
+  "activities": [
+    {
+      "key": "relentless-endurance",
+      "name": "Relentless Endurance",
+      "trigger": {
+        "event": "event:taking-damage",
+        "subject": "self",
+        "match": {
+          "remaining": 0
+        },
+        "when": {
+          "not": {
+            "compare": {
+              "event": "excess"
+            },
+            "atLeast": "hp.max"
+          }
+        }
+      },
+      "uses": {
+        "max": 1,
+        "recover": [
+          {
+            "on": {
+              "event": "event:rest-finished",
+              "subject": "self",
+              "match": {
+                "rest": "rest:long"
+              }
+            },
+            "amount": "all"
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "intercept": {
+            "cancel": true
+          }
+        },
+        {
+          "setHp": 1,
+          "to": "self"
+        }
+      ]
+    }
+  ]
 }

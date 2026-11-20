@@ -47,6 +47,18 @@
             }
           }
         }
+      ],
+      "outcomes": [
+        {
+          "to": "self",
+          "prose": {
+            "text": "The first use after a long rest has no adverse effect. Each later use before one deals you 2d12 necrotic damage for each level of the spell slot, immediately after you cast it, increasing by 1d12 per level with each further use; this damage ignores resistance and immunity.",
+            "gap": {
+              "category": "feature-mechanics",
+              "name": "escalating self-damage"
+            }
+          }
+        }
       ]
     }
   ]

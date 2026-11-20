@@ -21,6 +21,56 @@
           }
         }
       }
+    },
+    {
+      "type": "suppress",
+      "rule": [
+        "rule:components"
+      ],
+      "effects": [
+        "verbal",
+        "somatic"
+      ],
+      "when": {
+        "spell": {
+          "kind": "spell",
+          "where": {
+            "grantedBy": "class:druid"
+          }
+        }
+      }
+    },
+    {
+      "type": "suppress",
+      "rule": [
+        "rule:components"
+      ],
+      "effects": [
+        "material"
+      ],
+      "when": {
+        "spell": {
+          "kind": "spell",
+          "where": {
+            "all": [
+              {
+                "grantedBy": "class:druid"
+              },
+              {
+                "not": {
+                  "match": {
+                    "components": {
+                      "material": {
+                        "parts": true
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
     }
   ]
 }

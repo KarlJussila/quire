@@ -19,7 +19,7 @@ const uncap = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
 const list = (xs: string[], and = 'and') =>
   xs.length <= 1 ? xs.join('') : xs.length === 2 ? `${xs[0]} ${and} ${xs[1]}` : `${xs.slice(0, -1).join(', ')}, ${and} ${xs.at(-1)}`
 const asArray = <T>(x: T | T[] | undefined): T[] => (x === undefined ? [] : Array.isArray(x) ? x : [x])
-const humanize = (k: string) => k.replace(/-/g, ' ')
+const humanize = (k: string) => k.replace(/-/g, ' ').replace(/([a-z])([A-Z])/g, (_m, a, b) => `${a} ${b.toLowerCase()}`) // "damage-die", "damageDie": "damage die"
 const singular = (k: string) => { const h = humanize(k); return /sses$/.test(h) ? h.slice(0, -2) : /ures$/.test(h) ? h.slice(0, -1) : h.replace(/s$/, '') }
 const plural = (s: string) => (/(armor|s)$/i.test(s) ? s : /[^aeiou]y$/i.test(s) ? `${s.slice(0, -1)}ies` : `${s}s`)
 const NUMBERS = ['zero', 'one', 'two', 'three', 'four', 'five']
@@ -233,7 +233,7 @@ function older(x: N, parent = ''): N {
   } else if (x.type === 'change' && !JSON.stringify(x.set ?? {}).includes('"$base"')) x = asModifier(x) ?? x
   if (Array.isArray(x.lowers)) x = { ...x, lowers: x.lowers.map(lowered) }
   // A test in prose reads through the open tags the renderer knows, by its gap's name
-  if (Object.keys(x).length === 1 && x.prose?.gap?.category === 'test') return { trait: x.prose.gap.name }
+  if (Object.keys(x).length === 1 && x.prose?.gap?.category === 'test') return { trait: x.prose.gap.name, text: x.prose.text }
   if (TRIGGER_KEYS.includes(parent) && ('event' in x || 'becomes' in x)) x = olderTrigger(x)
   else if (typeof x.event === 'string' && x.event.startsWith('event:') && !('at' in x)) {
     // An event test in a `when`
@@ -398,8 +398,10 @@ export function renderer(nameOf: (id: string) => string) {
     const all = w && 'all' in w ? w.all : w ? [w] : []
     // "not with a component" reads as a qualifier: "whose material components cost nothing"
     const without = all.filter((x: N) => plain(x.not?.match?.components) && Object.keys(x.not).length === 1)
-    const parts = all.filter((x: N) => !without.includes(x))
-    if (!parts.length || !parts.every((x: N) => 'match' in x)) return undefined
+    // "your Druid spells": spells a class's features gave you
+    const granted = all.find((x: N) => typeof x.grantedBy === 'string' && Object.keys(x).length === 1)?.grantedBy
+    const parts = all.filter((x: N) => !without.includes(x) && !(granted && x.grantedBy === granted))
+    if ((!parts.length && !granted) || !parts.every((x: N) => 'match' in x)) return undefined
     const lacks = without.map((x: N) => x.not.match.components).map((c: N) => c.material?.parts ? ' whose material components cost nothing'
       : ` without a ${list(Object.keys(c), 'or')} component`).join('')
     const m = Object.assign({}, ...parts.map((x: N) => x.match))
@@ -410,8 +412,10 @@ export function renderer(nameOf: (id: string) => string) {
     const noun = level === 'cantrip' ? (many ? 'cantrips' : 'cantrip') : `${level}${sc ? `${list(asArray(sc).map(lower), 'or')} ` : ''}${rit ? 'ritual ' : ''}${many ? 'spells' : 'spell'}`
     const from = !li ? '' : li === true ? ' from any class\'s spell list' : asArray(li).some((c: N) => typeof c === 'object' && 'choose' in c) ? ` from the spell list of ${asArray(li).map(name).join(' or ')}`
       : ` from the ${list(asArray(li).map((c: N) => (typeof c === 'object' ? 'chosen class\'s' : name(c))), 'or')} spell list`
-    const comps = m.components ? ` with a ${list(Object.keys(m.components), 'or')} component` : ''
-    return `${level === 'cantrip' && sc ? `${list(asArray(sc).map(lower), 'or')} ` : ''}${noun}${from}${comps}${lacks}`
+    const comps = m.components ? ` with a ${list(Object.keys(m.components).map((k) => (k === 'material' && m.components.material?.parts ? 'costly material' : k)), 'or')} component` : ''
+    const yours = !granted ? '' : kindOf(granted) === 'class' ? `your ${name(granted)} ` : ''
+    const gave = granted && kindOf(granted) !== 'class' ? ` ${name(granted)} gave you` : ''
+    return `${yours}${level === 'cantrip' && sc ? `${list(asArray(sc).map(lower), 'or')} ` : ''}${noun}${from}${comps}${lacks}${gave}`
   }
   // A field match in plain words, where no wording above fits: "its weapon properties is Finesse or Light"
   const matchText = (m: N, not = false): string => {
@@ -545,6 +549,8 @@ export function renderer(nameOf: (id: string) => string) {
       if (per?.divide?.event === 'distance') return `1d${value(v.dice.die)} for every ${per.by} feet fallen, up to ${capN}d${value(v.dice.die)}`
     }
     if ('dice' in v && typeof v.dice.count === 'object' && 'chosen' in v.dice.count) return `a roll of the ${humanize(v.dice.count.chosen)} you chose, as d${value(v.dice.die)}s`
+    // a die read from a field: "1 die the size of your hunters mark damage die"
+    if ('dice' in v && computed(v.dice.die)) return `${typeof v.dice.count === 'number' ? v.dice.count : `(${value(v.dice.count)})`} ${v.dice.count === 1 ? 'die' : 'dice'} the size of ${value(v.dice.die)}${v.dice.plus !== undefined ? ` + ${value(v.dice.plus)}` : ''}`
     if ('dice' in v) return `${typeof v.dice.count === 'number' ? v.dice.count : `(${value(v.dice.count)})`}d${value(v.dice.die)}${v.dice.plus !== undefined ? ` + ${value(v.dice.plus)}` : ''}`
     if ('stackLevel' in v) return `${of.poss} ${name(v.stackLevel)} level`
     if ('pool' in v && v.facet === 'spent') return v.pool === 'hit-dice' ? 'the total rolled on the Hit Dice you spent' : `the number on the ${singular(v.pool)} spent`
@@ -610,7 +616,13 @@ export function renderer(nameOf: (id: string) => string) {
       noun += of.you ? ' of yours' : ` of ${of.s}`
     }
     if (w.chosen === true) noun += ' of your choice'
-    return w.where ? `${noun} ${relative(w.where, plural)}` : noun
+    // the noun already says what kind it is: not "a creature that is a creature"
+    const parts: N[] = !w.where ? [] : 'all' in w.where ? w.where.all : [w.where]
+    const kindOnly = (x: N) => Object.keys(x).length === 1 && 'kind' in x
+    if (w.pool === 'any' && parts.some((x) => kindOnly(x) && x.kind === 'object')) noun = plural ? 'objects' : 'an object'
+    const rest = parts.filter((x) => !(kindOnly(x) && (x.kind === 'creature' || (x.kind === 'object' && w.pool === 'any'))))
+    const where = rest.length === 0 ? undefined : rest.length === 1 ? rest[0] : { all: rest }
+    return where ? `${noun} ${relative(where, plural)}` : noun
   }
 
   const sees = (p: N) => (p.sense === 'hearing' ? 'hear' : p.sense === 'any' ? 'see or hear' : 'see')
@@ -738,7 +750,7 @@ export function renderer(nameOf: (id: string) => string) {
       if ('any' in q) return `neither ${list(q.any.map(clause), 'nor')}`
       return `not (${clause(q)})`
     }
-    if ('trait' in p) return TRAITS[p.trait]?.(h) ?? `[${humanize(p.trait)}]`
+    if ('trait' in p) return TRAITS[p.trait]?.(h) ?? (p.text ? uncap(p.text.replace(/\.$/, '')) : `[${humanize(p.trait)}]`)
     if ('match' in p) return matchText(p.match)
     if ('creature' in p && 'where' in p) { const saved = outerSelf; outerSelf = h; try { return within({ self: roleSubject(p.creature) }, () => clause(p.where)) } finally { outerSelf = saved } }
     if ('activity' in p) { const n = typeof p.activity === 'string' && p.activity.includes(':') ? singular(lower(p.activity)) : humanize(p.activity); return `it is ${/^[aeiou]/.test(n) ? 'an' : 'a'} ${n}` }
@@ -952,7 +964,9 @@ export function renderer(nameOf: (id: string) => string) {
     const abilities = asArray(r.ability).filter((x: unknown) => typeof x === 'string').map(name)
     const skill = asArray(r.skill).filter((x: unknown) => typeof x === 'string').map(name)
     const any = [r.ability === true && 'an ability', r.skill === true && 'a skill'].filter(Boolean)
-    return `${abilities.length ? `${list(abilities)} ` : ''}${kinds}${skill.length ? ` (${list(skill, 'or')})` : ''}${any.length ? ` that use ${list(any as string[])}` : ''}`
+    // an ability picked when the effect began: Hex's "checks made with the chosen ability"
+    const picked = plain(r.ability) && ('choose' in r.ability || 'chosen' in r.ability) ? ' made with the ability you chose' : ''
+    return `${abilities.length ? `${list(abilities)} ` : ''}${kinds}${picked}${skill.length ? ` (${list(skill, 'or')})` : ''}${any.length ? ` that use ${list(any as string[])}` : ''}`
   }
 
   // Splits a when into its roll atom and the conditions around it.
@@ -1104,7 +1118,9 @@ export function renderer(nameOf: (id: string) => string) {
     const by = roll.by
     if (typeof by === 'string' && by !== 'self') {
       const b = roleSubject(by)
-      return `${cap(b.s)} ${verb(b, 'have')} ${e.mode ?? '[bonus]'} on ${noun} against ${targetSelf ? h.obj : 'it'}${w}.`
+      // a check isn't made against anyone: "to find the marked creature"
+      const vs = /check/.test(noun) ? '' : ` against ${typeof roll.subject === 'string' ? roleSubject(roll.subject).obj : targetSelf ? h.obj : 'it'}`
+      return `${cap(b.s)} ${verb(b, 'have')} ${e.mode ?? '[bonus]'} on ${noun}${vs}${w}.`
     }
     if (by && typeof by === 'object') {
       const attackers = by.where ? `attackers ${relative(by.where, true)}` : who(by, true)
@@ -1253,6 +1269,8 @@ export function renderer(nameOf: (id: string) => string) {
           if (armor.length && armor.every(([k, x]) => k in ARMOR && plain(x) && x.$delete)) return `${cap(what)} ${list(armor.map(([k]) => ARMOR[k]))}${g}.`
           const comp = set.components
           if (comp && Object.values(comp).every((x: N) => x?.$delete)) return `${cap(h.s)} can cast ${what} ${componentsText(comp)}${g}.`
+          // the creature's own fields: "your hunters mark damage die starts at the damage die"
+          if (of === undefined) return `${cap(patchText(set).replace(/\bits\b/g, h.poss))}${g}.`
           return `${cap(what)}: ${patchText(set)}${g}.`
         }
         // An activity: read the patch as the changes it makes.
@@ -1401,12 +1419,17 @@ export function renderer(nameOf: (id: string) => string) {
         })()
         : w?.attack && Object.keys(w).length === 1 && by?.you ? { when: `when you make ${attackNoun(w.attack, true)}`, until: `you make ${attackNoun(w.attack, true)}` }
         : w?.attack && Object.keys(w).length === 1 ? both(`${by ? by.s : 'a creature'} makes ${attackNoun(w.attack, true)} against ${subj.obj}`)
-        : by?.you ? both('you make an attack roll') : both(`${by ? by.s : 'a creature'} makes an attack roll against ${subj.obj}`)
-      case 'event:spell-cast': return { when: `when ${by?.you ? 'you cast' : `${by ? by.s : 'a creature'} casts`} ${t.when ? activityNoun(t.when).replace(/^spells/, 'a spell') : 'a spell'}`, until: 'a spell is cast' }
+        : by?.you ? both('you make an attack roll') : by && t.subject === undefined ? both(`${by.s} makes an attack roll`) : both(`${by ? by.s : 'a creature'} makes an attack roll against ${subj.obj}`)
+      case 'event:spell-cast': {
+        const cast = `${by?.you ? 'you cast' : `${by ? by.s : 'a creature'} casts`} ${t.when ? activityNoun(t.when).replace(/^spells/, 'a spell') : 'a spell'}`
+        return { when: `when ${cast}`, until: cast }
+      }
+      // any other activity: "until you move or take an action"
+      case 'event:activity-used': return both(`${(by ?? subj).s} ${verb(by ?? subj, 'take')} an action or reaction`)
       case 'event:ability-check': return both(`${(by ?? subj).s} ${verb(by ?? subj, 'make')} an ability check`)
-      case 'event:moved': return both(`${subj.s} ${be(subj)} moved`)
+      case 'event:moved': return both(`${subj.s} ${verb(subj, 'move')}`)
       case 'event:forced-move': return both(`${subj.s} ${be(subj)} moved against ${subj.you ? 'your' : 'its'} will`)
-      case 'event:damaged': return both(by && !by.you ? `${subj.s} ${verb(subj, 'take')} damage from ${by.s}` : by?.you && !subj.you ? `you deal damage to ${typeof t.subject === 'object' ? subj.s : subj.obj}` : `${subj.s} ${verb(subj, 'take')} damage`)
+      case 'event:damaged': return both(by && t.subject === undefined ? `${by.s} ${verb(by, 'deal')} damage` : by && !by.you ? `${subj.s} ${verb(subj, 'take')} damage from ${by.s}` : by?.you && !subj.you ? `you deal damage to ${typeof t.subject === 'object' ? subj.s : subj.obj}` : `${subj.s} ${verb(subj, 'take')} damage`)
       case 'event:healed': return both(`${subj.s} ${verb(subj, 'regain')} hit points`)
       case 'event:time-elapsed': return { when: `after ${value(t.every.amount)} ${t.every.unit}s`, until: `${value(t.every.amount)} ${t.every.unit}s pass` }
       case 'event:hp-max-changed': return both(`${subj.poss} hit point maximum changes`)

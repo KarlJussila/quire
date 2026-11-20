@@ -43,14 +43,54 @@
       },
       "outcomes": [
         {
-          "prose": {
-            "text": "While camouflaged, press yourself against a solid surface at least as tall and wide as you are. You gain a +10 bonus to Dexterity (Stealth) checks as long as you stay there without moving or taking actions.",
-            "gap": {
-              "category": "state",
-              "name": "+10 Stealth against a surface"
-            }
-          },
-          "to": "self"
+          "to": "self",
+          "applyState": {
+            "state": {
+              "effects": [
+                {
+                  "type": "change",
+                  "of": "event",
+                  "set": {
+                    "total": {
+                      "$add": 10
+                    }
+                  },
+                  "when": {
+                    "all": [
+                      {
+                        "event": "event:roll-made",
+                        "by": "self",
+                        "match": {
+                          "roll": "roll:check",
+                          "ability": "ability:dex",
+                          "skill": "skill:stealth"
+                        }
+                      },
+                      {
+                        "prose": {
+                          "text": "You are camouflaged and pressed against a solid surface at least as tall and wide as you are.",
+                          "gap": {
+                            "category": "test",
+                            "name": "camouflaged against a surface"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "ends": [
+              {
+                "event": "event:moved",
+                "subject": "self"
+              },
+              {
+                "event": "event:activity-used",
+                "by": "self"
+              }
+            ]
+          }
         }
       ]
     }

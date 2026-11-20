@@ -8,5 +8,23 @@
     "formatted": "When you score a critical hit with a melee weapon attack, you can roll one of the weapon's damage dice one additional time and add it to the extra damage of the critical hit.",
     "plain": "When you score a critical hit with a melee weapon attack, you can roll one of the weapon's damage dice one additional time and add it to the extra damage of the critical hit.",
     "wording": "srd"
-  }
+  },
+  "effects": [
+    {
+      "type": "die-mod",
+      "extraDie": true,
+      "when": {
+        "event": "event:roll-made",
+        "by": "self",
+        "match": {
+          "roll": "roll:damage",
+          "attack": {
+            "range": "melee",
+            "via": "weapon"
+          },
+          "crit": true
+        }
+      }
+    }
+  ]
 }
