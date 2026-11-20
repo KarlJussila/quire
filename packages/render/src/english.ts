@@ -584,7 +584,8 @@ export function renderer(nameOf: (id: string) => string) {
     // One value worked out for every entry its `*` path reads
     for (const [k, word] of [['sum', 'the total'], ['max', 'the highest'], ['min', 'the lowest']])
       if (k in v && !Array.isArray(v[k])) return `${word}, over each entry, of ${value(v[k])}`
-    if ('sum' in v) return v.sum.map(value).join(' + ')
+    // A part times -1 is taken away: "4 minus your focus points"
+    if ('sum' in v) return v.sum.map((x: N, i: number) => plain(x) && x.by === -1 && 'times' in x ? `${i ? ' minus ' : 'minus '}${value(x.times)}` : `${i ? ' + ' : ''}${value(x)}`).join('')
     if ('max' in v) return `the higher of ${list(v.max.map(value))}`
     if ('min' in v) return `the lower of ${list(v.min.map(value))}`
     if ('times' in v) return v.by === 2 ? `twice ${value(v.times)}` : v.by === 0.5 ? `half ${value(v.times)}` : `${value(v.times)} times ${value(v.by)}`
