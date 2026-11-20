@@ -24,7 +24,7 @@
               {
                 "all": [
                   {
-                    "compare": "levels.class:druid",
+                    "compare": "self.levels.class:druid",
                     "atLeast": 2,
                     "atMost": 3
                   },
@@ -57,7 +57,7 @@
               {
                 "all": [
                   {
-                    "compare": "levels.class:druid",
+                    "compare": "self.levels.class:druid",
                     "atLeast": 4,
                     "atMost": 7
                   },
@@ -79,7 +79,7 @@
               {
                 "all": [
                   {
-                    "compare": "levels.class:druid",
+                    "compare": "self.levels.class:druid",
                     "atLeast": 8
                   },
                   {

@@ -37,7 +37,11 @@ test('an applied state speaks from its holder; its source is whoever acted', () 
 })
 
 test('constructs the renderer doesn\'t cover show as placeholders', () => {
-  assert.match(r.effect({ type: 'shapeshift', form: 'creature:wolf' }), /^\[shapeshift\]$/)
+  assert.match(r.effect({ type: 'gravity', pull: 'down' }), /^\[gravity\]$/)
+})
+
+test('a form taken says what is kept', () => {
+  assert.equal(r.effect({ type: 'shapeshift', form: 'creature:wolf', keep: ['languages'], hp: 'form' }), 'You take the form of creature:wolf; you keep your languages; you use the form\'s hit points.')
 })
 
 test('a choice stands where its pick goes and reads in place', () => {
@@ -89,4 +93,30 @@ test('a trigger on a test turning true, a value that depends on a test, and the 
   assert.equal(r.activity({ key: 'take', name: 'Take a Long Rest', time: { amount: 8, unit: 'hour' },
     emits: [{ event: 'event:rest-finished', at: 'finished', subject: 'self', fields: { rest: 'rest:long' } }] }),
   'It takes 8 hours. When it finishes, the Rest Finished event happens (rest: long rest).')
+})
+
+test('an item shows its stats, a class its spellcasting, and a spellbook the spells its levels add', () => {
+  const n = renderer((id) => ({ 'group:martial-melee-weapon': 'Martial Melee Weapon', 'damage-type:slashing': 'Slashing', 'weapon-property:versatile': 'Versatile',
+    'weapon-mastery:sap': 'Sap', 'class:wizard': 'Wizard', 'ability:int': 'Intelligence', 'table:full-caster': 'Full Caster Spell Slots',
+    'item:spellbook': 'Spellbook', 'group:light-armor': 'Light Armor', 'ability:dex': 'Dexterity' } as Record<string, string>)[id] ?? id)
+  assert.deepEqual(n.entity({ id: 'item:longsword', group: ['group:martial-melee-weapon'], cost: { amount: 15, currency: 'currency:gp' }, weight: 3,
+    weapon: { properties: ['weapon-property:versatile'], damage: { amount: '1d8', type: 'damage-type:slashing' }, versatile: '1d10', mastery: 'weapon-mastery:sap' } }),
+  ['Martial melee weapon: 1d8 slashing damage. Properties: Versatile (1d10). Mastery: Sap.', 'Cost: 15 gp. Weight: 3 lb.'])
+  assert.deepEqual(n.entity({ id: 'item:leather', group: ['group:light-armor'], armor: { ac: { sum: [11, 'modifiers.ability:dex'] } } }),
+    ['Light armor: Armor Class 11 + your Dexterity modifier.'])
+  assert.equal(n.effect({ type: 'change', set: { spellcasting: { 'class:wizard': { ability: 'ability:int', slots: 'table:full-caster', cantrips: { $base: 3 } } } } }),
+    'Wizard spellcasting: Intelligence is your spellcasting ability and your spell slots are by Full Caster Spell Slots. Cantrips known: 3.')
+  assert.equal(n.effect({ type: 'spell-access', how: 'known', spells: [{ choose: { key: 'cantrips', name: 'Cantrips', count: 'spellcasting.class:wizard.cantrips',
+    from: [{ kind: 'spell', where: { match: { level: 0, lists: 'class:wizard' } } }] } }] }),
+  'You know cantrips of your choice from the Wizard spell list, as many as your number of Wizard cantrips known.')
+  assert.equal(n.activity({ key: 'add', name: 'Add Spells', trigger: { event: 'event:level-gained', subject: 'self', match: { class: 'class:wizard' } },
+    target: { count: 1, who: { pool: 'object', where: { is: 'item:spellbook' } } },
+    outcomes: [{ pool: { resource: 'spellbook', add: 2, store: { choose: { key: 'new', name: 'New', count: 2, from: [{ kind: 'spell', where: { match: { lists: 'class:wizard' } } }] } } }, to: 'target' }] }),
+  'When you gain a Wizard level, you can choose a Spellbook. Two of the spells from the Wizard spell list of your choice are added to the target\'s spellbook.')
+})
+
+test('a sheet shows an entity\'s mechanics, or its own text when none of it is typed', () => {
+  const words = { id: 'feature:wanderer', name: 'Wanderer', text: { plain: 'You recall maps easily.\n\nYou can find food for six people.' } }
+  assert.deepEqual(r.shown(words), ['You recall maps easily.', 'You can find food for six people.'])
+  assert.deepEqual(r.shown({ ...words, effects: [{ type: 'modifier', target: { speed: 'movement-mode:walk' }, set: { $add: 10 } }] }), r.entity({ effects: [{ type: 'modifier', target: { speed: 'movement-mode:walk' }, set: { $add: 10 } }] }))
 })

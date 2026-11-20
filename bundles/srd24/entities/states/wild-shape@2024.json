@@ -33,7 +33,7 @@
           {
             "any": [
               {
-                "compare": "levels.class:druid",
+                "compare": "self.levels.class:druid",
                 "atLeast": 8
               },
               {

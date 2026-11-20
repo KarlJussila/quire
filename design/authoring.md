@@ -46,7 +46,10 @@ should work with a small local model:
 
 Every construct gets a phrase, and composing phrases turns an entity's
 mechanics into readable rules text. It is the foundation for three things:
-- **Display:** browsers, tooltips, and "what does this actually do".
+- **Display:** browsers, tooltips, sheets, and "what does this actually do".
+  `shown(entity)` is what a sheet shows: the mechanics in English, or the
+  entity's own text by paragraph when none of it is typed. An item adds its
+  stats: rarity and attunement, weapon or armor, cost, and weight.
 - **Verification:** a model compares the rendering with the
   book text, which is an easier question than judging JSON. That makes
   transcription checking cheaper and better.

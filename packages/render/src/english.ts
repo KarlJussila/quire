@@ -23,7 +23,8 @@ const alternatives = (xs: string[]) => (xs.length > 2 && xs.some((x) => / and |,
 const asArray = <T>(x: T | T[] | undefined): T[] => (x === undefined ? [] : Array.isArray(x) ? x : [x])
 const humanize = (k: string) => k.replace(/-/g, ' ').replace(/([a-z])([A-Z])/g, (_m, a, b) => `${a} ${b.toLowerCase()}`) // "damage-die", "damageDie": "damage die"
 const singular = (k: string) => { const h = humanize(k); return /sses$/.test(h) ? h.slice(0, -2) : /ures$/.test(h) ? h.slice(0, -1) : h.replace(/s$/, '') }
-const plural = (s: string) => (/(armor|s)$/i.test(s) ? s : /[^aeiou]y$/i.test(s) ? `${s.slice(0, -1)}ies` : `${s}s`)
+const plural_ = (s: string): string => plural(s)
+const plural = (s: string): string => (/(armor|s)$/i.test(s) ? s : /[^aeiou]y$/i.test(s) ? `${s.slice(0, -1)}ies` : `${s}s`)
 const NUMBERS = ['zero', 'one', 'two', 'three', 'four', 'five']
 
 const VERBS: Record<string, string> = {
@@ -81,8 +82,9 @@ const TRIGGER_KEYS = ['trigger', 'on', 'ends', 'happened']
 // The tests an event's fields stand for. In a trigger the roll needs no `by`: the trigger's own says who rolls.
 function eventAtoms(m: N, by: N, subject: N, event: string, inTrigger: boolean): N[] {
   const out: N[] = []
-  if (m.roll !== undefined) {
-    const r: N = { roll: m.roll }
+  // A roll named only by its ability is any roll made with it: "Strength D20 Tests"
+  if (m.roll !== undefined || (ROLL_EVENTS.includes(event) && m.ability !== undefined)) {
+    const r: N = { roll: m.roll ?? 'roll:d20-test' }
     if (m.ability !== undefined) r.ability = m.ability
     if (m.skill !== undefined) r.skill = m.skill
     if (!inTrigger) {
@@ -293,7 +295,7 @@ function phrases(x: N, onActivity = false, parent = ''): N {
   if (Array.isArray(x)) return x.map((v) => phrases(v, onActivity, parent))
   if (!x || typeof x !== 'object') return x
   const pred = (p: N): N => phrases(p, true)
-  const asMatching = (a: N): N => typeof a === 'string' ? (a.includes(':') ? { matching: { activity: a } } : a) : a.choose ? a : { matching: pred(a.where ?? {}) }
+  const asMatching = (a: N): N => typeof a === 'string' ? (a.includes(':') ? { matching: { activity: a } } : a) : a.choose || a.chosen ? a : { matching: pred(a.where ?? {}) }
   const out: N = {}
   for (const [k, v] of Object.entries(x)) {
     if (k === 'match' || k === '$where' || k === '$remove' || k === 'emits') out[k] = v
@@ -317,7 +319,7 @@ export function renderer(nameOf: (id: string) => string) {
   const chosenNoun = (c: N) => c.value && c.from ? `the ${humanize(c.value)} of your ${nameOf(c.from)}`
     : c.value ? `the ${humanize(c.value)} of the chosen ${humanize(c.chosen)}`
     : c.from ? `the ${humanize(c.chosen)} chosen for ${nameOf(c.from)}`
-    : `the chosen ${humanize(c.chosen)}`
+    : `the ${choiceName(c.chosen) === cap(humanize(c.chosen)) ? humanize(c.chosen) : choiceName(c.chosen)} you chose`
   // "a Fiend", or a pick: "of the creature type chosen for Favored Enemy"
   const aType = (t: N): string => typeof t === 'object' && t && 'chosen' in t ? `of ${chosenNoun(t)}` : `${/^[aeiou]/i.test(name(t)) ? 'an' : 'a'} ${name(t)}`
   const name = (x: N): string => (typeof x === 'object' && x && 'chosen' in x ? chosenNoun(x)
@@ -332,7 +334,7 @@ export function renderer(nameOf: (id: string) => string) {
   const eachText = (c: N): string => c.each === undefined ? '' : `, the same one up to ${timesText(c.each)}`
   // A filter on the candidates: "other than the exotic language you chose", "where it is a skill you're proficient in"
   const filterText = (w: N): string => !w ? '' : /^plus-(one|two)$/.test(w.not?.is?.chosen ?? '') ? ` other than your +${w.not.is.chosen === 'plus-two' ? 2 : 1} pick`
-    : w.not?.is?.chosen ? ` other than the ${humanize(w.not.is.chosen)} you chose` : ` where ${clause(w)}`
+    : w.not?.is?.chosen ? ` other than the ${humanize(w.not.is.chosen)} you chose` : typeof w.stored === 'string' && Object.keys(w).length === 1 ? ` in your ${humanize(w.stored)}` : ` where ${clause(w)}`
   // A kind filter as a noun and what follows "of your choice": ["cantrips", " from the Wizard spell list"], ["Eldritch Invocations", ""]
   const pickParts = (p: N, many: boolean): [string, string] => {
     const w = p.where
@@ -370,6 +372,8 @@ export function renderer(nameOf: (id: string) => string) {
     const where = filterText(c.where)
     if (c.from.length === 1 && typeof c.from[0] === 'object' && 'kind' in c.from[0]) {
       const [noun, rest] = pickParts(c.from[0], many)
+      // A count that is worked out follows the noun: "cantrips of your choice from the Wizard spell list, as many as your number of Wizard cantrips known"
+      if (typeof n === 'string' && readOf(n)) return `${plural(noun)} of your choice${rest}${where}${eachText(c)}, as many as ${value(n)}`
       return `${countText(n)} ${noun} of your choice${rest}${where}${eachText(c)}`
     }
     if (c.from.every((x: N) => typeof x === 'object' && 'kind' in x)) return `${countText(n)} ${list(c.from.map((x: N) => pickNoun(x, many)), 'or')} of your choice${where}${eachText(c)}`
@@ -377,6 +381,8 @@ export function renderer(nameOf: (id: string) => string) {
     return `${many ? `${countText(n)} of ` : ''}${list(parts, 'or')} (your choice)${where}${eachText(c)}`
   }
   const kindOf = (id: string) => id.slice(0, id.indexOf(':'))
+  // A coin is written by its symbol: "15 gp".
+  const coin = (id: string) => /^currency:[a-z]{2}$/.test(id) ? id.slice(9) : lower(id)
   const lower = (id: string) => name(id).toLowerCase()
   const spanOf = (t: N) => `${value(t.amount)} ${t.unit}${t.amount === 1 ? '' : 's'}`
   // When a recovery happens: on a trigger, or a set time after a use
@@ -415,9 +421,15 @@ export function renderer(nameOf: (id: string) => string) {
     // "spells that require concentration": the spell's cast activity needs it
     const conc = plain(m.activities) && m.activities.key === 'cast' && m.activities.concentration === true && Object.keys(m.activities).length === 2
     if (conc) delete m.activities
+    // "with a casting time of an action": the cast activity's cost
+    const time = plain(m.activities) && m.activities.key === 'cast' && Object.keys(m.activities).length === 2 && plain(m.activities.cost)
+      && Object.keys(m.activities.cost).length === 1 && typeof m.activities.cost.resource === 'string' ? m.activities.cost.resource : undefined
+    if (time) delete m.activities
     if (!Object.keys(m).every((k) => SPELL_FIELDS.includes(k))) return undefined
-    const lv = typeof m.level === 'number' ? { atLeast: m.level, atMost: m.level } : m.level, sc = m.school, li = m.lists, rit = m.ritual
-    const ord = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}-level`
+    // A level picked elsewhere: "spells of the chosen copy level"
+    const picked = plain(m.level) && typeof m.level.chosen === 'string' ? ` of the chosen ${humanize(m.level.chosen)}` : ''
+    const lv = picked ? undefined : typeof m.level === 'number' ? { atLeast: m.level, atMost: m.level } : m.level, sc = m.school, li = m.lists, rit = m.ritual
+    const ord = (n: N) => typeof n !== 'number' ? `level ${value(n)}` : `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}-level`
     const level = !lv || (lv.atLeast === 0 && lv.atMost === undefined) ? '' : lv.atMost === 0 ? 'cantrip' : lv.atLeast === lv.atMost ? `${ord(lv.atLeast)} ` : lv.atLeast !== undefined && lv.atMost === undefined ? `${ord(lv.atLeast)} or higher ` : ''
     const noun = level === 'cantrip' ? (many ? 'cantrips' : 'cantrip') : `${level}${sc ? `${list(asArray(sc).map(lower), 'or')} ` : ''}${rit ? 'ritual ' : ''}${many ? 'spells' : 'spell'}`
     const from = !li ? '' : li === true ? ' from any class\'s spell list' : asArray(li).some((c: N) => typeof c === 'object' && 'choose' in c) ? ` from the spell list of ${asArray(li).map(name).join(' or ')}`
@@ -425,7 +437,7 @@ export function renderer(nameOf: (id: string) => string) {
     const comps = m.components ? ` with a ${list(Object.keys(m.components).map((k) => (k === 'material' && m.components.material?.parts ? 'costly material' : k)), 'or')} component` : ''
     const yours = !granted ? '' : kindOf(granted) === 'class' ? `your ${name(granted)} ` : ''
     const gave = granted && kindOf(granted) !== 'class' ? ` ${name(granted)} gave you` : ''
-    return `${yours}${level === 'cantrip' && sc ? `${list(asArray(sc).map(lower), 'or')} ` : ''}${noun}${from}${comps}${lacks}${gave}${conc ? ` that ${many ? 'require' : 'requires'} concentration` : ''}`
+    return `${yours}${level === 'cantrip' && sc ? `${list(asArray(sc).map(lower), 'or')} ` : ''}${noun}${picked}${from}${comps}${time ? ` with a casting time of ${costNoun(time)}` : ''}${lacks}${gave}${conc ? ` that ${many ? 'require' : 'requires'} concentration` : ''}`
   }
   // A field match in plain words, where no wording above fits: "its weapon properties is Finesse or Light"
   const matchText = (m: N, not = false): string => {
@@ -466,8 +478,8 @@ export function renderer(nameOf: (id: string) => string) {
   const patchText = (set: N): string => {
     const out: string[] = []
     // A patch's string is a path only if it has a dot: "up" and "self" are words here.
-    const say = (x: N): string => typeof x === 'string' && x.includes('.') && readOf(x) ? value(x) : typeof x === 'string' && x.includes(':') ? name(x) : typeof x === 'object' ? (x && 'amount' in x && 'unit' in x ? `${value(x.amount)} ${x.unit}s` : x && 'kind' in x ? pickNoun(x, true) : value(x)) : String(x)
-    const OUTCOME = ['runs', 'damage', 'then', 'tempHp', 'heal', 'applyState', 'choose']
+    const say = (x: N): string => typeof x === 'string' && x.includes('.') && readOf(x) ? value(x) : typeof x === 'string' && x.includes(':') ? name(x) : typeof x === 'object' ? (x && 'amount' in x && 'unit' in x ? `${value(x.amount)} ${x.unit}s` : x && 'kind' in x ? pickNoun(x, true) : x && 'who' in x && Object.keys(x).length === 1 ? who(x.who) : x && 'dealsDamage' in x && Object.keys(x).length === 1 ? `it deals ${x.dealsDamage === true ? '' : `${list(asArray(x.dealsDamage).map(lower), 'or')} `}damage` : value(x)) : String(x)
+    const OUTCOME = ['runs', 'damage', 'then', 'tempHp', 'heal', 'applyState', 'choose', 'cast', 'pool']
     // A list element by its shape: a cost, a choice, an effect, an outcome
     const piece = (x: N): string => !x || typeof x !== 'object' ? say(x)
       : 'resource' in x && Object.keys(x).every((k) => k === 'resource' || k === 'amount') ? (x.amount !== undefined ? `${value(x.amount)} ${humanize(x.resource)}` : costNoun(x.resource))
@@ -481,7 +493,13 @@ export function renderer(nameOf: (id: string) => string) {
     const fields = (o: N, at: string[]) => {
       for (const [k, v] of Object.entries(o)) {
         if (k === '$where') continue
-        const path = [...at, humanize(k)], its = `its ${path.join(' ')}`
+        // An entity's named values read as its own: "its damage die becomes 10".
+        if (k === 'values' && plain(v) && !Object.keys(v).some((x) => x.startsWith('$'))) { fields(v, at); continue }
+        // A passive score: "its passive Perception", or for each skill at once, "its passive score for each skill"
+        const path = at.at(-1) === 'passives' && k.includes(':') ? [...at.slice(0, -1), `passive ${name(k)}`]
+          : k === 'passives' && plain(v) && plain(v.$at) ? [...at, `passive score for each ${humanize(v.$at.kind ?? 'one')}`]
+          : [...at, k.includes(':') ? name(k) : humanize(k)]
+        const its = `its ${path.join(' ')}`
         const replaced = plain(v) && '$replace' in v ? v.$replace : v
         const added = plain(v) ? v.$append ?? v.$prepend : undefined
         if ((k === 'activities' || k === 'effects') && plain(v) && !Object.keys(v).some((x) => x.startsWith('$') && x !== '$where')) {
@@ -493,6 +511,7 @@ export function renderer(nameOf: (id: string) => string) {
         else if (k === 'ends' && Array.isArray(replaced))
           out.push(replaced.length ? `it ends only ${list(replaced.map((t: N) => trigger(t).when), 'or')}` : "it doesn't end early")
         else if (k === 'when' && plain(v) && !Object.keys(v).some((x) => x.startsWith('$'))) out.push(`it works only while ${clause(v)}`)
+        else if (k === 'trigger' && plain(v) && Object.keys(v).length === 1 && plain(v.when?.$replace)) out.push(`it can be used only when ${say(v.when.$replace)}`)
         else if (Array.isArray(replaced) && !replaced.length) out.push(`it has no ${path.join(' ')}`)
         else if (k === 'outcomes' && Array.isArray(replaced)) out.push(`instead it does this: ${list(replaced.map(piece))}`)
         else if (Array.isArray(replaced)) out.push(`${its} becomes ${list(replaced.map(piece))}`)
@@ -573,6 +592,14 @@ export function renderer(nameOf: (id: string) => string) {
       return list(steps.map(([lv, x], i) => `${value(x)} at ${i ? '' : `${at} `}${lv}`))
     }
     if ('slotLevel' in v) return 'the spell\'s level'
+    // A roll's bonus; one read for each entry (`{at}`) is that entry's: "your bonus to ability checks with it"
+    if ('bonus' in v && plain(v.bonus)) {
+      const r = { ...v.bonus }, each = typeof r.skill === 'string' && r.skill.startsWith('{')
+      if (each) delete r.skill
+      return `${me.poss} bonus to ${rolls(r)}${each ? ' with it' : ''}`
+    }
+    if ('prose' in v && plain(v.prose)) return uncap(String(v.prose.text).replace(/\.$/, ''))
+    if ('spellcasting' in v) return `${me.poss} ${({ mod: 'spellcasting ability modifier', dc: 'spell save DC', attack: 'spell attack bonus' } as Record<string, string>)[v.spellcasting] ?? `spellcasting ${humanize(v.spellcasting)}`}`
     if ('dice' in v && typeof v.dice.count === 'object' && 'min' in v.dice.count) {
       const [capN, per] = v.dice.count.min
       if (per?.divide?.event === 'distance') return `1d${value(v.dice.die)} for every ${per.by} feet fallen, up to ${capN}d${value(v.dice.die)}`
@@ -583,7 +610,7 @@ export function renderer(nameOf: (id: string) => string) {
     if ('dice' in v) return `${typeof v.dice.count === 'number' ? v.dice.count : `(${value(v.dice.count)})`}d${value(v.dice.die)}${v.dice.plus !== undefined ? ` + ${value(v.dice.plus)}` : ''}`
     if ('stackLevel' in v) return `${of.poss} ${name(v.stackLevel)} level`
     if ('pool' in v && v.facet === 'spent') return v.pool === 'hit-dice' ? 'the total rolled on the Hit Dice you spent' : `the number on the ${singular(v.pool)} spent`
-    if ('event' in v) return ({ excess: 'the damage left over', amount: 'the damage' } as Record<string, string>)[v.event] ?? `the event's ${humanize(v.event)}`
+    if ('event' in v) return ({ excess: 'the damage left over', amount: 'the damage', level: 'the level gained' } as Record<string, string>)[v.event] ?? `the event's ${humanize(v.event)}`
     if ('speed' in v) return 'the speed you are using'
     // One value worked out for every entry its `*` path reads
     for (const [k, word] of [['sum', 'the total'], ['max', 'the highest'], ['min', 'the lowest']])
@@ -604,6 +631,7 @@ export function renderer(nameOf: (id: string) => string) {
       return r ? `a number of your choice from ${value(r.atLeast)}${r.atMost !== undefined ? ` to ${value(r.atMost)}` : ' up'}` : `${list(v.choose.from.map((x: N) => typeof x === 'string' && x.includes(':') && !readOf(x) ? name(x) : value(x)), 'or')} (your choice)`
     }
     if ('value' in v) return `the ${humanize(v.value)}`
+    if (typeof v.name === 'string' && 'of' in v) return v.name // a named set of several things: an option of a choice
     return `[${Object.keys(v)[0]}]`
   }
 
@@ -613,11 +641,19 @@ export function renderer(nameOf: (id: string) => string) {
     const { role, segs } = readOf(v)!
     const of = role === 'self' && outerSelf ? outerSelf : role && role !== 'candidate' ? roleSubject(role) : roleSubject('self')
     const [field, a, b] = segs
-    if (field === 'modifiers' && a) return `${of.poss} ${name(a)} modifier`
+    // `{ability}` is the ability at hand, the roll's or the spellcasting's: "your ability modifier"
+    if (field === 'modifiers' && a) return `${of.poss} ${a.startsWith('{') ? humanize(a.slice(1, -1)) : name(a)} modifier`
     if (field === 'abilities' && a) return `${of.poss} ${name(a)} score`
     if (field === 'proficiencyBonus') return `${of.poss} proficiency bonus`
     if (field === 'levels' && a) return a === 'total' ? `${of.poss} level` : `${of.poss} ${name(a)} level`
-    if (field === 'spellcasting') return `${of.poss} ${{ dc: 'spell save DC', attack: 'spell attack bonus', mod: 'spellcasting ability modifier' }[segs.at(-1)!] ?? `spellcasting ${humanize(segs.at(-1)!)}`}`
+    if (field === 'spellcasting') {
+      const cls = a && a.includes(':') && segs.length > 2 ? `${name(a)} ` : ''
+      const last = segs.at(-1)!
+      const words: Record<string, string> = { dc: `${cls}spell save DC`, attack: `${cls}spell attack bonus`, mod: `${cls}spellcasting ability modifier`,
+        cantrips: `number of ${cls}cantrips known`, known: `number of ${cls}spells known`, prepared: `number of prepared ${cls}spells`,
+        spellLevel: `highest level of ${cls}spell slot`, casterLevel: `${cls}caster level` }
+      return `${of.poss} ${words[last] ?? `${cls}spellcasting ${humanize(last)}`}`
+    }
     if (field === 'hp' && a) return a === 'max' ? `${of.poss} hit point maximum` : a === 'temp' ? `${of.poss} temporary hit points` : `${of.poss} hit points`
     if (field === 'cr') return `${of.poss} challenge rating`
     if (field === 'reach') return `${of.poss} reach`
@@ -637,6 +673,9 @@ export function renderer(nameOf: (id: string) => string) {
   // A pool of creatures, as a noun phrase: "an enemy within 5 feet of you".
   function who(w: N, plural = false): string {
     if (typeof w === 'string') return roleSubject(w).s
+    // A choice of what to target: "a willing creature … or an object …"
+    if (plain(w.choose) && Array.isArray(w.choose.from))
+      return list(w.choose.from.flatMap((o: N) => (Array.isArray(o.of) ? o.of : [o]).map((x: N) => who(x, plural))), 'or')
     const nouns: Record<string, [string, string]> = {
       any: ['a creature', 'creatures'], enemy: ['an enemy', 'enemies'], ally: ['an ally', 'allies'], object: ['an object', 'objects'],
     }
@@ -650,7 +689,10 @@ export function renderer(nameOf: (id: string) => string) {
     const parts: N[] = !w.where ? [] : 'all' in w.where ? w.where.all : [w.where]
     const kindOnly = (x: N) => Object.keys(x).length === 1 && 'kind' in x
     if (w.pool === 'any' && parts.some((x) => kindOnly(x) && x.kind === 'object')) noun = plural ? 'objects' : 'an object'
-    const rest = parts.filter((x) => !(kindOnly(x) && (x.kind === 'creature' || (x.kind === 'object' && w.pool === 'any'))))
+    // An object that is one item: "a Spellbook".
+    const item = w.pool === 'object' ? parts.find((x) => typeof x.is === 'string' && Object.keys(x).length === 1) : undefined
+    if (item) noun = plural ? plural_(name(item.is)) : `${/^[aeiou]/i.test(name(item.is)) ? 'an' : 'a'} ${name(item.is)}`
+    const rest = parts.filter((x) => x !== item && !(kindOnly(x) && (x.kind === 'creature' || (x.kind === 'object' && w.pool === 'any'))))
     const where = rest.length === 0 ? undefined : rest.length === 1 ? rest[0] : { all: rest }
     return where ? `${noun} ${relative(where, plural)}` : noun
   }
@@ -666,11 +708,14 @@ export function renderer(nameOf: (id: string) => string) {
     if ('any' in p) return alternatives(p.any.map((x: N) => relative(x, plural)))
     if ('not' in p) {
       const q = p.not
+      // Neither of them: "that doesn't have a fly speed and doesn't have a swim speed"
+      if ('any' in q && Array.isArray(q.any)) return relative({ all: q.any.map((x: N) => ({ not: x })) }, plural)
       if ('perceived' in q) return `that ${roleSubject(q.by ?? 'self').s} ${cant} see`
       if ('perceives' in q) return `that ${cant} ${sees(q.perceives)} ${roleSubject(q.perceives.of ?? 'self').obj}`
       if ('within' in q) return `farther than ${distance(q.within)} from ${q.of ? who(q.of) : roleSubject('self').obj}`
       if ('is' in q) return `other than ${q.is === 'self' && outerSelf ? outerSelf.obj : roleSubject(q.is).s}`
       if ('has' in q && isState(q.has)) return `that ${plural ? 'don\'t' : 'doesn\'t'} have ${stateName(q.has)}`
+      if ('speed' in q && typeof q.speed === 'string' && q.speed !== 'candidate' && !q.hover) return `that ${plural ? 'don\'t' : 'doesn\'t'} have a ${modeNoun(q.speed)} speed`
       // An item with a rarity is a magic item: "a nonmagical object"
       if ('match' in q && Object.keys(q.match).length === 1 && q.match.rarity === true) return `that ${is}n't magical`
       if ('match' in q) return thatClause(matchText(q.match, true))
@@ -695,6 +740,8 @@ export function renderer(nameOf: (id: string) => string) {
     if ('creatureType' in p || 'creatureTag' in p) return `that ${is} ${list(asArray(p.creatureType ?? p.creatureTag).map(aType), 'or')}`
     if ('kind' in p) return `that ${is} ${plural ? `${p.kind}s` : `a ${p.kind}`}`
     // A number of the creature being considered: "that has half of its hit points or fewer"
+    // A number of the holder's, not the candidate's: "while your Druid level is 8 or more"
+    if ('compare' in p && readOf(p.compare)?.role === 'self') return `while ${compareClause(p)}`
     if ('compare' in p) return thatClause(about(plural ? THEY : third('it'), () => compareClause(p)))
     if ('is' in p && typeof p.is === 'string' && !p.is.includes(':')) return `that ${is} ${roleSubject(p.is).s}`
     if ('sense' in p) return `that ${has} ${lower(p.sense)}`
@@ -703,7 +750,9 @@ export function renderer(nameOf: (id: string) => string) {
     if ('grantedBy' in p) return `that ${p.grantedBy === 'this' ? 'this feature' : name(p.grantedBy)} gave you`
     // "objects that you are attuned to": an item atom about another creature, with the candidate as its item
     if ('creature' in p && 'where' in p && JSON.stringify(p.where).includes('"candidate"')) return `that ${clause(p).replace(/ (it|candidate)$/, '')}`
+    if (plain(p.prose) && typeof p.prose.text === 'string') return `where ${uncap(p.prose.text.replace(/\.$/, ''))}`
     if ('speed' in p && p.speed === 'candidate') return 'that you have'
+    if ('speed' in p && typeof p.speed === 'string' && p.speed !== 'movement-mode:walk' && !p.hover) return `that ${has} a ${modeNoun(p.speed)} speed`
     return `that ${clause(p)}`
   }
 
@@ -829,6 +878,10 @@ export function renderer(nameOf: (id: string) => string) {
       return `${happened(p.happened)} ${since(p.happened.since)}`
     }
     if ('dealsDamage' in p) return `it deals ${damageOf(p.dealsDamage)}`
+    if (typeof p.stored === 'string') return `it is in ${h.poss} ${humanize(p.stored)}`
+    // A state being applied: "it is applied by an Elemental or a Fey"
+    if (p.event === 'event:state-applied' && Object.keys(p).every((k) => ['event', 'by', 'subject', 'match'].includes(k)) && !p.match)
+      return `it is applied${p.by ? ` by ${who(p.by)}` : ''}`
     if ('roll' in p) return `it is ${rolls(p)}`
     if ('size' in p) return `${h.s} ${be(h)} ${sizeBound(p.size)}`
     if ('creatureType' in p || 'creatureTag' in p) return `${h.you ? 'it' : h.s} is ${list(asArray(p.creatureType ?? p.creatureTag).map(aType), 'or')}`
@@ -857,7 +910,7 @@ export function renderer(nameOf: (id: string) => string) {
     const by = a.creature ? roleSubject(a.creature).obj : ''
     return what.length ? `${list(what, 'or')}${by ? ` from ${by}` : ''}` : by || '[against]'
   }
-  const gateWord = (p: N) => ('against' in p && Object.keys(p).length === 1 ? ` against ${againstNoun(p.against)}` : 'not' in p && readOf(p.not.compare)?.segs[0] !== 'hp' ? ` unless ${clause(p.not)}` : 'trait' in p ? ` when ${clause(p)}` : 'happened' in p || 'natural' in p || 'not' in p ? ` if ${clause(p)}` : ` while ${clause(p)}`)
+  const gateWord = (p: N) => ('against' in p && Object.keys(p).length === 1 ? ` against ${againstNoun(p.against)}` : 'not' in p && readOf(p.not.compare)?.segs[0] !== 'hp' ? ` unless ${clause(p.not)}` : 'trait' in p ? ` when ${clause(p)}` : 'happened' in p || 'natural' in p || 'not' in p ? ` if ${clause(p)}` : p.event === 'event:state-applied' ? ` when ${clause(p)}` : ` while ${clause(p)}`)
 
   const compare = (p: N) =>
     p.atLeast !== undefined && p.atLeast === p.atMost ? `${value(p.atLeast)}`
@@ -973,12 +1026,17 @@ export function renderer(nameOf: (id: string) => string) {
         if ('prepared' in x) return [activityNoun(x).replace(/^spells /, '')]
         if ('match' in x) return [`where ${matchText(x.match)}`]
         if ('not' in x && 'match' in x.not) return [`where ${matchText(x.not.match, true)}`]
+        const q = spellQualifier(x)
+        if (q) return [q]
         return [`[activity ${Object.keys(x)[0]}]`]
       })
       const noun = head ? activityNoun(head) : spellish.length ? spellNoun({ all: spellish.map((x: N) => x.spell.where).filter(Boolean) }, true)! : 'spells'
       return `${noun}${quals.length ? ` ${list(quals)}` : ''}`.replace(/ and that /g, ' and ').replace(/, that /g, ', ').replace(/(, | and )where /g, '$1')
     }
     if ('prepared' in p) return 'spells you have prepared'
+    // One activity of the entity's, by its key: "the Brutal Strike Hit activity".
+    if (plain(p.match) && Object.keys(p.match).length === 1 && typeof p.match.key === 'string') return `the ${cap(humanize(p.match.key))} activity`
+    if (typeof p.is === 'string') return name(p.is)
     if ('spends' in p) return asArray(p.spends).every((k: string) => ECONOMY.includes(k))
       ? `spells with a casting time of ${asArray(p.spends).map(costNoun).join(' or ')}` : `uses that spend ${list(asArray(p.spends).map(costNoun), 'or')}`
     if ('action' in p) return `the ${list(asArray(p.action).map(name), 'or')} action`
@@ -987,6 +1045,68 @@ export function renderer(nameOf: (id: string) => string) {
     if ('dealsDamage' in p) return p.dealsDamage === true ? 'spells that deal damage' : `spells that deal ${list(asArray(p.dealsDamage).map(lower), 'or')} damage`
     if ('delivery' in p) return p.delivery === 'save' ? 'spells that call for a saving throw' : `spells that call for ${p.delivery === 'attack' ? 'an attack roll' : `a ${p.delivery}`}`
     return `[activity ${Object.keys(p)[0]}]`
+  }
+
+  // A class's spellcasting, as its Spellcasting feature sets it: "Wizard spellcasting: Intelligence is your spellcasting
+  // ability, and your spell slots are by Full Caster Spell Slots. Cantrips known: 3 at Wizard level 1, 4 at 4, and 5 at 10."
+  function spellcastingText(by: N, h: Subject): string {
+    // A rule for every class's spellcasting at once: "For each class you cast spells with: its spell save DC is …"
+    if ('$where' in by) {
+      const { $where, ...fields } = by
+      const slots = plain($where) && $where.slots === true
+      const words: Record<string, string> = { dc: 'spell save DC', attack: 'spell attack bonus', mod: 'spellcasting ability modifier', spellLevel: 'highest spell slot level' }
+      const slotKeys = Object.keys(fields).filter((k) => /^slot-\d$/.test(k))
+      const parts = Object.entries(fields).filter(([k]) => !slotKeys.includes(k)).map(([k, x]: [string, N]) => {
+        const at = plain(x) && '$base' in x
+        if (k === 'spellLevel' && JSON.stringify(x).includes('slot-')) return 'its highest spell slot level is the highest level it has slots of'
+        return `its ${words[k] ?? humanize(k)} ${at ? 'starts at' : 'is'} ${value(at ? x.$base : x).replace(/your ability modifier/g, 'your modifier for its spellcasting ability')}`
+      })
+      if (slotKeys.length) parts.unshift(`its spell slots of levels 1 to ${slotKeys.length} are those its spell slot table gives at its class level`)
+      return `For each class ${h.s} cast${h.you ? '' : 's'} spells with${slots ? ' using spell slots' : ''}: ${list(parts)}.`
+    }
+    return Object.entries(by).map(([cls, fields]: [string, N]) => {
+      if (!plain(fields)) return `${cap(h.poss)} ${name(cls)} spellcasting is ${value(fields)}.`
+      const base = (x: N) => plain(x) && Object.keys(x).length === 1 && '$base' in x ? x.$base : x
+      const lines: string[] = []
+      const head: string[] = []
+      for (const [k, raw] of Object.entries(fields)) {
+        const x = base(raw)
+        if (k === 'ability') head.push(`${abilityName(x)} is ${h.poss} spellcasting ability`)
+        else if (k === 'slots') head.push(`${h.poss} spell slots are by ${name(x)}`)
+        else if (k === 'casterLevel') head.push(`${h.poss} caster level is ${value(x)}`)
+        else {
+          const label = { cantrips: 'Cantrips known', known: 'Spells known', prepared: 'Prepared spells', spellLevel: 'Spell level', knownElsewhere: 'Spells known from elsewhere' }[k] ?? cap(humanize(k))
+          lines.push(`${label}: ${value(x)}.`)
+        }
+      }
+      return [head.length ? `${name(cls)} spellcasting: ${cap(list(head))}.` : '', ...lines].filter(Boolean).join(' ')
+    }).join(' ')
+  }
+
+  // A spell to cast picked by a filter: "one of the cantrips with a casting time of an action that you have prepared".
+  function castFrom(w: N): string {
+    const parts: N[] = !w ? [] : 'all' in w ? w.all : [w]
+    const match = parts.filter((x) => 'match' in x)
+    const prepared = parts.some((x) => x.prepared === true)
+    const sn = parts.length === match.length + (prepared ? 1 : 0) ? spellNoun({ all: match }, true) : undefined
+    return sn ? `one of the ${sn}${prepared ? ' you have prepared' : ''}` : `one of the ${activityNoun(w ?? {})}`
+  }
+
+  // What narrows the spells an activity is cast from, as a qualifier after the noun: "from the Bard spell list or from
+  // Magical Secrets", "that you have", "from your spellbook".
+  function spellQualifier(x: N): string | undefined {
+    if (Array.isArray(x.any)) {
+      const parts = x.any.map(spellQualifier)
+      return parts.every(Boolean) ? list(parts, 'or') : undefined
+    }
+    if (plain(x.match) && Object.keys(x.match).length === 1 && x.match.lists !== undefined)
+      return `from the ${list(asArray(x.match.lists).map((c: N) => typeof c === 'string' ? name(c) : 'chosen class\'s'), 'or')} spell list`
+    if (typeof x.grantedBy === 'string') return `from ${name(x.grantedBy)}`
+    if (x.creature === 'self' && x.where?.has === 'candidate' && Object.keys(x.where).length === 1) return 'that you have'
+    if (plain(x.is) && typeof x.is.chosen === 'string') return `from your ${humanize(x.is.chosen)}`
+    if (typeof x.trait === 'string') return `that ${x.text ? uncap(x.text.replace(/\.$/, '')) : humanize(x.trait)}`
+    if (plain(x.prose)) return `that ${uncap(x.prose.text.replace(/\.$/, ''))}`
+    return undefined
   }
 
   const since = (w: N) => (w === 'last-turn' ? 'since your last turn' : w === 'rest' ? 'since your last rest' : 'this turn')
@@ -998,6 +1118,10 @@ export function renderer(nameOf: (id: string) => string) {
     if (t.event === 'event:attack-action-taken') return 'you have taken the Attack action'
     if (t.event === 'event:attack-roll') return `you have made ${t.when?.attack ? attackNoun(t.when.attack, true) : 'an attack roll'}${t.subject && typeof t.subject === 'object' ? ` against ${who(t.subject)}` : ''}`
     if (t.event === 'event:damaged') return 'you have taken damage'
+    if (t.event === 'event:activity-used' && Object.keys(t.match ?? {}).length === 1 && t.match.activity)
+      return `you have used ${typeof t.match.activity === 'string' && t.match.activity.includes(':') ? name(t.match.activity) : cap(humanize(t.match.activity))}`
+    if (t.event === 'event:activity-used' && Object.keys(t.match ?? {}).length === 1 && typeof t.match.spent === 'string') return `you have used ${/^[aeiou]/.test(humanize(t.match.spent)) ? 'an' : 'a'} ${humanize(t.match.spent)}`
+    if (t.event === 'event:moved' && !t.match) return 'you have moved'
     return `[${t.event}] happened`
   }
 
@@ -1038,7 +1162,7 @@ export function renderer(nameOf: (id: string) => string) {
     if ('speed' in t) return t.speed === 'all' ? `${h.poss} speed` : `${h.poss} ${lower(t.speed)} speed`
     if ('movementCost' in t && t.movementCost === 'movement-mode:walk') return `each foot ${h.you ? 'you walk' : `${h.s} walks`}`
     if ('movementCost' in t) return `each foot ${h.you ? 'you move' : `${h.s} moves`}${t.movementCost === 'all' ? '' : ` while ${modeNoun(t.movementCost).replace(/(im|aw|imb)$/, (x) => x)}${modeNoun(t.movementCost) === 'swim' ? 'ming' : 'ing'}`}`
-    if ('passive' in t) return `${h.poss} passive ${name(t.passive)} score`
+    if ('passive' in t) return plain(t.passive) ? `${h.poss} passive score for each ${humanize(t.passive.kind ?? 'one')}` : `${h.poss} passive ${name(t.passive)} score`
     if ('pool' in t) return t.pool === 'movement' ? `${h.poss} movement this turn` : `${h.poss} ${humanize(t.pool)}`
     if ('ability' in t && typeof t.ability === 'object' && 'choose' in t.ability) {
       const c = t.ability.choose
@@ -1116,8 +1240,9 @@ export function renderer(nameOf: (id: string) => string) {
       return (c.amount ?? 1) === 1 ? 'one of your Hit Dice' : `${value(c.amount)} of your Hit Dice`
     }
     if (c.forgo === 'attack') return 'one of your attacks'
+    if (c.forgo === 'advantage') return 'Advantage on the roll'
     if (c.resource === 'spell-slots' || typeof c.resource === 'object') return costNoun(c.resource)
-    if ('currency' in c) return `${value(c.currency)} ${name(c.unit)}`
+    if ('currency' in c) return `${value(c.currency)} ${coin(c.unit)}`
     if (typeof c.amount === 'object' && 'choose' in c.amount) {
       // "as many lay on hands points as you choose", "up to the higher of 1 and your Charisma modifier healing dice (your choice)"
       const r = c.amount.choose.from[0]
@@ -1141,24 +1266,25 @@ export function renderer(nameOf: (id: string) => string) {
   }
 
   // A bonus to damage, or extra damage of a type: "When you cast a spell that deals fire damage, you add your Charisma modifier to its damage."
-  function damageText(e: N, h: Subject, amount: string): string {
+  function damageText(e: N, h: Subject, amount: string, op: 'add' | 'subtract' = 'add'): string {
+    const to = op === 'add' ? 'to' : 'from'
     // "When you cast a spell that deals fire damage, you add your Charisma modifier to its damage."
     const parts = (e.when && 'all' in e.when ? e.when.all : e.when ? [e.when] : []).filter((x: N) => x.roll !== 'roll:damage')
     const spell = parts.some((x: N) => x.spell?.kind === 'spell' && !x.spell.where)
     const deals = parts.find((x: N) => 'dealsDamage' in x)
     if (spell && parts.length === (deals ? 2 : 1))
-      return `When ${h.s} ${verb(h, 'cast')} a spell${deals ? ` that deals ${damageOf(deals.dealsDamage)}` : ''}, ${h.s} ${verb(h, 'add')} ${amount} to its damage.`
+      return `When ${h.s} ${verb(h, 'cast')} a spell${deals ? ` that deals ${damageOf(deals.dealsDamage)}` : ''}, ${h.s} ${verb(h, op)} ${amount} ${to} its damage.`
     // "When you cast an evocation spell, you add your Intelligence modifier to its damage."
     const acts = parts.filter((x: N) => ACTIVITY.some((k) => k in x))
     if (acts.length && !spell) {
       const rest = parts.filter((x: N) => !acts.includes(x))
       const use = acts.some((x: N) => 'activity' in x) ? 'use' : 'cast'
       const what = activityNoun(acts.length === 1 ? acts[0] : { all: acts })
-      return `When ${h.s} ${verb(h, use)} ${what}, ${h.s} ${verb(h, 'add')} ${amount} to ${acts.some((x: N) => 'activity' in x || typeof x.spell === 'string' || Array.isArray(x.spell)) ? 'its' : 'their'} damage${e.damageType ? ` (${lower(e.damageType)})` : ''}${gate(rest)}.`
+      return `When ${h.s} ${verb(h, use)} ${what}, ${h.s} ${verb(h, op)} ${amount} ${to} ${acts.some((x: N) => 'activity' in x || typeof x.spell === 'string' || Array.isArray(x.spell)) ? 'its' : 'their'} damage${e.damageType ? ` (${lower(e.damageType)})` : ''}${gate(rest)}.`
     }
     if (parts.length === 1 && 'attack' in parts[0])
-      return `${cap(h.s)} ${verb(h, 'add')} ${amount} to the damage of ${h.poss} ${((a) => plural(a[0]) + a[1])(attackParts(parts[0].attack))}${e.damageType ? ` (${lower(e.damageType)})` : ''}.`
-    return `${cap(h.s)} ${verb(h, 'add')} ${amount} to ${h.poss} damage${e.damageType ? ` (${lower(e.damageType)})` : ''}${parts.length ? gateWord(parts.length === 1 ? parts[0] : { all: parts }) : ''}.`
+      return `${cap(h.s)} ${verb(h, op)} ${amount} ${to} the damage of ${h.poss} ${((a) => plural(a[0]) + a[1])(attackParts(parts[0].attack))}${e.damageType ? ` (${lower(e.damageType)})` : ''}.`
+    return `${cap(h.s)} ${verb(h, op)} ${amount} ${to} ${h.poss} damage${e.damageType ? ` (${lower(e.damageType)})` : ''}${parts.length ? gateWord(parts.length === 1 ? parts[0] : { all: parts }) : ''}.`
   }
 
   // How dice are rolled, or a change to each die: "you can reroll a 1 on a damage die", "treat any 1 or 2 as a 3"
@@ -1255,8 +1381,13 @@ export function renderer(nameOf: (id: string) => string) {
         const c = e.set
         if (e.target === 'roll') {
           const damage = splitRoll(e.when).roll?.roll === 'roll:damage'
+          // A floor on the total: "your total for Strength checks and saving throws is at least your Strength score"
+          if (!damage && c.$atLeast !== undefined && Object.keys(c).length === 1) {
+            const { roll, rest } = splitRoll(e.when)
+            return `${cap(h.poss)} total for ${roll ? rolls(roll) : 'the roll'} is at least ${value(c.$atLeast)}${gate(rest)}.`
+          }
           if (!damage) return rollText(e, h)
-          return damageText(e, h, c.$multiply !== undefined ? `×${c.$multiply}` : c.$subtract !== undefined ? `−${value(c.$subtract)}` : value(c.$add))
+          return c.$multiply !== undefined ? damageText(e, h, `×${c.$multiply}`) : damageText(e, h, value(c.$subtract ?? c.$add), c.$subtract !== undefined ? 'subtract' : 'add')
         }
         if (e.target === 'die') return dieText(e, h)
         if (e.target === 'critical-hit-minimum') {
@@ -1284,12 +1415,23 @@ export function renderer(nameOf: (id: string) => string) {
         if (typeof add === 'number') return `${cap(target)} ${add < 0 ? `decrease${s3} by ${-add}${unit}` : `increase${s3} by ${add}${unit}`}${cap20}${g}.`
         return `${cap(target)} increase${s3} by ${value(add)}${cap20}${g}.`
       }
+      // A form taken: "You take the form of a creature that is a Beast …; you keep your personality, …, and your own hit points."
+      case 'shapeshift': {
+        const form = typeof e.form === 'string' ? name(e.form) : who({ pool: 'any', where: e.form })
+        const keep = [...asArray(e.keep ?? []).map((k: string) => humanize(k)), ...e.hp === 'own' ? ['own hit points'] : []]
+        const gear = ({ falls: `${h.poss} gear falls to the ground`, merges: `${h.poss} gear merges into the form`, worn: `${h.s} still ${verb(h, 'wear')} ${h.poss} gear` } as Record<string, string>)[e.gear]
+        const parts = [keep.length && `${h.s} ${verb(h, 'keep')} ${h.poss} ${list(keep)}`, e.hp === 'form' && `${h.s} ${verb(h, 'use')} the form's hit points`, gear].filter(Boolean)
+        return `${cap(h.s)} ${verb(h, 'take')} the form of ${form}${g}${parts.length ? `; ${parts.join('; ')}` : ''}.`
+      }
       case 'forbid': {
         const except = e.activity?.all?.find((x: N) => x.not?.action)?.not.action
         if (except && e.restriction[0] === 'restriction:actions')
           return `${cap(h.s)} can't take any action other than ${list(asArray(except).map(name), 'or')}${g}.`
         if (e.activity && e.restriction.length === 1 && e.restriction[0] === 'restriction:cast-spells')
           return `${cap(h.s)} can't cast ${activityNoun(e.activity)}${g}.`
+        // One entity's activities: "you can't use Divine Intervention"
+        if (plain(e.activity) && typeof e.activity.activity === 'string' && e.activity.activity.includes(':') && Object.keys(e.activity).length === 1)
+          return `${cap(h.s)} can't use ${name(e.activity.activity)}${g}.`
         const what = e.restriction.map(lower)
         return e.target
           ? `${cap(h.s)} can't ${list(what.map((w: string) => w.replace(/^target /, 'target it ')), 'or').replace(/^attack/, `attack ${roleSubject(e.target).s}`)}${g}.`.replace(/target it/, `target ${roleSubject(e.target).obj === 'it' ? 'them' : roleSubject(e.target).obj}`).replace(/willingly move closer/, `willingly move closer to ${roleSubject(e.target).s}`)
@@ -1344,7 +1486,8 @@ export function renderer(nameOf: (id: string) => string) {
         }
         if (of?.kind !== 'activity') {
           const what = of === 'this' ? 'it' : typeof of === 'string' ? name(of) : of?.kind === 'item' ? items(of)
-            : of?.kind === 'spell' ? spellNoun(of.where, true) ?? activityNoun({ spell: of }) : plural(humanize(of?.kind ?? 'thing'))
+            : of?.kind === 'spell' ? spellNoun(of.where, true) ?? activityNoun({ spell: of })
+            : typeof of?.where?.match?.name === 'string' && Object.keys(of.where.match).length === 1 ? of.where.match.name : plural(humanize(of?.kind ?? 'thing'))
           // Armor without its drawbacks: Mithral Armor
           const ARMOR: Record<string, string> = { strength: 'has no Strength requirement', stealthDisadvantage: 'doesn\'t impose disadvantage on Stealth checks' }
           const armor = Object.keys(set).length === 1 && plain(set.armor) ? Object.entries(set.armor) : []
@@ -1354,6 +1497,9 @@ export function renderer(nameOf: (id: string) => string) {
           if (comp && Object.values(comp).every((x: N) => x?.$delete) && Array.isArray(paid) && Object.keys(set).length === 2 && Object.keys(set.activities).length === 1 && Object.keys(set.activities.cast).length === 1)
             return `When ${h.s} ${verb(h, 'cast')} ${aSpell(what)}, ${h.s} can spend ${list(paid.map(costText))} to cast it ${componentsText(comp)}${g}.`
           if (comp && Object.values(comp).every((x: N) => x?.$delete)) return `${cap(h.s)} can cast ${what} ${componentsText(comp)}${g}.`
+          if (of === undefined && Object.keys(set).length === 1 && plain(set.spellcasting)) return spellcastingText(set.spellcasting, h)
+          if (of === undefined && Object.keys(set).length === 1 && plain(set.masteries) && Object.values(set.masteries).every((x: N) => x === true || x?.$replace === true))
+            return `${cap(h.s)} can use the mastery property of ${list(Object.keys(set.masteries).map(name))}${g}.`
           // the creature's own fields: "your hunters mark damage die starts at the damage die"
           if (of === undefined) return `${cap(patchText(set).replace(/\bits\b/g, h.poss))}${g}.`
           return `${cap(what)}: ${patchText(set)}${g}.`
@@ -1420,13 +1566,13 @@ export function renderer(nameOf: (id: string) => string) {
       }
       case 'spell-access': {
         const spells = Array.isArray(e.spells) ? list(e.spells.map(name))
-          : 'chosen' in e.spells ? `the chosen ${humanize(e.spells.chosen)}` : activityNoun(e.spells)
+          : 'chosen' in e.spells ? name(e.spells) : activityNoun(e.spells)
         const plural = !Array.isArray(e.spells) || e.spells.length > 1 || (e.spells[0]?.choose?.count ?? 1) !== 1
         const gate = readOf(e.when?.compare), lv = !gate?.role && gate?.segs[0] === 'levels' ? gate.segs[1] : undefined
         const at = lv && e.when.atLeast !== undefined && e.when.atMost === undefined
           ? `At ${lv === 'total' ? '' : `${name(lv)} `}level ${value(e.when.atLeast)}, ` : ''
         const w = at ? '' : g
-        const body = e.how === 'prepared' ? `${h.s} always ${verb(h, 'have')} ${spells} prepared`
+        const body = e.how === 'prepared' ? (/, as many as /.test(spells) ? `${h.s} always ${verb(h, 'have')} ${spells.replace(/, as many as /, ' prepared, as many as ')}` : `${h.s} always ${verb(h, 'have')} ${spells} prepared`)
           : e.how === 'known' ? `${h.s} ${verb(h, 'know')} ${spells}` : `${h.s} can cast ${spells}`
         const counts = e.counts === false ? `; ${plural ? 'they don\'t' : 'it doesn\'t'} count against the number of spells ${h.s} can ${e.how === 'known' ? 'know' : 'prepare'}` : ''
         const ability = e.ability ? `; ${abilityName(e.ability)} is ${h.poss} spellcasting ability for ${plural ? 'them' : 'it'}` : ''
@@ -1702,6 +1848,11 @@ export function renderer(nameOf: (id: string) => string) {
           return m.cost ? `${s.s} ${verb(s, 'use')} ${s.poss} ${list(m.cost.map((c: N) => humanize(c.resource)))} to ${to}` : `${s.s} ${s.you ? to : to.replace(/^move/, 'moves')}`
         }
         const free = m.provokes === false ? ' without provoking opportunity attacks' : ''
+        // A creature moving by its own means, with no distance, goes as far as it can: "uses its reaction to move as far away from you as it can"
+        if (m.kind === 'move' && m.distance === undefined && toward) {
+          const go = `move as far${toward} as ${s.you ? 'you' : 'it'} can${free}`
+          return m.cost ? `${s.s} ${verb(s, 'use')} ${s.poss} ${list(m.cost.map((c: N) => humanize(c.resource)))}, if available, to ${go}` : `${s.s} ${s.you ? go : go.replace(/^move/, 'moves')}`
+        }
         if (m.kind === 'move' && !m.toward) return `${s.s} ${s.you ? 'move' : 'moves'} up to ${distance(m.distance)}${free}`
         return `${s.s} ${be(s)} ${m.kind === 'push' ? 'pushed' : 'moved'} ${distance(m.distance)}${toward}${free}`
       }
@@ -1732,6 +1883,13 @@ export function renderer(nameOf: (id: string) => string) {
         if (cap) return `${s.s} ${verb(s, 'regain')} spent ${poolName}, up to ${value(p.add.min.find((x: N) => x !== cap))}`
         if (p.add !== undefined && p.resource === 'hit-dice') return `${s.s} ${verb(s, 'regain')} spent Hit Dice, up to ${value(p.add)}`
         if (typeof p.add === 'object' && p.add.times === -1) return `${s.poss} ${humanize(p.resource)} ${p.resource.endsWith('s') ? 'lose' : 'loses'} ${value(p.add.by)}`
+        // What a pool holds, picked as it is added: "Spells to Add: 2 spells of your choice … are added to its spellbook".
+        if (p.add !== undefined && plain(p.store?.choose)) {
+          const c = p.store.choose
+          const noun = c.from.length === 1 && c.from[0]?.kind ? pickParts(c.from[0], true).join('') : 'things'
+          if (typeof p.add !== 'number') return `${noun} of your choice are added to ${s.poss} ${humanize(p.resource)}: ${value(p.add)}`
+          return `${p.add === 1 ? 'one' : countText(p.add)} of the ${noun} of your choice ${p.add === 1 ? 'is' : 'are'} added to ${s.poss} ${humanize(p.resource)}`
+        }
         if (p.add !== undefined) return p.resource === 'object-interaction' ? `${s.s} can interact with one more object this turn`
           : `${s.s} ${verb(s, 'gain')} ${value(p.add)} ${p.add === 1 ? singular(p.resource) : humanize(p.resource)}`
         if (typeof p.spend === 'number' && ['action', 'bonus-action', 'reaction'].includes(p.resource)) return `${s.s} must use ${s.poss} ${humanize(p.resource)}`
@@ -1773,7 +1931,7 @@ export function renderer(nameOf: (id: string) => string) {
       }
       if ('cast' in o) {
         const c = o.cast
-        const what = typeof c.spell === 'string' ? name(c.spell) : c.spell && 'chosen' in c.spell ? `the ${humanize(c.spell.chosen)} you chose` : c.spell && 'kind' in c.spell ? `a spell: ${activityNoun({ spell: c.spell }).replace(/^spells/, 'one of the spells')}` : 'the chosen spell'
+        const what = typeof c.spell === 'string' ? name(c.spell) : c.spell && 'chosen' in c.spell ? `the ${humanize(c.spell.chosen)} you chose` : c.spell && 'kind' in c.spell ? castFrom(c.spell.where) : 'the chosen spell'
         const sp = spellChanges(c.set, s)
         return `${s.s} cast${s.you ? '' : 's'} ${what}${c.castAt !== undefined ? ` at level ${value(c.castAt)}` : ''}${c.slot === false ? ' without expending a spell slot' : ''}${sp.components ? `, ${sp.components}` : ''}${c.stats?.dc !== undefined ? ` (save DC ${value(c.stats.dc)})` : ''}${c.stats?.attack !== undefined ? ` (attack bonus +${value(c.stats.attack)})` : ''}${sp.changes.length ? `; cast this way, it ${list(sp.changes)}` : ''}`
       }
@@ -1792,7 +1950,8 @@ export function renderer(nameOf: (id: string) => string) {
         const spend = gr.cost ? `use ${s.poss} ${list(gr.cost.map((c: N) => humanize(c.resource)))} to ` : ''
         const free = gr.provokes === false ? ' without provoking opportunity attacks' : ''
         if (gr.movement !== undefined) return `${s.s} can ${spend}move up to ${distance(gr.movement)}${free}`
-        if (gr.activity) return `${s.s} can ${spend}${typeof gr.activity === 'string' ? `use ${humanize(gr.activity)}` : `make ${list([gr.activity.matching].map((m: N) => 'attack' in m ? attackNoun(m.attack, true) : 'activity' in m ? `the ${name(m.activity)} action` : '[grant]'))}`}${free}`
+        if (plain(gr.activity) && gr.activity.kind === 'activity') return `${s.s} can ${spend}use ${activityNoun(gr.activity.where ?? {})}${free}`
+        if (gr.activity) return `${s.s} can ${spend}${typeof gr.activity === 'string' ? `use ${humanize(gr.activity)}` : `${'attack' in Object(gr.activity.matching) ? 'make' : 'take'} ${list([gr.activity.matching].map((m: N) => 'attack' in m ? attackNoun(m.attack, true) : 'activity' in m ? `the ${name(m.activity)} action` : typeof m.action === 'string' ? `the ${name(m.action)} action` : '[grant]'))}`}${free}`
         return '[grant]'
       }
       if ('drop' in o) return `${s.s} ${verb(s, 'drop')} whatever ${s.you ? 'you are' : 'it is'} holding`
@@ -1804,8 +1963,14 @@ export function renderer(nameOf: (id: string) => string) {
 
   function runNoun(r: N): string {
     const m = r.matching
+    if (!m && typeof r.activity?.chosen === 'string') return `of the ${humanize(r.activity.chosen)} you chose`
     if (!m) return r.activity?.choose ? `${list(r.activity.choose.from.map((x: N) => typeof x === 'string' && x.includes(':') ? name(x) : humanize(x)), 'or')} (your choice)` : humanize(r.activity)
-    const one = (x: N): string => 'attack' in x ? attackNoun(x.attack) : 'activity' in x ? `${name(x.activity)} option` : '[option]'
+    // Several tests: the attack, with the rest in prose after it: "attack with a Light weapon (a different Light weapon …)"
+    const one = (x: N): string => { if (Array.isArray(x.all)) {
+      const said = x.all.filter((y: N) => !('prose' in y)), prose = x.all.filter((y: N) => 'prose' in y).map((y: N) => uncap(y.prose.text).replace(/\.$/, ''))
+      return `${said.length === 1 ? one(said[0]) : list(said.map(one))}${prose.length ? ` (${prose.join('; ')})` : ''}`
+    } return 'attack' in x ? attackNoun(x.attack) : 'activity' in x ? `${name(x.activity)} option`
+      : plain(x.match) && typeof x.match.key === 'string' ? `${cap(humanize(x.match.key))}${x.match.delivery?.attack ? ` (${attackNoun(x.match.delivery.attack)})` : ''}` : '[option]' }
     return 'any' in m ? list(m.any.map(one), 'or') : one(m)
   }
 
@@ -1851,7 +2016,10 @@ export function renderer(nameOf: (id: string) => string) {
       if (d.save.by === 'self') s = `${me.s} ${verb(me, 'make')} a DC ${value(d.save.dc)} ${kind}${st.outcomes?.length ? `. On a success, ${outs(st.outcomes, me)}` : ''}`
       else {
         const choiceNote = asArray(d.save.ability).length > 1 ? 'its choice' : ''
-        const dc = typeof d.save.dc === 'number' ? `a DC ${d.save.dc} ${kind}${choiceNote ? ` (${choiceNote})` : ''}` : `a ${kind} (${[choiceNote, `DC ${value(d.save.dc)}`].filter(Boolean).join('; ')})`
+        // A spell's save has no DC of its own: it is the caster's spell save DC.
+        const dc = typeof d.save.dc === 'number' ? `a DC ${d.save.dc} ${kind}${choiceNote ? ` (${choiceNote})` : ''}`
+          : d.save.dc === undefined ? `a ${kind}${choiceNote ? ` (${choiceNote})` : ''} against ${me.poss} spell save DC`
+          : `a ${kind} (${[choiceNote, `DC ${value(d.save.dc)}`].filter(Boolean).join('; ')})`
         s = `${choose}${choose ? cap(tgt.s) : tgt.s} must succeed on ${dc} or ${outs(st.outcomes, after)}`
       }
       if (Array.isArray(st.otherwise) && st.otherwise.length) s += d.save.by === 'self' ? `. On a failure, ${outs(st.otherwise, me)}` : `. On a successful save, ${outs(st.otherwise, after)}`
@@ -1914,7 +2082,7 @@ export function renderer(nameOf: (id: string) => string) {
     if (costs[0] === 'one of your attacks') lead = `When you take the Attack action, you can replace one of your attacks${costs.length > 1 ? ` and spend ${list(costs.slice(1))}` : ''}: `
     else if (a.standalone === false && ranBy) lead = cond ? `${cap(cond)}, ` : ''
     else if (a.standalone === false) lead = `As one of the attacks of an action that makes attacks, such as the Attack action${cond ? `, ${cond}` : ''}, `
-    else if (a.trigger) lead = `${cap(trigger(a.trigger).when)}${cond ? `, ${cond}` : ''}, you can ${costs.length ? `${/^a use of|^\d/.test(costs[0]) ? 'spend' : 'use'} ${list(costs)}${named} to ` : 'choose to '}`
+    else if (a.trigger) lead = `${cap(trigger(a.trigger).when)}${cond ? `, ${cond}` : ''}, you can ${costs.length ? `${/^a use of|^\d/.test(costs[0]) ? 'spend' : /^Advantage/.test(costs[0]) ? 'give up' : 'use'} ${list(costs)}${named} to ` : 'choose to '}`
     else if (costs.length && costs[0].startsWith('movement')) lead = `${cond ? `${cap(cond)}, you` : 'You'} can spend ${list(costs)} to `
     else if (costs.length && !['an action', 'a bonus action', 'your reaction'].includes(costs[0])) lead = `${cond ? `${cap(cond).replace(/^If you finish/, 'When you finish')}, you` : 'You'} can spend ${list(costs)} to `
     else if (costs.length) lead = `As ${costs[0] === 'your reaction' ? 'a reaction' : costs[0]}${named}${costs.length > 1 ? ` and ${list(costs.slice(1))}` : ''}${cond ? `, ${cond}` : ''}, `
@@ -1964,15 +2132,44 @@ export function renderer(nameOf: (id: string) => string) {
     if (!from) walk(current)
     return found ?? cap(humanize(key))
   }
+  // An item's own stats, as a sheet's inventory shows them: "Martial melee weapon: 1d8 slashing damage. Properties: Versatile (1d10)."
+  function itemLines(e: N): string[] {
+    const out: string[] = []
+    const kinds = asArray(e.group ?? []).filter((g: string) => /-(weapon|armor)$/.test(g) || g === 'group:shield')
+    const kind = kinds.length ? cap(lower(kinds[0])) : undefined
+    const magic = [e.rarity && cap(lower(e.rarity)), e.attunement && (typeof e.attunement.text === 'string' && /^requires attunement/i.test(e.attunement.text) ? uncap(e.attunement.text)
+      : `requires attunement${e.attunement.text ? ` ${e.attunement.text}` : e.attunement.by ? ` by ${clause(e.attunement.by)}` : ''}`)].filter(Boolean)
+    if (magic.length) out.push(`${magic.join(', ')}.`)
+    if (e.weapon) {
+      const w = e.weapon
+      const range = w.range ? `range ${w.range.normal}/${w.range.long}` : ''
+      const props = asArray(w.properties ?? []).map((p: string) => {
+        const extra = p === 'weapon-property:versatile' && w.versatile ? value(w.versatile)
+          : (p === 'weapon-property:thrown' || p === 'weapon-property:ammunition') && range ? range : ''
+        return `${name(p)}${extra ? ` (${extra})` : ''}`
+      })
+      const ranged = range && !asArray(w.properties ?? []).some((p: string) => p === 'weapon-property:thrown' || p === 'weapon-property:ammunition')
+      const damage = w.damage ? `${value(w.damage.amount)} ${lower(w.damage.type)} damage` : 'no damage'
+      out.push(`${kind ?? 'Weapon'}: ${damage}${ranged ? `, ${range}` : ''}.${props.length ? ` Properties: ${props.join(', ')}.` : ''}${w.mastery ? ` Mastery: ${name(w.mastery)}.` : ''}`)
+    }
+    if (e.armor) {
+      const a = e.armor
+      out.push(`${kind ?? 'Armor'}: Armor Class ${value(a.ac)}.${a.strength ? ` It needs Strength ${a.strength}.` : ''}${a.stealthDisadvantage ? ' Disadvantage on Dexterity (Stealth) checks.' : ''}`)
+    }
+    const price = e.cost ? `${value(e.cost.amount)} ${coin(e.cost.currency)}` : ''
+    if (price || e.weight) out.push([price && `Cost: ${price}.`, e.weight && `Weight: ${e.weight} lb.`].filter(Boolean).join(' '))
+    return out
+  }
   function entity(e: N): string[] {
     current = e
     return within(e.sourceName ? { source: third(e.sourceName) } : {}, () => {
       const out: string[] = []
       if (e.requires) out.push(`Prerequisite: ${clause(e.requires)}.`)
+      if (typeof e.id === 'string' && kindOf(e.id) === 'item') out.push(...itemLines(e))
       if (e.creatureType) out.push(`Creature type: ${list(asArray(e.creatureType).map(name), 'or')}${e.tags?.length ? ` (also ${list(e.tags.map(name))})` : ''}.`)
       if (e.countsAs?.length) out.push(`Also counts as ${list(e.countsAs.map(name))}.`)
       if (e.size) out.push(`Size: ${list(asArray(e.size).map(name), 'or')}${Array.isArray(e.size) && e.size.length > 1 ? ' (you choose)' : ''}.`)
-      if (e.speeds) out.push(`Speed: ${list(Object.entries(e.speeds).map(([mode, x]: [string, N]) => `${lower(mode)} ${value(x.speed)} feet${x.hover ? ' (hover)' : ''}`))}.`)
+      if (e.speeds) out.push(`Speed: ${list(Object.entries(e.speeds).map(([mode, x]: [string, N]) => `${lower(mode)} ${plain(x.speed) && 'prose' in x.speed ? `(${value(x.speed)})` : `${value(x.speed)} feet`}${x.hover ? ' (hover)' : ''}`))}.`)
       if (e.appliesTo?.where) out.push(`For ${who(e.appliesTo, true)}:`)
       if (e.base) {
         const made = (id: string) => `Made from ${/^[aeiou]/i.test(name(id)) ? 'an' : 'a'} ${lower(id)}`
@@ -2005,8 +2202,16 @@ export function renderer(nameOf: (id: string) => string) {
     })
   }
 
+  // What a sheet shows for an entity: its mechanics in English, or, when nothing of it is typed, its own text by paragraph.
+  function shown(e: N): string[] {
+    const lines = entity(phrases(older(e)))
+    if (lines.length) return lines
+    const text = e.text?.plain
+    return typeof text === 'string' ? text.split(/\n\s*\n/).map((x: string) => x.trim()).filter(Boolean) : []
+  }
+
   return {
-    entity: (e: N) => entity(phrases(older(e))),
+    entity: (e: N) => entity(phrases(older(e))), shown,
     effect: (e: N, ...rest: N[]) => (effect as N)(phrases(older(e)), ...rest),
     activity: (a: N, ...rest: N[]) => (activity as N)(phrases(older(a)), ...rest),
     value, clause: (p: N, ...rest: N[]) => (clause as N)(phrases(older(p, 'when')), ...rest), chooseLine,
