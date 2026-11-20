@@ -25,71 +25,145 @@
       "concentration": true,
       "outcomes": [
         {
-          "zone": {
-            "area": {
-              "shape": "area-shape:emanation",
-              "size": 60
-            },
-            "anchor": "self",
-            "affects": {
-              "pool": "enemy"
-            },
-            "duration": {
-              "amount": 1,
-              "unit": "minute"
-            },
-            "on": [
+          "choose": {
+            "key": "aura",
+            "name": "Aura",
+            "from": [
               {
-                "on": {
-                  "event": "event:turn-start",
-                  "subject": {
-                    "pool": "enemy",
-                    "where": {
-                      "within": 60,
-                      "of": "self"
-                    }
-                  }
-                },
-                "step": {
-                  "delivery": {
-                    "save": {
-                      "ability": "ability:wis",
-                      "dc": "spellcasting.class:sorcerer.dc"
-                    }
-                  },
-                  "outcomes": [
-                    {
-                      "applyState": {
-                        "state": {
-                          "choose": {
-                            "key": "aura",
-                            "name": "Aura",
-                            "from": [
-                              "condition:charmed",
-                              "condition:frightened"
+                "name": "Awe",
+                "of": [
+                  {
+                    "zone": {
+                      "area": {
+                        "shape": "area-shape:emanation",
+                        "size": 60
+                      },
+                      "anchor": "self",
+                      "affects": {
+                        "pool": "enemy"
+                      },
+                      "duration": {
+                        "amount": 1,
+                        "unit": "minute"
+                      },
+                      "on": [
+                        {
+                          "on": {
+                            "event": "event:turn-start"
+                          },
+                          "step": {
+                            "delivery": {
+                              "save": {
+                                "ability": "ability:wis",
+                                "dc": "spellcasting.class:sorcerer.dc"
+                              }
+                            },
+                            "outcomes": [
+                              {
+                                "applyState": {
+                                  "state": "condition:charmed",
+                                  "duration": {
+                                    "amount": 1,
+                                    "unit": "minute"
+                                  },
+                                  "ends": [
+                                    {
+                                      "event": "event:state-ended",
+                                      "subject": "source",
+                                      "match": {
+                                        "state": "state:concentrating"
+                                      }
+                                    }
+                                  ]
+                                },
+                                "to": "subject"
+                              }
+                            ],
+                            "otherwise": [
+                              {
+                                "prose": {
+                                  "text": "A creature that succeeds is immune to this aura for 24 hours.",
+                                  "gap": {
+                                    "category": "state",
+                                    "name": "aura immunity"
+                                  }
+                                }
+                              }
                             ]
                           }
-                        },
-                        "duration": {
-                          "amount": 1,
-                          "unit": "minute"
                         }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "Fear",
+                "of": [
+                  {
+                    "zone": {
+                      "area": {
+                        "shape": "area-shape:emanation",
+                        "size": 60
                       },
-                      "to": "subject"
-                    }
-                  ],
-                  "otherwise": [
-                    {
-                      "prose": {
-                        "text": "A creature that succeeds is immune to this aura for 24 hours.",
-                        "gap": {
-                          "category": "state",
-                          "name": "aura immunity"
+                      "anchor": "self",
+                      "affects": {
+                        "pool": "enemy"
+                      },
+                      "duration": {
+                        "amount": 1,
+                        "unit": "minute"
+                      },
+                      "on": [
+                        {
+                          "on": {
+                            "event": "event:turn-start"
+                          },
+                          "step": {
+                            "delivery": {
+                              "save": {
+                                "ability": "ability:wis",
+                                "dc": "spellcasting.class:sorcerer.dc"
+                              }
+                            },
+                            "outcomes": [
+                              {
+                                "applyState": {
+                                  "state": "condition:frightened",
+                                  "duration": {
+                                    "amount": 1,
+                                    "unit": "minute"
+                                  },
+                                  "ends": [
+                                    {
+                                      "event": "event:state-ended",
+                                      "subject": "source",
+                                      "match": {
+                                        "state": "state:concentrating"
+                                      }
+                                    }
+                                  ]
+                                },
+                                "to": "subject"
+                              }
+                            ],
+                            "otherwise": [
+                              {
+                                "prose": {
+                                  "text": "A creature that succeeds is immune to this aura for 24 hours.",
+                                  "gap": {
+                                    "category": "state",
+                                    "name": "aura immunity"
+                                  }
+                                }
+                              }
+                            ]
+                          }
                         }
-                      }
+                      ]
                     }
-                  ]
-                }
+                  }
+                ]
               }
             ]
           }

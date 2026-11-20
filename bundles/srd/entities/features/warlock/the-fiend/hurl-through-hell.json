@@ -41,24 +41,52 @@
       },
       "outcomes": [
         {
+          "applyState": {
+            "state": {
+              "effects": [
+                {
+                  "type": "triggered",
+                  "on": {
+                    "event": "event:turn-end",
+                    "subject": "source",
+                    "next": true
+                  },
+                  "step": {
+                    "outcomes": [
+                      {
+                        "damage": {
+                          "amount": "10d10",
+                          "type": "damage-type:psychic"
+                        },
+                        "to": "self",
+                        "when": {
+                          "not": {
+                            "match": {
+                              "creatureType": "creature-type:fiend"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "ends": [
+              {
+                "event": "event:turn-end",
+                "subject": "source",
+                "next": true
+              }
+            ]
+          }
+        },
+        {
           "prose": {
             "text": "The target disappears into the lower planes. At the end of your next turn it returns to the space it left, or the nearest unoccupied space.",
             "gap": {
               "category": "move",
               "name": "hurl through the lower planes"
-            }
-          }
-        },
-        {
-          "damage": {
-            "amount": "10d10",
-            "type": "damage-type:psychic"
-          },
-          "when": {
-            "not": {
-              "match": {
-                "creatureType": "creature-type:fiend"
-              }
             }
           }
         }

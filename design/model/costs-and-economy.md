@@ -138,7 +138,7 @@ more pool in the group, declared on the Pact Magic feature, whose level
 comes from its table:
 
 ```jsonc
-{ "type": "resource", "key": "pact-magic", "group": "spell-slots",
+{ "type": "resource", "key": "pact-slots", "group": "spell-slots",
   "max": { "table": "table:pact-magic@2024", "column": "slots" },
   "values": { "level": { "table": "table:pact-magic@2024", "column": "slot-level" } },
   "recover": [ { "on": { "event": "event:rest-finished", "match": { "rest": "rest:short" }, "subject": "self" }, "amount": "all" } ] }
@@ -151,7 +151,7 @@ filter over pools, whose `match` reads the `resource` effect's fields:
 "a spell slot of level 2 or higher" (Moonlight Step) is `{resource: {kind:
 "pool", where: {match: {group: "spell-slots", values: {level: {atLeast:
 2}}}}}}`, "a level 5 spell slot" (Holy Nimbus) matches `level: 5`, and "a
-Warlock spell slot" (Minions of Chaos) is `{resource: "pact-magic"}`.
+Warlock spell slot" (Minions of Chaos) is `{resource: "pact-slots"}`.
 
 **Upcasting and cantrips live in spell data.** A spell's slot cost is a
 slot of at least the spell's level, by the casting rule, and its numbers read

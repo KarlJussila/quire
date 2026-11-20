@@ -34,11 +34,17 @@
       },
       "outcomes": [
         {
-          "prose": {
-            "text": "Regain expended Pact Magic spell slots, up to a number equal to half your maximum, rounded up.",
-            "gap": {
-              "category": "resource",
-              "name": "Pact Magic spell slots"
+          "pool": {
+            "resource": "pact-slots",
+            "add": {
+              "min": [
+                {
+                  "divide": "pools.pact-slots.max",
+                  "by": 2,
+                  "round": "up"
+                },
+                "pools.pact-slots.spent"
+              ]
             }
           },
           "to": "self"

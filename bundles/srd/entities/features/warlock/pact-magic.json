@@ -85,7 +85,7 @@
     },
     {
       "type": "resource",
-      "key": "pact-magic",
+      "key": "pact-slots",
       "group": "spell-slots",
       "max": {
         "table": "table:pact-magic",

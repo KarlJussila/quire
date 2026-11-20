@@ -34,12 +34,9 @@
       },
       "outcomes": [
         {
-          "prose": {
-            "text": "Regain all of your expended Pact Magic spell slots.",
-            "gap": {
-              "category": "resource",
-              "name": "Pact Magic spell slots"
-            }
+          "pool": {
+            "resource": "pact-slots",
+            "add": "pools.pact-slots.spent"
           },
           "to": "self"
         }

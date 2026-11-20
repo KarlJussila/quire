@@ -24,7 +24,7 @@
           "resource": "action"
         },
         {
-          "resource": "pact-magic"
+          "resource": "pact-slots"
         }
       ],
       "uses": {

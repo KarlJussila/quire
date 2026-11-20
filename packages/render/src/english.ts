@@ -618,7 +618,7 @@ export function renderer(nameOf: (id: string) => string) {
     if (field === 'reach') return `${of.poss} reach`
     if (field === 'standings' && a) return `${of.poss} ${name(a)}`
     if (field === 'spent' && a) return `the number of ${humanize(a)} uses ${of.you ? 'you have' : `${of.s} has`} spent`
-    if (field === 'pools' && a) return b === 'current' ? `${of.poss} ${humanize(a)}` : `${of.poss} ${humanize(a)} (${b})`
+    if (field === 'pools' && a) return b === 'current' ? `${of.poss} ${humanize(a)}` : b === 'max' ? `${of.poss} maximum ${humanize(a)}` : b === 'spent' ? `${of.poss} spent ${humanize(a)}` : `${of.poss} ${humanize(a)} (${b})`
     if (field === 'speeds' && a) return a.startsWith('{') ? `${of.poss} chosen speed` : a === 'movement-mode:walk' ? `${of.poss} speed` : `${of.poss} ${lower(a)} speed`
     if (field === 'senses' && a) return `${of.poss} ${lower(a)} range`
     return `${of.poss} ${segs.map((x) => (x.startsWith('{') ? `chosen ${humanize(x.slice(1, -1))}` : x.includes(':') ? lower(x) : humanize(x))).join(' ')}`
@@ -1485,7 +1485,7 @@ export function renderer(nameOf: (id: string) => string) {
     switch (t.event) {
       case 'event:turn-start': return { when: typeof t.subject === 'object' ? `at the start of each turn of ${subj.s}${filter}` : `at the start of ${subj.poss} turn${filter}`, until: `the start of ${subj.poss} next turn` }
       case 'event:attack-action-taken': return both(`${(by ?? subj).s} ${verb(by ?? subj, 'take')} the Attack action`)
-      case 'event:turn-end': return { when: typeof t.subject === 'object' ? `at the end of each turn of ${subj.s}${filter}` : `at the end of ${subj.poss} turn${filter}`, until: `the end of ${subj.poss} ${t.next ? 'next ' : ''}turn` }
+      case 'event:turn-end': return { when: typeof t.subject === 'object' ? `at the end of each turn of ${subj.s}${filter}` : `at the end of ${subj.poss} ${t.next ? 'next ' : ''}turn${filter}`, until: `the end of ${subj.poss} ${t.next ? 'next ' : ''}turn` }
       case 'event:state-applied': return both(`${subj.s} ${verb(subj, 'gain')} ${stateName(t.state)}`)
       case 'event:rest-finished': return both(`${subj.s} ${verb(subj, 'finish')} ${t.rest ? `a ${name(t.rest)}` : 'a short or long rest'}`)
       case 'event:level-gained': {
@@ -1534,7 +1534,7 @@ export function renderer(nameOf: (id: string) => string) {
         return both(t.event === 'event:item-equipped' ? `${subj.s} ${verb(subj, 'equip')} ${it}` : `${subj.s} ${verb(subj, 'drop')}, ${verb(subj, 'stow')}, or ${verb(subj, 'take')} off ${it}`)
       }
       case 'event:day-ended': return { when: `at the end of each day${filter.replace(' when', ', if')}`, until: 'the end of the day' }
-      case 'event:state-ended': return both(`${stateName(t.state)} ends on ${subj.obj}`)
+      case 'event:state-ended': return both(t.state === 'state:concentrating' ? `${subj.poss} concentration ends` : `${stateName(t.state)} ends on ${subj.obj}`)
       case 'event:extinguished': return both(`the fire on ${subj.obj} is put out`)
       case 'event:saving-throw': {
         // The roll-made wording, with the creature saving as the roller
@@ -1615,7 +1615,9 @@ export function renderer(nameOf: (id: string) => string) {
           const parts = [...(a.state.activities ?? []).map((x: N) => `${s.you ? 'you gain' : `${s.s} gains`} ${x.name ?? cap(humanize(x.key))} (${uncap(activity(x)).replace(/\.$/, '')})`),
             ...(a.state.effects ?? []).map((e: N) => uncap(effect(e)).replace(/\.$/, ''))]
           const gated = a.state.when ? gateWord(a.state.when) : ''
-          return `${until.trim()}${gated ? `,${gated}` : ''}, ${list(parts)}${lasts}${again}`.replace(/^, /, '')
+          // A state that only does something as it ends: "at the end of your next turn, it takes 10d10 psychic damage"
+          const atEnd = !a.state.activities?.length && a.state.effects?.length && a.state.effects.every((e: N) => e.type === 'triggered' && a.ends?.some((t: N) => JSON.stringify(t) === JSON.stringify(e.on)))
+          return `${atEnd ? '' : until.trim()}${gated ? `,${gated}` : ''}, ${list(parts)}${lasts}${again}`.replace(/^, /, '')
         })
       }
       if ('replace' in o) {
@@ -1708,7 +1710,12 @@ export function renderer(nameOf: (id: string) => string) {
       }
       if ('pool' in o) {
         const p = o.pool
-        if (typeof p.add === 'string' && readOf(p.add)?.segs.join('.') === `spent.${p.resource}`) return `${s.s} ${verb(s, 'regain')} all ${s.poss} spent ${humanize(p.resource)}`
+        const spentRead = (x: N) => typeof x === 'string' && [`spent.${p.resource}`, `pools.${p.resource}.spent`].includes(readOf(x)?.segs.join('.') ?? '')
+        const poolName = humanize(p.resource)
+        if (spentRead(p.add)) return `${s.s} ${verb(s, 'regain')} all ${s.poss} spent ${poolName}`
+        // "up to half of them, rounded up": the lower of a number and what was spent
+        const cap = Array.isArray(p.add?.min) && p.add.min.length === 2 ? p.add.min.find(spentRead) : undefined
+        if (cap) return `${s.s} ${verb(s, 'regain')} spent ${poolName}, up to ${value(p.add.min.find((x: N) => x !== cap))}`
         if (p.add !== undefined && p.resource === 'hit-dice') return `${s.s} ${verb(s, 'regain')} spent Hit Dice, up to ${value(p.add)}`
         if (typeof p.add === 'object' && p.add.times === -1) return `${s.poss} ${humanize(p.resource)} ${p.resource.endsWith('s') ? 'lose' : 'loses'} ${value(p.add.by)}`
         if (p.add !== undefined) return p.resource === 'object-interaction' ? `${s.s} can interact with one more object this turn`
@@ -1742,7 +1749,8 @@ export function renderer(nameOf: (id: string) => string) {
         const size = z.anchor === 'self' && lower(z.area.shape) === 'emanation' ? 'an area' : `a ${value(z.area.size)}-foot ${lower(z.area.shape)}`
         const lasts = z.duration && typeof z.duration === 'object' ? ` for ${value(z.duration.amount)} ${z.duration.unit}${z.duration.amount === 1 ? '' : 's'}` : ''
         const inArea: Record<string, string> = { 'event:moved': 'enters the area or moves within it', 'event:turn-start': 'starts its turn there', 'event:turn-end': 'ends its turn there' }
-        const when = (x: N) => x.subject === undefined && inArea[x.event] ? `a creature ${inArea[x.event]}` : trigger(x).when.replace(/^when /, '')
+        const one = z.affects && !z.affects.includeSelf ? who(z.affects) : 'a creature'
+        const when = (x: N) => x.subject === undefined && inArea[x.event] ? `${one} ${inArea[x.event]}` : trigger(x).when.replace(/^when /, '')
         const ground = [z.terrain && `${z.terrain} terrain`, z.obscured && `${z.obscured === 'heavy' ? 'heavily' : 'lightly'} obscured`, z.cover && `${z.cover} cover`].filter(Boolean)
         const rules = [...ground.length ? [`it is ${list(ground)}`] : [], ...within({ self: third('an affected creature') }, () => (z.effects ?? []).map((e: N) => uncap(effect(e)).replace(/\.$/, ''))),
           // a zone's source is whoever made it
@@ -1904,7 +1912,7 @@ export function renderer(nameOf: (id: string) => string) {
     else if (lead.endsWith('to ') && /^you no longer have /.test(body)) joined = lead + body.replace(/^you no longer have /, 'end ')
     // A body that names someone else ("that creature takes …") can't follow "to".
     else if (lead.endsWith('to ')) joined = /^you /.test(body) ? lead + body.replace(/^you (can )?/, '')
-      : !/^(the|that|this|each|every|it|its|a|an|any|your|on|if|unless|for|until|while|within|one|when|whenever|immediately)\b/.test(body) ? lead + body
+      : !/^(the|that|this|each|every|it|its|a|an|any|your|on|if|unless|for|until|while|within|one|when|whenever|immediately|at|after|before)\b/.test(body) ? lead + body
       : `${lead.replace(/ (choose )?to $/, '').replace(/can$/, 'can use this feature')}. If you do, ${body}`
     else joined = lead ? lead + body : cap(body)
     // Once per casting on a roll: the bonus goes on one of the spell's rolls, not each

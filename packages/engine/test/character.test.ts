@@ -162,7 +162,7 @@ test('a spell cast with a slot is cast with the lowest the character has of its 
   const warlock = { ...ilsa, firstClass: 'class:warlock@2024', classes: { 'class:warlock@2024': [
     { hp: 8, chosen: { 'feature:warlock/pact-magic@2024': { prepared: ['spell:hellish-rebuke@2024'] } } }, { hp: 5 }, { hp: 5 }, { hp: 5 }, { hp: 5 }] } } as Character
   const got = workOut(load(ilsa.bundles as string[]), warlock)
-  assert.equal(got.read('pools.pact-magic.values.level'), 3)
+  assert.equal(got.read('pools.pact-slots.values.level'), 3)
   assert.equal(got.saves().find((x) => x.id === 'spell:hellish-rebuke@2024')!.damage[0].amount, '4d10')
 })
 
