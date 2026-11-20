@@ -36,7 +36,70 @@
       "duration": {
         "amount": 1,
         "unit": "minute"
-      }
+      },
+      "outcomes": [
+        {
+          "to": "self",
+          "zone": {
+            "anchor": "point",
+            "area": {
+              "shape": "area-shape:square",
+              "size": 10
+            },
+            "terrain": "difficult",
+            "on": [
+              {
+                "on": [
+                  {
+                    "event": "event:moved"
+                  },
+                  {
+                    "event": "event:turn-end"
+                  }
+                ],
+                "step": {
+                  "delivery": {
+                    "save": {
+                      "ability": "ability:dex"
+                    }
+                  },
+                  "outcomes": [
+                    {
+                      "applyState": {
+                        "state": "condition:prone"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "then": {
+            "area": {
+              "shape": "area-shape:square",
+              "size": 10,
+              "origin": "point",
+              "affects": {
+                "pool": "any"
+              }
+            },
+            "delivery": {
+              "save": {
+                "ability": "ability:dex"
+              }
+            },
+            "outcomes": [
+              {
+                "applyState": {
+                  "state": "condition:prone"
+                }
+              }
+            ]
+          }
+        }
+      ]
     }
   ]
 }

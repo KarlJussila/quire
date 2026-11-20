@@ -1666,8 +1666,10 @@ export function renderer(nameOf: (id: string) => string) {
         const t = o.damage.type
         const chosen = typeof t === 'object' && 'chosen' in t
         const picked = typeof t === 'object' && 'choose' in t
-        const type = typeof t === 'string' ? name(t) : chosen || picked ? '' : t?.of === 'weapon' ? 'the weapon\'s type of' : t?.of === 'attack' ? 'the attack\'s type of' : '[type]'
-        const of = chosen && t.value ? ` of ${chosenNoun(t).replace(/damage type/, 'type')}` : chosen ? ` of the chosen ${humanize(t.chosen).replace(/^damage /, '')}` : picked ? (t.choose.from.every((x: N) => typeof x === 'string') ? ` of a type of your choice: ${list(t.choose.from.map(name), 'or')}` : ' of a type of your choice') : ''
+        // The type of what it is made with: "damage of the weapon's type"
+        const made = typeof t === 'object' && ['weapon', 'attack', 'component'].includes(t.of) ? t.of : undefined
+        const type = typeof t === 'string' ? name(t) : chosen || picked || made ? '' : '[type]'
+        const of = made ? ` of the ${made}'s type` : chosen && t.value ? ` of ${chosenNoun(t).replace(/damage type/, 'type')}` : chosen ? ` of the chosen ${humanize(t.chosen).replace(/^damage /, '')}` : picked ? (t.choose.from.every((x: N) => typeof x === 'string') ? ` of a type of your choice: ${list(t.choose.from.map(name), 'or')}` : ' of a type of your choice') : ''
         return computed(o.damage.amount)
           ? `${s.s} ${verb(s, 'take')} ${type ? `${type} ` : ''}damage${of} equal to ${value(o.damage.amount)}`
           : `${s.s} ${verb(s, 'take')} ${value(o.damage.amount)} ${type ? `${type} ` : ''}damage${of}`
