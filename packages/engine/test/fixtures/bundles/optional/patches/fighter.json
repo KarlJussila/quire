@@ -1,0 +1,28 @@
+{
+  "source": {
+    "book": "optional"
+  },
+  "patches": [
+    {
+      "target": "class:fighter",
+      "set": {
+        "levels": {
+          "1": {
+            "$append": [
+              {
+                "choose": {
+                  "key": "steady-recovery",
+                  "name": "Steady Recovery",
+                  "from": [
+                    "feature:steady-recovery"
+                  ],
+                  "optional": true
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

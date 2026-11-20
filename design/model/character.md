@@ -83,7 +83,8 @@ Score Improvement at levels 4 and 8) has its picks in two places, so
 repeats need nothing special. A pick that is itself an entity with choices
 has them beside it, under its own id: Grappler taken at the level 4
 Ability Score Improvement keeps its ability at that level under
-`feat:grappler@2024`. One shape serves every kind, so the
+`feat:grappler@2024`. A choice the class level itself offers (an optional
+class feature) is under the class's id at that level. One shape serves every kind, so the
 engine can find every choice a character was offered and whether it was
 answered.
 

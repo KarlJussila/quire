@@ -152,7 +152,7 @@ one. The grammar for each part is in the other files of this folder.
 | Transformations (Wild Shape, Polymorph, lycanthropy) | `applyState` of a state whose effects include `shapeshift {form, keep, hp}` |
 | Summons that scale with spell level (2024 summon spells) | `summon {set}` with Values that use `{slotLevel: true}` |
 | A choice made at use time (Chromatic Orb's damage type, a breath shape) | a `choose` where the pick goes: in `outcomes`, or in `damage.type` |
-| Feature replacement (optional class features) | `replaces: Id` on the optional feature, with the swap recorded as a choice |
+| Feature replacement (optional class features) | an `optional: true` choice of the feature in the class's `levels`, and `replaces: Id` on the feature |
 | A condition that lasts as long as another ("also Paralyzed while Poisoned in this way") | `applyState {while: <key of the sibling outcome>}` |
 | Heavy armor's speed penalty, waived by Strength | a change of `speeds` with a `when` on the Strength score |
 | Exhaustion levels (2014 table, 2024 −2 per level) | a state with `stacks: "levels"`, `maxLevel: 6`, and effects whose Values read `{stackLevel}` |

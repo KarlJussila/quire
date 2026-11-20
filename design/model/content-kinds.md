@@ -50,6 +50,16 @@ Effects are discriminated by `type`, so `damage-bonus` names its damage type
   subspecies has a `parent`. A variant that replaces some of its parent's
   traits lists the parent features it doesn't have in `replaces` (a homebrew
   half-elf variant that trades Skill Versatility for a swim speed).
+- **Optional class features are picks.** A level in `levels` holds what a
+  `features` list does, a choice among them included. A book's optional
+  features are patched into the class's levels as `optional: true`
+  choices of one feature each, so a character takes each one or not, and
+  the pick is stored under the class's id at that level: `{"hp": 10,
+  "chosen": {"class:fighter": {"steady-recovery":
+  "feature:steady-recovery"}}}`. An optional feature taken in place of
+  another names it in `replaces` (a homebrew Steady Recovery that replaces
+  Second Wind), and the character doesn't have the replaced feature, what
+  it gave, or its choices.
 - **Tables.** Spell slot progressions (`table:full-caster`,
   `table:pact-magic`, `table:multiclass-slots`) and random tables (a
   background's bonds and flaws) are `table:` entities, read with `{table,

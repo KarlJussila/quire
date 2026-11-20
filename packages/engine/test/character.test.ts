@@ -270,3 +270,19 @@ test('a spell a feature adds to a class list can be picked from that list', () =
   const none = { ...warlock, classes: { 'class:warlock': [{ hp: 8, chosen: { 'feature:warlock/pact-magic': { known: ['spell:burning-hands'] } } }] } } as Character
   assert.equal(picks(none).length, 1, 'without the patron it is not a Warlock spell')
 })
+
+test('an optional class feature is a pick at its level, and taking it drops the feature it replaces', () => {
+  const optional = loadDirs([...['core', 'srd'].map(bundleDir), new URL('./fixtures/bundles/optional', import.meta.url).pathname])
+  const fighter = (chosen: Record<string, unknown>) => workOut(optional, { ...ilsa, firstClass: 'class:fighter', bundles: ['core', 'srd', 'optional'],
+    classes: { 'class:fighter': [{ hp: 10, chosen: { 'feature:fighter/proficiencies': { skills: ['skill:athletics', 'skill:perception'] },
+      'feature:fighter/fighting-style': { 'fighting-style': 'feature:defense' }, ...chosen } }] } } as Character)
+  const has = (c: ReturnType<typeof fighter>, id: string) => c.gained.some((g) => g.id === id)
+  // Not taken: the class keeps Second Wind, and the choice needs no answer
+  const plain = fighter({})
+  assert.ok(has(plain, 'feature:fighter/second-wind') && !has(plain, 'feature:steady-recovery'))
+  assert.deepEqual(plain.picks.filter((p) => p.id === 'class:fighter'), [])
+  // Taken, answered under the class at that level
+  const taken = fighter({ 'class:fighter': { 'steady-recovery': 'feature:steady-recovery' } })
+  assert.ok(has(taken, 'feature:steady-recovery') && !has(taken, 'feature:fighter/second-wind'))
+  assert.equal(taken.read('pools.second-wind.max'), undefined, 'the replaced feature gives nothing')
+})

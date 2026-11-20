@@ -301,20 +301,26 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     // A subclass gives its features by the level of its class, each with the picks made at that level.
     if (entity.id.startsWith('subclass:') && typeof entity.class === 'string') {
       const taken = Object.entries(character.classes).find(([c]) => matches(entity.class as string, c))?.[1] ?? []
-      taken.forEach((level, i) => {
-        for (const f of list((entity.levels as O | undefined)?.[String(i + 1)])) gain(f as string, level, `${entity.id} level ${i + 1}`, {}, entity.class as string)
-      })
+      taken.forEach((level, i) => levelParts(entity, level, i, entity.class as string))
     }
-    for (const part of list(entity.features)) {
-      if (typeof part === 'string') gain(part, place, entity.id, {}, cls)
-      else if (plain(part) && typeof part.feat === 'string') gain(part.feat, place, entity.id, (part.chosen ?? {}) as Record<string, Picked>, cls)
-      else if (plain(part) && plain(part.choose)) {
-        const answer = mine.picks[part.choose.key as string]
-        asked.push({ g: mine, choose: part.choose })
-        for (const picked of plain(answer) ? Object.keys(answer) : list(answer))
-          if (typeof picked === 'string' && picked.includes(':')) gain(picked, place, entity.id, {}, cls)
-      } else skip(entity.id, `a part of \`features\` the engine doesn't read yet: ${JSON.stringify(part).slice(0, 80)}`)
-    }
+    for (const part of list(entity.features)) grant(part, place, mine, entity.id, cls)
+  }
+  /** One part of what an entity gives: an id, a feat with some picks made, or a choice of them, answered in the holder's picks. */
+  const grant = (part: unknown, place: Place, holder: Gained, from: string, cls?: string) => {
+    if (typeof part === 'string') gain(part, place, from, {}, cls)
+    else if (plain(part) && typeof part.feat === 'string') gain(part.feat, place, from, (part.chosen ?? {}) as Record<string, Picked>, cls)
+    else if (plain(part) && plain(part.choose)) {
+      const answer = holder.picks[part.choose.key as string]
+      asked.push({ g: holder, choose: part.choose })
+      for (const picked of plain(answer) ? Object.keys(answer) : list(answer))
+        if (typeof picked === 'string' && picked.includes(':')) gain(picked, place, from, {}, cls)
+    } else skip(holder.id, `a part the engine doesn't read yet: ${JSON.stringify(part).slice(0, 80)}`)
+  }
+  /** What a class or subclass gives at one level. A choice there (an optional class feature) is answered under its id in that level's picks. */
+  const levelParts = (entity: Entity, level: Place, i: number, cls: string) => {
+    const from = `${entity.id} level ${i + 1}`
+    const holder: Gained = { id: entity.id, from, entity, picks: picksFor(level, entity.id), class: cls }
+    for (const f of list((entity.levels as O | undefined)?.[String(i + 1)])) grant(f, level, holder, from, cls)
   }
 
   if (character.species) gain(character.species.species, character.species, 'species')
@@ -328,10 +334,14 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     // A class taken after the first gives what its multiclass entry lists instead of its starting proficiencies.
     else if (character.firstClass)
       for (const f of list((cls.multiclass as O | undefined)?.features)) gain(f as string, taken[0], `${cls.id} as a later class`, {}, cls.id)
-    taken.forEach((level, i) => {
-      for (const f of list((cls.levels as O | undefined)?.[String(i + 1)])) gain(f as string, level, `${cls.id} level ${i + 1}`, {}, cls.id)
-    })
+    taken.forEach((level, i) => levelParts(cls, level, i, cls.id))
   }
+  // An optional feature taken in place of another (an optional class feature's `replaces`) removes it, with what it gave and asked.
+  const replaced = gained.flatMap((g) => g.id.startsWith('feature:') && typeof g.entity.replaces === 'string' ? [g.entity.replaces] : [])
+  const gone = (g: Gained): boolean => replaced.some((r) => matches(r, g.id)) || gained.some((x) => x !== g && x.id === g.from && gone(x))
+  const dropped = new Set(gained.filter(gone))
+  for (let i = gained.length - 1; i >= 0; i--) if (dropped.has(gained[i])) gained.splice(i, 1)
+  for (let i = asked.length - 1; i >= 0; i--) if (dropped.has(asked[i].g)) asked.splice(i, 1)
   for (const s of character.states ?? []) gain(s.state, s, 'states')
   // A state brings the states it implies, and the one it is a kind of: Unconscious is Incapacitated too.
   for (let i = 0; i < gained.length; i++) {
@@ -937,9 +947,10 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       if (w.at !== undefined || entry !== undefined) w = { ...w, holder: { ...w.holder, at: w.at ?? entry?.split('.').pop(), entry } }
       if (w.when !== undefined && !test(w.when, w.holder)) return undefined
       // An activity that is one option of a pick has no pool when another option was picked: a Cleric whose Blessed
-      // Strikes are Divine Strike has no use of Potent Spellcasting's healing. The rest of an activity's `when` is
-      // about play, and the pool stands.
-      if (list(plain(w.option) && 'all' in w.option ? w.option.all : w.option).some((t) => plain(t) && 'has' in t && plain(t.chosen) && !test(t, w.holder))) return undefined
+      // Strikes are Divine Strike has no use of Potent Spellcasting's healing. Nor does one gained at a later class
+      // level: Tireless before Ranger level 10. The rest of an activity's `when` is about play, and the pool stands.
+      const build = (t: unknown) => plain(t) && (('has' in t && plain(t.chosen)) || (typeof t.compare === 'string' && t.compare.startsWith('levels.')))
+      if (list(plain(w.option) && 'all' in w.option ? w.option.all : w.option).some((t) => build(t) && !test(t, w.holder))) return undefined
       if (plain(w.operand) && 'upTo' in w.operand) {
         const cap = w.operand.upTo === 'maximum' ? read(['abilityMaximums', w.segs[w.segs.length - 1]].join('.')) : value(w.operand.upTo, w.holder)
         if (typeof cap !== 'number') throw new Unknown(`the cap ${JSON.stringify(w.operand.upTo)}`)
@@ -1468,13 +1479,13 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       if (twice.length) picks.push({ id: c.item as string, message: `its ${pool} holds ${twice.join(', ')} more than once` })
     }
   try { read('size') } catch (e) { if (!(e instanceof Unknown)) throw e } // a species with several sizes asks for one
-  const seen = new Set<string>()
+  const seen = new Map<Gained, Set<string>>()
   for (const { g, choose, when } of asked) {
     // A choice in an effect that doesn't apply isn't offered: a feature's second save proficiency, offered only when the character already has the first.
     if (when !== undefined && !applies({ when }, g)) continue
-    const mark = `${gained.indexOf(g)} ${choose.key}`
-    if (seen.has(mark)) continue
-    seen.add(mark)
+    const marks = seen.get(g) ?? new Set<string>()
+    if (marks.has(choose.key as string)) continue
+    seen.set(g, marks.add(choose.key as string))
     const answer = g.picks[choose.key as string]
     if (answer === undefined) { if (choose.optional !== true) picks.push({ id: g.id, message: `"${choose.name}" isn't answered` }); continue }
     const picked = plain(answer) ? Object.entries(answer).flatMap(([k, n]) => Array<string | number>(n).fill(k)) : list(answer) as (string | number)[]

@@ -870,6 +870,10 @@ export function renderer(nameOf: (id: string) => string) {
     const h = role === 'self' && outerSelf ? outerSelf : role && role !== 'candidate' ? roleSubject(role) : roleSubject('self')
     const onlyLo = lo !== undefined && hi === undefined, onlyHi = hi !== undefined && lo === undefined
     if (p.equals !== undefined) return s0 === 'masteries' && p.equals === true ? `${h.s} ${verb(h, 'have')} mastered the weapon` : `${within({ self: h }, () => value(v))} is ${p.equals === true ? 'set' : value(p.equals)}`
+    // Proficiency in what the roll uses: "you are proficient in the skill or tool the check uses"
+    const used = (x: unknown) => typeof x === 'string' && /^proficiencies\.\{(skill|tool)\}$/.test(x) ? x.slice(15, -1) : undefined
+    const uses = (plain(v) && Array.isArray(v.max) ? v.max : [v]).map(used)
+    if (onlyLo && lo === 1 && uses.every(Boolean)) return `${h.s} ${be(h)} proficient in the ${list(uses as string[], 'or')} the roll uses`
     if (f === 'levels.total' && !role && onlyLo) return lo === 1 ? `${h.s} ${verb(h, 'have')} a character level` : `${h.s} ${be(h)} level ${value(lo)} or higher`
     if (s0 === 'abilities' && !role && onlyLo) return `${name(s1)} ${value(lo)} or higher`
     if (f === 'hp.current' && onlyHi && hpFraction(hi)) return `${h.s} ${verb(h, 'have')} ${hpFraction(hi)} of ${h.poss} hit points or fewer`
@@ -1503,7 +1507,7 @@ export function renderer(nameOf: (id: string) => string) {
           const alt = rest.find((x: N) => x.any?.every((y: N) => 'attack' in y))
           const atk = rest.find((x: N) => 'attack' in x) ?? (alt && { attack: alt, any: true })
           const others = rest.filter((x: N) => x !== atk && x !== alt)
-          const hitter = by ? by.s : 'a creature', hit = by?.you ? 'hit' : 'hits', hurt = by?.you || !t.subject ? 'a creature' : subj.obj
+          const hitter = by ? by.s : 'a creature', hit = by?.you ? 'hit' : 'hits', hurt = !t.subject || (by?.you && typeof t.subject !== 'string') || subj.you ? 'a creature' : subj.obj
           const hits = res === 'miss' ? (by?.you ? 'miss' : 'misses') : crit ? `${by?.you ? 'score' : 'scores'} a critical hit${by?.you || !t.subject ? '' : ` against ${subj.obj}`}` : `${hit} ${hurt}`
           return { when: `when ${hitter} ${hits} with ${atk?.any ? list(atk.attack.any.map((x: N) => attackNoun(x.attack, true)), 'or') : atk ? attackNoun(atk.attack, true) : 'an attack roll'}${others.length ? `${gateWord(others.length === 1 ? others[0] : { all: others })}` : ''}`, until: res === 'miss' ? 'the miss' : 'the hit' }
         })()
@@ -1612,13 +1616,15 @@ export function renderer(nameOf: (id: string) => string) {
         }
         if (typeof a.state === 'string') return adjState(a.state)
           ? `${s.s} ${become(a.state)} ${lower(a.state)}${from}${lasts}${until}${again}` : `${s.s} ${verb(s, 'gain')} ${stateName(a.state)}${from}${lasts}${until}${again}`
+        // How long it lasts leads: "for 1 minute, while you concentrate, when you hit it …"
+        const span = `${lasts.trim()}${a.state.concentration ? `${lasts ? ',' : ''} while ${roleSubject(a.source ?? 'self').you ? 'you concentrate' : 'its source concentrates'} (as on a spell)` : ''}`
         return within(inside, () => {
           const parts = [...(a.state.activities ?? []).map((x: N) => `${s.you ? 'you gain' : `${s.s} gains`} ${x.name ?? cap(humanize(x.key))} (${uncap(activity(x)).replace(/\.$/, '')})`),
             ...(a.state.effects ?? []).map((e: N) => uncap(effect(e)).replace(/\.$/, ''))]
           const gated = a.state.when ? gateWord(a.state.when) : ''
           // A state that only does something as it ends: "at the end of your next turn, it takes 10d10 psychic damage"
           const atEnd = !a.state.activities?.length && a.state.effects?.length && a.state.effects.every((e: N) => e.type === 'triggered' && a.ends?.some((t: N) => JSON.stringify(t) === JSON.stringify(e.on)))
-          return `${atEnd ? '' : until.trim()}${gated ? `,${gated}` : ''}, ${list(parts)}${lasts}${again}`.replace(/^, /, '')
+          return `${atEnd ? '' : until.trim()}${gated ? `,${gated}` : ''}, ${span ? `${span}, ` : ''}${list(parts)}${again}`.replace(/^, /, '')
         })
       }
       if ('replace' in o) {

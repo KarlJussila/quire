@@ -244,7 +244,7 @@ Multiattack is one activity whose outcome runs other activities, with a
 
 ```ts
 type SummonOutcome = { summon: {
-  creature?: CreatureRef; from?: Pick;  // a fixed block, or a choice ("a beast of CR 1/4 or lower")
+  creature?: CreatureRef | Pick;       // a fixed block, or a filter the summoner picks from ("a beast of CR 1/4 or lower")
   copyOf?: Role;                        // Simulacrum, Mislead
   count?: Value | { budget: Value; weight: Value };  // Animate Objects' size weights
   set?: Patch;                          // changes to the creature's stat block, in the patch grammar, checked against Creature
@@ -264,8 +264,8 @@ Dismissing a summon is `endState` on its relationship state.
 
 ```ts
 type CastOutcome = { cast: {
-  spell?: SpellRef | Chosen;            // a fixed spell, or one picked earlier
-  from?: Pick | Chosen;                 // a spell filter: {kind: "spell", where: {stored: "stored-spells"}} is a spell held in that pool
+  spell?: SpellRef | Pick | Chosen;     // a fixed spell, one picked earlier, or a filter the caster picks from as they cast:
+                                        // {kind: "spell", where: {stored: "stored-spells"}} is a spell held in that pool
   castAt?: Value;                       // the spell level, if not chosen
   slot?: false;                         // no slot spent
   stats?: "self" | "original" | { dc?: Value; attack?: Value; ability?: AbilityRef };
@@ -287,7 +287,7 @@ aren't stored on the spell.
 
 `stats: "original"` is for a spell stored by another caster, as in the Ring of
 Spell Storing and Glyph of Warding. Storing a spell is a `cast` whose target is
-the item's pool. Casting it is `from: {kind: "spell", where: {stored: key}}`.
+the item's pool. Casting it is `spell: {kind: "spell", where: {stored: key}}`.
 
 ## Pools that hold things
 

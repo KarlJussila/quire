@@ -1,0 +1,14 @@
+{
+  "id": "optional",
+  "name": "Optional Features",
+  "version": "0.1.0",
+  "kind": "homebrew",
+  "requires": [
+    {
+      "bundle": "core"
+    },
+    {
+      "bundle": "srd"
+    }
+  ]
+}
