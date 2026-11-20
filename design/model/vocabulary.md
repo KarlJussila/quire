@@ -82,7 +82,7 @@ joins by naming the group, and a homebrew group is one term file.
 Where several classes take different subsets, the option says who may take
 it: Archery has `availableTo: [class:fighter, class:ranger]`, and the
 Paladin's choice draws `{group: "group:fighting-style", for:
-"class:paladin"}`. A book that opens an existing option to its own class or
+"class:paladin"}`. An option with no `availableTo` is open to every class. A book that opens an existing option to its own class or
 subclass patches the option's `availableTo` (a homebrew bard college that
 grants a fighting style adds itself to Dueling). A group has no edition: 2014 Fighting Style options
 and 2024 Fighting Style feats both join `group:fighting-style`, and a choice

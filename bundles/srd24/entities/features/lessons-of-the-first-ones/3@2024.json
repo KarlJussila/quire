@@ -26,12 +26,7 @@
               "group": "group:origin"
             }
           }
-        ],
-        "where": {
-          "not": {
-            "has": "candidate"
-          }
-        }
+        ]
       }
     }
   ],

@@ -91,7 +91,7 @@ as a filter's `match` reads a candidate's fields:
 | `event:healed` | `amount`, `spell`, `slot` | |
 | `event:pool-spent` | `pool`, `amount` | `{"pool": "spell-slots"}` |
 | `event:rest-finished` | `rest` | `{"rest": "rest:long"}` |
-| `event:level-gained` | `class`, `gives` | `{"class": "class:paladin"}`; `{"gives": {"picks": "maneuvers"}}` (new picks in a choice) or `{"gives": "feature:ability-score-improvement"}` |
+| `event:level-gained` | `class`, `level` (the class's level reached), `gives` | `{"class": "class:paladin"}`; `{"gives": {"picks": "maneuvers"}}` (new picks in a choice) or `{"gives": "feature:ability-score-improvement"}` |
 | `event:state-applied`, `event:state-ended` | `state` | `{"state": "condition:prone"}` |
 | `event:item-equipped`, `event:item-unequipped`, `event:attuned` | `item` | `{"item": "this"}`; `{"item": ["group:medium-armor", "group:shield"]}` |
 | `event:fell` | `distance` | |

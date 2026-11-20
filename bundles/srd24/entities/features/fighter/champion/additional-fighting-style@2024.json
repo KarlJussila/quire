@@ -18,7 +18,7 @@
           {
             "kind": "feat",
             "where": {
-              "has": "group:fighting-style"
+              "group": "group:fighting-style"
             }
           }
         ]

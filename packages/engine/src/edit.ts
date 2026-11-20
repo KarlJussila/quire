@@ -1,0 +1,95 @@
+// Changes to a saved character, each a plain edit that returns a new character. The engine then works the
+// character out again (design/model/character.md); nothing here knows the content or the rules.
+
+import type { Character, Choice } from './character.ts'
+
+type O = Record<string, unknown>
+type Picked = NonNullable<Choice['picked']>
+
+const copy = (c: Character): Character => structuredClone(c)
+
+/** The place in the saved character a path names: the character itself, its species or background, a class level, a state, an item. */
+const placeAt = (c: Character, path: (string | number)[]): O => {
+  let at: unknown = c
+  for (const seg of path) at = Array.isArray(at) ? at[Number(seg)] : (at as O | undefined)?.[seg]
+  if (at === null || typeof at !== 'object') throw new Error(`the character has nothing at ${path.join('.')}`)
+  return at as O
+}
+
+/** Answers a choice, or clears its answer with `undefined`. A choice the giver answered has nowhere to store one,
+ *  nor one kept in an item the character doesn't carry (`choice.needs`, added with `addItem`). */
+export function answer(c: Character, choice: Pick<Choice, 'at' | 'key' | 'needs'>, picked: Picked | undefined): Character {
+  if (!choice.at) throw new Error(choice.needs ? `"${choice.key}" is kept in ${choice.needs}, which the character doesn't carry`
+    : `"${choice.key}" was answered by what gave it, and has no pick of its own`)
+  const out = copy(c)
+  const place = placeAt(out, choice.at.place)
+  // What an item holds is a list of ids, kept in the item: a spellbook's spells.
+  if ('holds' in choice.at) {
+    const holds = (place.holds ??= {}) as O
+    if (picked === undefined) delete holds[choice.at.holds]
+    else holds[choice.at.holds] = idsIn(picked)
+    if (!Object.keys(holds).length) delete place.holds
+    return out
+  }
+  const chosen = (place.chosen ??= {}) as Record<string, Record<string, Picked>>
+  const mine = (chosen[choice.at.holder] ??= {})
+  const before = idsIn(mine[choice.key])
+  if (picked === undefined) delete mine[choice.key]
+  else mine[choice.key] = picked
+  if (!Object.keys(mine).length) delete chosen[choice.at.holder]
+  // An entity no longer picked takes its own picks with it, and theirs, unless something else there still picks it.
+  const drop = (ids: string[]) => {
+    for (const id of ids) {
+      if (!chosen[id] || Object.values(chosen).some((picks) => Object.values(picks).some((p) => idsIn(p).includes(id)))) continue
+      const inner = Object.values(chosen[id]).flatMap(idsIn)
+      delete chosen[id]
+      drop(inner)
+    }
+  }
+  drop(before.filter((id) => !idsIn(picked).includes(id)))
+  if (!Object.keys(chosen).length) delete place.chosen
+  return out
+}
+
+/** The ids a pick names. */
+const idsIn = (p: Picked | undefined): string[] => p === undefined ? []
+  : typeof p === 'object' && !Array.isArray(p) ? Object.keys(p) : [p].flat().filter((x): x is string => typeof x === 'string')
+
+/** Adds a level in a class, with the hit points its Hit Die gave. A character's first level makes it the first class. */
+export function addLevel(c: Character, cls: string, hp: number): Character {
+  const out = copy(c)
+  const total = Object.values(out.classes).reduce((n, levels) => n + levels.length, 0)
+  if (total === 0) out.firstClass = cls
+  ;(out.classes[cls] ??= []).push({ hp })
+  return out
+}
+
+/** Removes a class's last level, with the picks made there. */
+export function removeLevel(c: Character, cls: string): Character {
+  const out = copy(c)
+  const levels = out.classes[cls]
+  if (!levels?.length) throw new Error(`the character has no level in ${cls}`)
+  levels.pop()
+  if (!levels.length) {
+    delete out.classes[cls]
+    if (out.firstClass === cls) delete out.firstClass
+  }
+  return out
+}
+
+/** Adds an item to the inventory, as carried. */
+export function addItem(c: Character, entry: { item: string } & O): Character {
+  const out = copy(c)
+  ;((out.inventory ??= []) as O[]).push(structuredClone(entry))
+  return out
+}
+
+/** Changes how an inventory entry is carried (worn, held, attuned, quantity), or removes it with `undefined`. */
+export function changeItem(c: Character, index: number, change: O | undefined): Character {
+  const out = copy(c)
+  const inventory = (out.inventory ?? []) as O[]
+  if (!inventory[index]) throw new Error(`the inventory has no entry ${index}`)
+  if (change === undefined) inventory.splice(index, 1)
+  else for (const [k, v] of Object.entries(change)) { if (v === undefined) delete inventory[index][k]; else inventory[index][k] = v }
+  return out
+}

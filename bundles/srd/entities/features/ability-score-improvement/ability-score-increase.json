@@ -33,5 +33,6 @@
         }
       }
     }
-  ]
+  ],
+  "repeatable": true
 }

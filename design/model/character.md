@@ -229,7 +229,11 @@ value instead.
 - **Write back** only what the player decides or what happens at the
   table: a level adds an entry to its class in `classes`, a pick answers a choice,
   play changes hit points, spent pools, states, inventory, currency, and the
-  optional rules' entries.
+  optional rules' entries. Each change is a plain edit that returns a new
+  character (`packages/engine/src/edit.ts`): `answer` a choice the
+  worked-out character offers ([choices.md](choices.md), "The choices a
+  builder reads"), `addLevel` and `removeLevel`, `addItem`, and
+  `changeItem`.
 
 ## Companions, content, and forms
 

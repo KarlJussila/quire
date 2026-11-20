@@ -37,6 +37,8 @@ export interface Gained {
   /** For an item, and for a rule applied to one: the item as the character carries it, and the item itself (`this`). */
   carried?: O
   item?: Entity
+  /** Where in the saved character its picks are stored: the species, a class level, an item carried. */
+  place?: Place
   /** For a feature gained from a class's or subclass's levels: that class, whose level a class-level table reads.
    *  For a spell: the class it is cast as. */
   class?: string
@@ -51,6 +53,31 @@ export interface Gained {
 }
 
 export interface Note { id: string; message: string }
+
+/** A choice the character is offered, with what is picked and what is wrong with it. */
+export interface Choice {
+  /** The entity that offers it, and what gave that entity. */
+  id: string
+  from: string
+  key: string
+  name: string
+  /** Where its answer is stored in the saved character: `at` is the path to the place, and the answer is that
+   *  place's `chosen[holder][key]`, or for what a carried item holds, its `holds[holds]`: a spellbook's spells.
+   *  Absent where the giver made the pick (a feat granted with its choice made), or where the item isn't carried. */
+  at?: { place: (string | number)[]; holder: string } | { place: (string | number)[]; holds: string }
+  /** The item the answer is kept in, where the character doesn't carry it. */
+  needs?: string
+  /** How many to pick, where the engine can work it out. */
+  count?: { atLeast?: number; atMost?: number }
+  /** How many times one option may be picked, where it is more than once. */
+  each?: number
+  optional: boolean
+  /** Each candidate: an entity by id, or a plain label. `ok` is false where picking it now would be a problem
+   *  (the choice's own condition, or what the option requires). */
+  options: { id?: string; name: string; ok: boolean }[]
+  picked?: Picked
+  problems: string[]
+}
 /** A rule that holds only at times: what it does, and the effect, whose `when` says when. */
 export interface Conditional extends Note { effect: O }
 
@@ -158,6 +185,8 @@ export interface WorkedOut {
   unevaluated: Note[]
   /** Choices offered and not answered, and picks stored where nothing offers them. */
   picks: Note[]
+  /** Every choice the character is offered now, in the order its entities were gained. */
+  choices(): Choice[]
 }
 
 /** Something the engine can't evaluate yet. Whatever needed it is left out and reported. */
@@ -252,7 +281,9 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     if (Array.isArray(where.all)) return where.all.every((w) => candidateFits(e, w, holder))
     if (Array.isArray(where.any)) return where.any.some((w) => candidateFits(e, w, holder))
     if ('not' in where) return !candidateFits(e, where.not, holder)
-    if ('group' in where && where.for === undefined) return list(where.group).some((g) => groupsOf(e).has(g as string))
+    // `for` a class or subclass: the group's options its `availableTo` names it in, or every one that names none.
+    if ('group' in where) return list(where.group).some((g) => groupsOf(e).has(g as string))
+      && (where.for === undefined || e.availableTo === undefined || list(e.availableTo).some((a) => typeof a === 'string' && list(where.for).some((f) => typeof f === 'string' && (matches(f, a) || matches(a, f)))))
     if (plain(where.match)) return fitsPattern(listed(e), bounded(where.match, holder) as O)
     if ('is' in where && typeof where.is === 'string') return matches(where.is, e.id)
     // One of the picks of another choice: a Wizard prepares from the spells in the spellbook
@@ -266,6 +297,15 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       return ((character.inventory as O[] | undefined) ?? []).some((c) => list(plain(c.holds) ? c.holds[key] : undefined)
         .some((h) => { const id = plain(h) ? h.id : h; return typeof id === 'string' && (matches(id, e.id) || matches(e.id, id)) }))
     }
+    // What the candidate's own activities do: "a cantrip that deals damage", "one with an attack roll".
+    if ('dealsDamage' in where) return deals(e.activities, where.dealsDamage === true ? undefined : list(where.dealsDamage) as string[])
+    if (plain(where.activity) && where.activity.kind === 'activity') {
+      const self: Gained = { id: e.id, from: 'candidate', entity: e, picks: {} }
+      return list(e.activities).some((a) => plain(a) && activityFits(self, a, (where.activity as O).where, holder ?? self))
+    }
+    // "One you don't have yet" in a choice doesn't count what the choosing entity itself gave: a feat it was picked for.
+    if (where.has === 'candidate' && holder && Object.keys(where).length === 1 && !e.id.startsWith('spell:'))
+      return gained.some((g) => g.from !== holder.entity.id && (matches(e.id, g.id) || groupsOf(g.entity).has(e.id)))
     // A test of the character about the candidate: "a skill you are proficient in", "a spell you have".
     for (const k of ['proficient', 'has'])
       if (where[k] === 'candidate' && holder) return test({ ...where, [k]: e.id }, holder)
@@ -279,6 +319,10 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   /** Every choice the character was offered, checked once everything is gained: answered, with the right number of picks, each one an option. */
   const asked: { g: Gained; choose: O; when?: unknown }[] = []
   const used = new Map<Place, Set<string>>()
+  /** What was gained because a choice picked it, and the entity whose choice it was. */
+  const byPick = new Map<Gained, Gained>()
+  /** The picks the giver made: a feat granted with its choice answered. */
+  const given = new Map<Gained, Set<string>>()
   const picksFor = (place: Place, id: string): Record<string, Picked> => {
     const key = Object.keys(place.chosen ?? {}).find((k) => k === id || matches(k, id) || matches(id, k))
     if (key === undefined) return {}
@@ -289,7 +333,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   const gain = (ref: string, place: Place, from: string, preset: Record<string, Picked> = {}, cls?: string) => {
     const entity = resolve(catalog, ref)?.entity
     if (!entity) { skip(ref, `isn't in the loaded bundles (from ${from})`); return }
-    const mine: Gained = { id: entity.id, from, entity, picks: { ...preset, ...picksFor(place, entity.id) }, ...cls && { class: cls } }
+    const mine: Gained = { id: entity.id, from, entity, picks: { ...preset, ...picksFor(place, entity.id) }, place, ...cls && { class: cls } }
+    if (Object.keys(preset).length) given.set(mine, new Set(Object.keys(preset)))
     gained.push(mine)
     // A subspecies has everything its parent has, less the parent's features it replaces.
     if (entity.id.startsWith('species:') && typeof entity.parent === 'string') {
@@ -313,13 +358,13 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       const answer = holder.picks[part.choose.key as string]
       asked.push({ g: holder, choose: part.choose })
       for (const picked of plain(answer) ? Object.keys(answer) : list(answer))
-        if (typeof picked === 'string' && picked.includes(':')) gain(picked, place, from, {}, cls)
+        if (typeof picked === 'string' && picked.includes(':')) { const at = gained.length; gain(picked, place, from, {}, cls); if (gained[at]) byPick.set(gained[at], holder) }
     } else skip(holder.id, `a part the engine doesn't read yet: ${JSON.stringify(part).slice(0, 80)}`)
   }
   /** What a class or subclass gives at one level. A choice there (an optional class feature) is answered under its id in that level's picks. */
   const levelParts = (entity: Entity, level: Place, i: number, cls: string) => {
     const from = `${entity.id} level ${i + 1}`
-    const holder: Gained = { id: entity.id, from, entity, picks: picksFor(level, entity.id), class: cls }
+    const holder: Gained = { id: entity.id, from, entity, picks: picksFor(level, entity.id), place: level, class: cls }
     for (const f of list((entity.levels as O | undefined)?.[String(i + 1)])) grant(f, level, holder, from, cls)
   }
 
@@ -371,7 +416,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     const mine = picksFor(carried, carried.item as string)
     const item = itemOf(carried.item as string, mine)
     if (!item) { skip(carried.item as string, "isn't in the loaded bundles (from inventory)"); continue }
-    gained.push({ id: item.id, from: 'inventory', entity: item, picks: mine, carried, item })
+    gained.push({ id: item.id, from: 'inventory', entity: item, picks: mine, place: carried, carried, item })
   }
   // A weapon one of the character's own activities creates is on the sheet as one carried: a Warlock's pact weapon.
   for (const g of [...gained]) {
@@ -401,7 +446,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         if (to.where === undefined || candidateFits(g.entity, to.where)) gained.push({ id: entity.id, from: `rules, for ${g.id}`, entity, picks: {}, carried: g.carried, item: g.item })
       continue
     }
-    gained.push({ id: entity.id, from: 'rules', entity, picks: picksFor(character, entity.id) })
+    gained.push({ id: entity.id, from: 'rules', entity, picks: picksFor(character, entity.id), place: character })
   }
 
   for (const place of [character as Place, character.species, character.background, ...Object.values(character.classes).flat(), ...(character.states ?? []), ...inventory])
@@ -820,6 +865,12 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       const answer = holder.picks[v.chosen as string]
       if (answer === undefined) throw new Unknown(`the pick "${v.chosen}", which isn't answered`)
       return answer
+    }
+    // A field of the event a triggered rule answers: the level a level gained reaches.
+    if (typeof v.event === 'string' && Object.keys(v).length === 1) {
+      const x = holder.event?.[v.event]
+      if (x === undefined) throw new Unknown(`the event's ${v.event}, which only the event shows`)
+      return x
     }
     throw new Unknown(`the value {${Object.keys(v).join(', ')}}`)
   }
@@ -1500,6 +1551,12 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     try { if (!test(needs, g)) picks.push({ id: g.id, message: "is picked, and the character doesn't meet what it requires" }) }
     catch (e) { if (!(e instanceof Unknown)) throw e; skip(g.id, `what it requires needs ${e.message}`) }
   }
+  // A feat or option is taken once unless it says it can be taken again: a picked one the character already has.
+  for (const g of byPick.keys()) {
+    if (g.entity.repeatable === true || !gained.includes(g)) continue
+    if (gained.some((x) => x !== g && x.entity === g.entity && (byPick.has(x) ? gained.indexOf(x) < gained.indexOf(g) : true)))
+      picks.push({ id: g.id, message: "is picked again, and isn't one that can be taken more than once" })
+  }
   // What a carried thing holds is held once: a spellbook with the same spell twice has one fewer spell than it claims.
   for (const c of inventory)
     for (const [pool, held] of Object.entries(plain(c.holds) ? c.holds : {})) {
@@ -1509,48 +1566,150 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     }
   try { read('size') } catch (e) { if (!(e instanceof Unknown)) throw e } // a species with several sizes asks for one
   const seen = new Map<Gained, Set<string>>()
+  const offered: { g: Gained; choose: O; problems: string[]; count?: { atLeast?: number; atMost?: number }
+    store?: { at?: Choice['at']; needs?: string; picked?: Picked } }[] = []
   for (const { g, choose, when } of asked) {
     // A choice in an effect that doesn't apply isn't offered: a feature's second save proficiency, offered only when the character already has the first.
     if (when !== undefined && !applies({ when }, g)) continue
     const marks = seen.get(g) ?? new Set<string>()
     if (marks.has(choose.key as string)) continue
     seen.set(g, marks.add(choose.key as string))
-    const answer = g.picks[choose.key as string]
-    if (answer === undefined) { if (choose.optional !== true) picks.push({ id: g.id, message: `"${choose.name}" isn't answered` }); continue }
-    const picked = plain(answer) ? Object.entries(answer).flatMap(([k, n]) => Array<string | number>(n).fill(k)) : list(answer) as (string | number)[]
+    const one: (typeof offered)[number] = { g, choose, problems: [] }
+    offered.push(one)
+    const problem = (message: string) => { one.problems.push(message); picks.push({ id: g.id, message }) }
     try {
       const range = plain(choose.count) && ('atLeast' in choose.count || 'atMost' in choose.count) ? choose.count : undefined
       const want = range ? undefined : value(choose.count ?? 1, g)
       const least = range?.atLeast === undefined ? want : number(range.atLeast, g)
       const most = range?.atMost === undefined ? want : number(range.atMost, g)
-      if ((typeof least === 'number' && picked.length < least) || (typeof most === 'number' && picked.length > most))
-        picks.push({ id: g.id, message: `"${choose.name}" has ${picked.length} picked, and gives ${least === most ? least : least === undefined ? `at most ${most}` : most === undefined ? `at least ${least}` : `${least} to ${most}`}` })
+      one.count = { ...typeof least === 'number' && { atLeast: least }, ...typeof most === 'number' && { atMost: most } }
     } catch (e) { if (!(e instanceof Unknown)) throw e }
+    const answer = g.picks[choose.key as string]
+    if (answer === undefined) { if (choose.optional !== true) problem(`"${choose.name}" isn't answered`); continue }
+    const picked = plain(answer) ? Object.entries(answer).flatMap(([k, n]) => Array<string | number>(n).fill(k)) : list(answer) as (string | number)[]
+    const { atLeast: least, atMost: most } = one.count ?? {}
+    if ((least !== undefined && picked.length < least) || (most !== undefined && picked.length > most))
+      problem(`"${choose.name}" has ${picked.length} picked, and gives ${least === most ? least : least === undefined ? `at most ${most}` : most === undefined ? `at least ${least}` : `${least} to ${most}`}`)
     for (const p of picked) {
       if (typeof p !== 'string') continue
-      const fits = list(choose.from).some((f) => {
-        try {
-          if (typeof f === 'string') return matches(f, p) || matches(p, f) || (resolve(catalog, p) !== undefined && groupsOf(resolve(catalog, p)!.entity).has(f))
-          if (plain(f) && typeof f.kind === 'string') {
-            const entity = p.startsWith(`${f.kind}:`) ? resolve(catalog, p)?.entity : undefined
-            return entity !== undefined && (f.where === undefined || candidateFits(entity, f.where, g))
-          }
-          if (plain(f) && typeof f.name === 'string') return f.name === p
-          return true
-        } catch (e) { if (!(e instanceof Unknown)) throw e; return true }
-      })
-      if (!fits) picks.push({ id: g.id, message: `"${choose.name}": ${p} isn't one of its options` })
+      const fits = list(choose.from).some((f) => offers(f, p, g))
+      if (!fits) problem(`"${choose.name}": ${p} isn't one of its options`)
       // The choice's own condition on each pick: Expertise in a skill the character is proficient in.
       const entity = resolve(catalog, p)?.entity
-      try {
-        if (fits && entity && choose.where !== undefined && !candidateFits(entity, choose.where, g))
-          picks.push({ id: g.id, message: `"${choose.name}": ${p} doesn't meet the choice's condition` })
-      } catch (e) { if (!(e instanceof Unknown)) throw e }
+      if (fits && entity && !meetsWhere(choose, entity, g)) problem(`"${choose.name}": ${p} doesn't meet the choice's condition`)
     }
   }
 
+  // What a level gained adds to a thing carried, picked as the level is gained: the spells a Wizard writes in the
+  // spellbook. Every level's picks are one list, kept in the item: it holds at least what the levels gave, and may
+  // hold more (spells copied into the book), each one of the choice's options.
+  for (const g of gained) for (const a of list(g.entity.activities)) {
+    if (!plain(a) || !plain(a.trigger) || a.trigger.event !== 'event:level-gained') continue
+    const cls = plain(a.trigger.match) && typeof a.trigger.match.class === 'string' ? a.trigger.match.class : undefined
+    const who = plain(a.target) && plain(a.target.who) ? a.target.who : undefined
+    const itemId = who?.pool === 'object' && plain(who.where) && typeof who.where.is === 'string' ? who.where.is : undefined
+    for (const o of list(a.outcomes)) {
+      const pool = plain(o) && o.to === 'target' && plain(o.pool) ? o.pool : undefined
+      const choose = pool && plain(pool.store) && plain(pool.store.choose) ? pool.store.choose : undefined
+      if (!choose || !itemId || !cls || typeof pool!.resource !== 'string') continue
+      const holds = pool!.resource as string
+      const one: (typeof offered)[number] = { g, choose, problems: [] }
+      offered.push(one)
+      const problem = (message: string) => { one.problems.push(message); picks.push({ id: g.id, message }) }
+      let total: number | undefined = 0
+      try {
+        for (let level = 1; level <= (levels[cls] ?? 0); level++)
+          total += number(choose.count ?? 1, { ...g, event: { event: 'event:level-gained', class: cls, level } })
+        one.count = { atLeast: total }
+      } catch (e) { if (!(e instanceof Unknown)) throw e; total = undefined }
+      const index = inventory.findIndex((c) => matches(itemId, c.item as string) && plain(c.holds) && c.holds[holds] !== undefined)
+      const at = index >= 0 ? index : inventory.findIndex((c) => matches(itemId, c.item as string))
+      const name = resolve(catalog, itemId)?.entity.name ?? itemId
+      if (at < 0) {
+        one.store = { needs: itemId }
+        if (total) problem(`"${choose.name}" needs a ${String(name).toLowerCase()}, which the character doesn't carry`)
+        continue
+      }
+      const held = list((inventory[at].holds as O | undefined)?.[holds]).map((h) => (plain(h) ? h.id : h)).filter((x): x is string => typeof x === 'string')
+      one.store = { at: { place: ['inventory', at], holds }, ...held.length && { picked: held } }
+      if (total !== undefined && held.length < total) problem(`"${choose.name}": the ${String(name).toLowerCase()} holds ${held.length}, and the levels gave ${total}`)
+      for (const p of held) if (!list(choose.from).some((f) => offers(f, p, g))) problem(`"${choose.name}": ${p} isn't one of its options`)
+    }
+  }
+
+  /** Whether a candidate of a choice's `from` offers a pick. A part the engine can't evaluate is taken as offering it. */
+  function offers(f: unknown, p: string, g: Gained): boolean {
+    try {
+      if (typeof f === 'string') return matches(f, p) || matches(p, f) || (resolve(catalog, p) !== undefined && groupsOf(resolve(catalog, p)!.entity).has(f))
+      if (plain(f) && typeof f.kind === 'string') {
+        const entity = p.startsWith(`${f.kind}:`) ? resolve(catalog, p)?.entity : undefined
+        return entity !== undefined && (f.where === undefined || candidateFits(entity, f.where, g))
+      }
+      if (plain(f) && typeof f.name === 'string') return f.name === p
+      return true
+    } catch (e) { if (!(e instanceof Unknown)) throw e; return true }
+  }
+  function meetsWhere(choose: O, entity: Entity, g: Gained): boolean {
+    try { return choose.where === undefined || candidateFits(entity, choose.where, g) } catch (e) { if (!(e instanceof Unknown)) throw e; return true }
+  }
+
+  /** Where a place is in the saved character. */
+  const placePath = (place: Place | undefined): (string | number)[] | undefined => {
+    if (place === undefined) return undefined
+    if (place === character) return []
+    if (place === character.species) return ['species']
+    if (place === character.background) return ['background']
+    for (const [c, taken] of Object.entries(character.classes)) { const i = taken.indexOf(place as (typeof taken)[number]); if (i >= 0) return ['classes', c, i] }
+    for (const [k, all] of [['states', character.states ?? []], ['inventory', inventory]] as const) { const i = (all as Place[]).indexOf(place); if (i >= 0) return [k, i] }
+    return undefined
+  }
+  /** The entities a group holds, by id: a choice of "a fighting style" offers each. */
+  const members = new Map<string, Entity[]>()
+  const groupMembers = (group: string): Entity[] => {
+    const known = members.get(group)
+    if (known) return known
+    const out = [...catalog.entries.values()].map((e) => e.entity).filter((e) => resolve(catalog, untagged(e.id))?.entity === e && groupsOf(e).has(group))
+    members.set(group, out)
+    return out
+  }
+  /** What a pick of an entity would need now: the choice's own condition, and what the entity requires. */
+  const canPick = (choose: O, entity: Entity, g: Gained): boolean => {
+    if (!meetsWhere(choose, entity, g)) return false
+    // One the character has already, other than by this choice, unless it can be taken again.
+    if (entity.repeatable !== true && gained.some((x) => x.entity === entity && byPick.get(x) !== g)) return false
+    const needs = entity.requires
+    if (needs === undefined) return true
+    try { return test(needs, { id: entity.id, from: g.id, entity, picks: {} }) } catch (e) { if (!(e instanceof Unknown)) throw e; return true }
+  }
+  const choices = (): Choice[] => offered.map(({ g, choose, problems, count, store }) => {
+    const options: Choice['options'] = []
+    // An option is named as a reference names it: with no edition, unless that would name another entity.
+    const add = (e: Entity) => {
+      const id = resolve(catalog, untagged(e.id))?.entity === e ? untagged(e.id) : e.id
+      if (!options.some((o) => o.id === id)) options.push({ id, name: e.name as string, ok: canPick(choose, e, g) })
+    }
+    for (const f of list(choose.from)) {
+      if (typeof f === 'string') {
+        const e = resolve(catalog, f)?.entity
+        if (e && !f.startsWith('group:')) add(e)
+        else if (f.startsWith('group:')) groupMembers(f).forEach(add)
+        else options.push({ id: f, name: f, ok: true })
+      } else if (plain(f) && typeof f.kind === 'string') {
+        for (const e of ofKind(f.kind)) { try { if (f.where === undefined || candidateFits(e, f.where, g)) add(e) } catch (x) { if (!(x instanceof Unknown)) throw x; add(e) } }
+      } else if (plain(f) && typeof f.name === 'string') options.push({ name: f.name, ok: true })
+    }
+    const key = choose.key as string
+    const each = choose.each !== undefined ? (() => { try { return number(choose.each, g) } catch (e) { if (!(e instanceof Unknown)) throw e; return undefined } })() : undefined
+    const common = { id: g.id, from: g.from, key, name: choose.name as string, ...count && Object.keys(count).length && { count },
+      ...each !== undefined && each > 1 && { each }, optional: choose.optional === true, options }
+    if (store) return { ...common, ...store.at && { at: store.at }, ...store.needs && { needs: store.needs }, ...store.picked && { picked: store.picked }, problems }
+    const place = given.get(g)?.has(key) ? undefined : placePath(g.place)
+    const stored = place && Object.keys(g.place?.chosen ?? {}).find((k) => k === g.entity.id || matches(k, g.entity.id) || matches(g.entity.id, k))
+    return { ...common, ...place && { at: { place, holder: stored ?? g.entity.id } }, ...g.picks[key] !== undefined && { picked: g.picks[key] }, problems }
+  })
+
   return {
-    levels, gained, unevaluated, picks, roll, attacks, saves, activities, entity: (id) => gained.find((g) => matches(id, g.id))?.entity ?? changedById(id), defenses, sight, spells, items,
+    levels, gained, unevaluated, picks, choices, roll, attacks, saves, activities, entity: (id) => gained.find((g) => matches(id, g.id))?.entity ?? changedById(id), defenses, sight, spells, items,
     read: (path) => {
       try { return read(path) } catch (e) {
         if (!(e instanceof Unknown)) throw e

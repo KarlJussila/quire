@@ -126,7 +126,9 @@
             "resource": "spellbook",
             "add": {
               "if": {
-                "compare": "levels.class:wizard",
+                "compare": {
+                  "event": "level"
+                },
                 "atMost": 1
               },
               "then": 6,
@@ -138,7 +140,9 @@
                 "name": "Spells to Add",
                 "count": {
                   "if": {
-                    "compare": "levels.class:wizard",
+                    "compare": {
+                      "event": "level"
+                    },
                     "atMost": 1
                   },
                   "then": 6,

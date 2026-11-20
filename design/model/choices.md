@@ -182,3 +182,49 @@ more than one class.
 A choice's own `where` is tested on each pick, with the pick as the
 candidate: Expertise in a skill the character isn't proficient in is
 reported, and so is a Spell Mastery spell that isn't in the spellbook.
+An entity is picked once unless it is `repeatable`: a feat or option the
+character already has from elsewhere is reported when picked again, and a
+choice's options mark it as one that can't be picked. A test of `has:
+"candidate"` in a choice's `where` leaves out what the entity holding the
+choice gave, so a pick doesn't fail its own test.
+
+**What a level adds to an item.** A level-gained activity whose outcome
+stores picks in a pool of an item the character carries (a Wizard writing
+spells in the spellbook) is a choice too: `{pool: {resource: "spellbook",
+add: …, store: {choose: …}}, to: "target"}`, with a target that `is` the
+item. The levels' picks are one list, kept in the item's `holds`, so the
+engine sums the choice's `count` over each level of the trigger's class,
+read with `{event: "level"}` (six at the first Wizard level, two at each
+after). A book that holds fewer is reported, and one that holds more is
+fine (spells copied into it), so long as each is one of the choice's
+options. A character with no such item is told it needs one.
+
+## The choices a builder reads
+
+A worked-out character lists every choice it is offered (`choices()` in
+`packages/engine/src/character.ts`), so a builder needs no knowledge of the
+content. Each says:
+
+- who offers it (`id`, and `from`, what gave that), its `key` and `name`;
+- where its answer goes (`at`): a place in the saved character (the
+  character, `species`, `background`, a class level, a state, an inventory
+  entry) and the holder whose picks it is, or the pool of an item that
+  `holds` it. A choice the giver answered has no `at`, and nor does one
+  kept in an item the character doesn't carry, which names the item in
+  `needs`;
+- how many to pick (`count`, and `each` where one option may be picked
+  more than once), and whether it is `optional`;
+- its `options`, each an id and name, or a plain label, with `ok` false
+  where picking it now would be a problem: the choice's own `where`, what
+  the option requires, or one the character already has and can't take
+  twice. A filter the engine can't evaluate offers every entity of the kind;
+- what is `picked`, and its `problems`, the same messages the check gives.
+
+The edits in `packages/engine/src/edit.ts` change the saved character
+(design/model/character.md, "What the engine does with it"). `answer` writes
+a choice's pick where its `at` says, and an entity no longer picked takes
+its own picks with it. A builder answers one choice at a time and works the
+character out again, since one pick can change another's options and
+count: `packages/engine/scripts/build.ts` builds a character from nothing
+this way, taking the first options that can be picked, and the tests build
+every SRD class to level 20 with nothing left unanswered.

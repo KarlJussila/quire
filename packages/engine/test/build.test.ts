@@ -1,0 +1,106 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { load as loadDirs, workOut, addLevel, addItem, answer, changeItem, removeLevel, type Character } from '../src/index.ts'
+import { bundleDir } from '../scripts/bundles.ts'
+import { build } from '../scripts/build.ts'
+
+// The choices the engine offers, the edits that answer them, and a character built from nothing with only those.
+const load = (codes: string[]) => loadDirs(codes.map(bundleDir))
+const ilsa = JSON.parse(readFileSync(new URL('./characters/ilsa.json', import.meta.url), 'utf8')) as Character
+const catalog = load(ilsa.bundles as string[])
+const choice = (c: Character, key: string) => workOut(catalog, c).choices().find((x) => x.key === key)!
+
+test('a choice says who offers it, where its answer goes, how many to pick, its options, and what is wrong', () => {
+  const skills = choice(ilsa, 'skills')
+  assert.equal(skills.id, 'feature:wizard/proficiencies@2024')
+  assert.deepEqual(skills.at, { place: ['classes', 'class:wizard@2024', 0], holder: 'feature:wizard/proficiencies@2024' })
+  assert.deepEqual(skills.count, { atLeast: 2, atMost: 2 })
+  assert.ok(skills.options.some((o) => o.id === 'skill:arcana' && o.ok))
+  assert.deepEqual(skills.problems, [])
+  // Expertise only in a skill the character is proficient in: the others are offered, and can't be picked.
+  const scholar = choice(ilsa, 'scholar-skill')
+  assert.ok(scholar.options.some((o) => o.id === 'skill:medicine' && !o.ok))
+  assert.ok(scholar.options.some((o) => o.id === 'skill:arcana' && o.ok))
+  // A background's increases: three in all, at most two to one score.
+  const scores = choice(ilsa, 'ability-scores')
+  assert.deepEqual([scores.count, scores.each], [{ atLeast: 3, atMost: 3 }, 2])
+})
+
+test('answering a choice writes the pick where it goes; a wrong pick, or none, is a problem of the choice', () => {
+  const skills = choice(ilsa, 'skills')
+  const none = answer(ilsa, skills, undefined)
+  assert.deepEqual(choice(none, 'skills').problems, ['"Skill Proficiencies" isn\'t answered'])
+  const wrong = answer(ilsa, skills, ['skill:arcana', 'skill:athletics'])
+  assert.deepEqual(choice(wrong, 'skills').problems, ['"Skill Proficiencies": skill:athletics isn\'t one of its options'])
+  const right = answer(ilsa, skills, ['skill:arcana', 'skill:history'])
+  assert.deepEqual((right.classes['class:wizard@2024'][0].chosen as Record<string, unknown>)['feature:wizard/proficiencies@2024'],
+    { skills: ['skill:arcana', 'skill:history'] })
+  assert.deepEqual(choice(right, 'skills').problems, [])
+  // The character given is left as it was.
+  assert.notEqual(ilsa, right)
+  assert.deepEqual(choice(ilsa, 'skills').picked, skills.picked)
+})
+
+test('a pick replaced takes its own picks with it', () => {
+  const feat = choice(ilsa, 'feat')
+  assert.equal(feat.picked, 'feat:ability-score-improvement@2024')
+  const alert = answer(ilsa, feat, 'feat:alert@2024')
+  const chosen = alert.classes['class:wizard@2024'][3].chosen as Record<string, unknown>
+  assert.deepEqual(Object.keys(chosen), ['feature:wizard/ability-score-improvement@2024'])
+  assert.deepEqual(workOut(catalog, alert).picks, [])
+})
+
+test('a feat is picked once, unless it can be taken more than once', () => {
+  const feat = choice(ilsa, 'feat')
+  // Ilsa has Archery from her Fighting Style, and Magic Initiate from her background, which can be taken again.
+  assert.equal(feat.options.find((o) => o.id === 'feat:archery')?.ok, false)
+  assert.equal(feat.options.find((o) => o.id === 'feat:magic-initiate')?.ok, true)
+  const twice = answer(ilsa, feat, 'feat:archery@2024')
+  assert.ok(workOut(catalog, twice).picks.some((p) => p.message === "is picked again, and isn't one that can be taken more than once"))
+})
+
+test('the spells a Wizard\'s levels add are a choice kept in the spellbook', () => {
+  const book = choice(ilsa, 'new-spells')
+  const index = (ilsa.inventory as { item: string }[]).findIndex((i) => i.item.startsWith('item:spellbook'))
+  assert.deepEqual(book.at, { place: ['inventory', index], holds: 'spellbook' })
+  // Six at the first Wizard level, and two at each after: four levels.
+  assert.deepEqual(book.count, { atLeast: 12 })
+  const short = answer(ilsa, book, (book.picked as string[]).slice(0, 10))
+  assert.deepEqual(choice(short, 'new-spells').problems, ['"Spells to Add": the spellbook holds 10, and the levels gave 12'])
+  // A fifth level asks for two more.
+  assert.deepEqual(choice(addLevel(ilsa, 'class:wizard@2024', 4), 'new-spells').count, { atLeast: 14 })
+  // Without the book, the choice names the item it needs, and has nowhere to be answered.
+  const bookless = changeItem(ilsa, index, undefined)
+  const needs = choice(bookless, 'new-spells')
+  assert.equal(needs.at, undefined)
+  assert.equal(needs.needs, 'item:spellbook')
+  assert.throws(() => answer(bookless, needs, []), /isn't carried|doesn't carry/)
+  assert.ok(choice(addItem(bookless, { item: 'item:spellbook@2024' }), 'new-spells').at)
+})
+
+test('a level added and removed', () => {
+  const blank: Character = { ...structuredClone(ilsa), classes: {} }
+  delete blank.firstClass
+  const one = addLevel(blank, 'class:fighter@2024', 10)
+  assert.equal(one.firstClass, 'class:fighter@2024')
+  assert.equal(addLevel(one, 'class:wizard@2024', 4).firstClass, 'class:fighter@2024')
+  const none = removeLevel(one, 'class:fighter@2024')
+  assert.deepEqual([none.classes, none.firstClass], [{}, undefined])
+  assert.throws(() => removeLevel(none, 'class:fighter@2024'))
+})
+
+// A script that knows nothing of the content builds each class to level 20, reading the choices and writing picks.
+for (const [code, tag] of [['srd', ''], ['srd24', '@2024']]) {
+  test(`every ${code} class is built from nothing to level 20 with every choice answered`, () => {
+    const bundles = ['core', code]
+    const srd = load(bundles)
+    const classes = [...srd.entries.values()].map((e) => e.entity.id).filter((id) => /^class:[^/]+$/.test(id))
+    assert.equal(classes.length, 12)
+    for (const cls of classes) {
+      const { out, stuck } = build(srd, bundles, `species:human${tag}`, `background:acolyte${tag}`, cls, 20)
+      assert.deepEqual([cls, stuck.map((c) => c.name), out.picks], [cls, [], []])
+      assert.equal(out.read(`levels.${cls}`), 20)
+    }
+  })
+}
