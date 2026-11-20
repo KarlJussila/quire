@@ -220,6 +220,16 @@ value instead.
 
 ## What the engine does with it
 
+- **Read the character** (`readCharacter`, `packages/engine/src/read.ts`):
+  check it against its schema, then that what it names is in the loaded
+  content. A bundle it lists that isn't loaded, an id the bundles don't
+  have (its species, a class, an item, a spell a book holds), an ability
+  with no score, a level's hit points above its Hit Die, and several
+  classes with no `firstClass` are each reported. Each problem has its
+  path in the document as a JSON Pointer, and the same place in words
+  ("Wizard level 2, hp"). One that fails its schema isn't worked out.
+  Nothing empty is saved: a holder with no picks, or a `chosen` with
+  none, is left out.
 - **Work out the character** from the stored layer and its content, applying
   every effect, whenever anything changes. The target is per
   keystroke.

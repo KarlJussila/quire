@@ -24943,6 +24943,7 @@
         }
       },
       "additionalProperties": false,
+      "minProperties": 1,
       "description": "Picks by the id of the entity offering the choice, then the choice's key"
     },
     "Spent": {

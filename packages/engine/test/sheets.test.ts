@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { delimiter, join } from 'node:path'
-import { load, workOut, type Character, type Catalog } from '../src/index.ts'
+import { load, readCharacter, workOut, type Character, type Catalog } from '../src/index.ts'
 import { bundleDir } from '../scripts/bundles.ts'
 
 // Each character with an .expected.json beside it: the expected numbers were worked out by hand
@@ -21,6 +21,7 @@ for (const [dir, file] of dirs.flatMap((d) => readdirSync(d).filter((f) => f.end
   test(`${name} works out to the sheet the book gives`, () => {
     const character = JSON.parse(readFileSync(join(dir, name + '.json'), 'utf8')) as Character
     const want = JSON.parse(readFileSync(join(dir, file), 'utf8'))
+    assert.deepEqual(readCharacter(catalogFor(character.bundles as string[]), character).problems, [], 'the saved character is valid')
     const out = workOut(catalogFor(character.bundles as string[]), character)
     const got: Record<string, unknown> = {}, expected: Record<string, unknown> = {}
     const say = (label: string, g: unknown, w: unknown) => { if (w !== undefined) { got[label] = g; expected[label] = w } }

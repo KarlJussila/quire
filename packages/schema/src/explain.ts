@@ -11,6 +11,9 @@ import Schema from 'typebox/schema'
 type Node = Record<string, any>
 export interface Problem { path: string; message: string }
 
+/** A key as a JSON Pointer writes it: an id's slash is `~1`. */
+const pointer = (k: string) => k.replace(/~/g, '~0').replace(/\//g, '~1')
+
 export function explainer(defs: Record<string, Node>, $schema: string) {
   const leafCache = new Map<Node, { Check(v: unknown): boolean }>()
   const leafCheck = (schema: Node, value: unknown) => {
@@ -87,16 +90,18 @@ export function explainer(defs: Record<string, Node>, $schema: string) {
       for (const [k, v] of Object.entries(value)) {
         const child = s.properties?.[k]
           ?? Object.entries(s.patternProperties ?? {}).find(([p]) => new RegExp(p, 'u').test(k))?.[1]
-        if (child) walk(child, v, `${path}/${k}`, out)
-        else if (s.additionalProperties === false) out.push({ path: `${path}/${k}`, message: `unexpected field "${k}"` })
-        else if (isObject(s.additionalProperties)) walk(s.additionalProperties, v, `${path}/${k}`, out)
+        if (child) walk(child, v, `${path}/${pointer(k)}`, out)
+        // A map keyed by a pattern says what its keys are: picks sit under the id of what offers the choice.
+        else if (s.additionalProperties === false) out.push({ path: `${path}/${pointer(k)}`, message: s.patternProperties && s.description
+          ? `unexpected key "${k}": ${s.description[0].toLowerCase()}${s.description.slice(1)}` : `unexpected field "${k}"` })
+        else if (isObject(s.additionalProperties)) walk(s.additionalProperties, v, `${path}/${pointer(k)}`, out)
       }
       const n = Object.keys(value).length
-      if (s.minProperties && n < s.minProperties) out.push({ path, message: `needs at least ${s.minProperties} fields` })
+      if (s.minProperties && n < s.minProperties) out.push({ path, message: s.minProperties === 1 ? 'is empty, and should be left out' : `needs at least ${s.minProperties} fields` })
       return
     }
     if (s.type === 'array' && Array.isArray(value)) {
-      if (s.minItems && value.length < s.minItems) out.push({ path, message: `needs at least ${s.minItems} items` })
+      if (s.minItems && value.length < s.minItems) out.push({ path, message: s.minItems === 1 ? 'is empty, and should be left out' : `needs at least ${s.minItems} items` })
       if (s.prefixItems) s.prefixItems.forEach((p: Node, i: number) => walk(p, value[i], `${path}/${i}`, out))
       else if (s.items) value.forEach((v, i) => walk(s.items, v, `${path}/${i}`, out))
       return
@@ -108,7 +113,11 @@ export function explainer(defs: Record<string, Node>, $schema: string) {
     const got = JSON.stringify(value)
     if (s.const !== undefined) return `expected ${JSON.stringify(s.const)}, got ${got}`
     if (s.enum) return `expected one of ${s.enum.map((e: unknown) => JSON.stringify(e)).join(', ')}; got ${got}`
-    if (s.pattern && typeof value === 'string') return `${got} doesn't match ${s.description ? `${s.description} (${s.pattern})` : s.pattern}`
+    if (s.pattern && typeof value === 'string') {
+      const kinds = /^An id of kind (.+)$/.exec(s.description ?? '')
+      if (kinds) return `${got} isn't an id of kind ${kinds[1]}, written "${kinds[1].split(' or ')[0]}:" and a lowercase key`
+      return `${got} doesn't match ${s.description ? `${s.description} (${s.pattern})` : s.pattern}`
+    }
     if (s.type && s.type !== typeOf(value) && !(s.type === 'integer' && typeof value === 'number'))
       return `expected ${s.type}, got ${typeOf(value)}`
     if (s.type === 'integer') return `expected a whole number, got ${got}`

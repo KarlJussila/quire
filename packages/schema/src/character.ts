@@ -22,7 +22,7 @@ const Pick = Type.Union([
  *  then the choice's key. A pick that is an entity with choices of its own has them beside it,
  *  under its id: Grappler taken at an Ability Score Improvement. */
 const PicksDecl = KeyedBy(ID, KeyedBy('^[a-z0-9][a-z0-9-]*$', Pick, { minProperties: 1 }),
-  { description: 'Picks by the id of the entity offering the choice, then the choice\'s key' })
+  { minProperties: 1, description: 'Picks by the id of the entity offering the choice, then the choice\'s key' })
 const Picks = Ref('Picks')
 
 const SpentDecl = KeyedBy('^[a-z0-9][a-z0-9-]*$', Type.Integer({ minimum: 0 }),

@@ -1,0 +1,122 @@
+// Reads a saved character: checks it against its schema, then that what it names is in the loaded
+// content (design/model/character.md, "What the engine does with it"). Each problem says where it is, in
+// the document and in words, so a player can find it and an app can point to it.
+
+import { check } from '@quire/schema'
+import { resolve, type Catalog } from './load.ts'
+import type { Character } from './character.ts'
+
+type O = Record<string, unknown>
+
+export interface CharacterProblem {
+  /** Where in the saved document, as a JSON Pointer: `/classes/class:wizard/1/hp`. */
+  path: string
+  /** The same place in words: "Wizard level 2, hp". */
+  where: string
+  message: string
+}
+
+const plain = (v: unknown): v is O => typeof v === 'object' && v !== null && !Array.isArray(v)
+const untagged = (id: string) => id.replace(/@\d{4}$/, '')
+
+/** A saved character, if it is one, and what is wrong with it. One that fails its schema isn't worked out. */
+export function readCharacter(catalog: Catalog, value: unknown): { character?: Character; problems: CharacterProblem[] } {
+  const named = (id: string) => (resolve(catalog, id)?.entity.name as string | undefined) ?? id
+  const where = (path: string) => placeWords(path.split('/').slice(1), value, named)
+  const problems: CharacterProblem[] = check('Character', value).map((p) => ({ ...p, where: where(p.path) }))
+  if (problems.length) return { problems }
+  const c = value as Character
+  const problem = (path: (string | number)[], message: string) => {
+    const p = path.map((x) => `/${String(x).replace(/~/g, '~0').replace(/\//g, '~1')}`).join('')
+    problems.push({ path: p, where: where(p), message })
+  }
+  /** An id the character names, of the kind its field takes: one the loaded bundles don't have is reported. */
+  const known = (id: string, path: (string | number)[]) => {
+    if (!resolve(catalog, id)) problem(path, `${id} isn't in the loaded bundles`)
+  }
+
+  ;(c.bundles as string[]).forEach((b, i) => { if (!catalog.bundles.has(b)) problem(['bundles', i], `the bundle "${b}" isn't loaded`) })
+  // A score for every ability, and only for abilities there are. One a player sets by hand (a homebrew Resolve) may be left out.
+  const scores = c.abilities as Record<string, number>
+  for (const id of Object.keys(scores)) known(id, ['abilities', id])
+  for (const { entity } of catalog.entries.values()) {
+    if (!entity.id.startsWith('ability:') || entity.changedBy === 'manual' || resolve(catalog, untagged(entity.id))?.entity !== entity) continue
+    if (!Object.keys(scores).some((k) => resolve(catalog, k)?.entity === entity)) problem(['abilities'], `has no score for ${entity.name}`)
+  }
+  if (plain(c.species)) known(c.species.species as string, ['species', 'species'])
+  if (plain(c.background)) known(c.background.background as string, ['background', 'background'])
+  const classes = Object.keys(c.classes)
+  for (const id of classes) {
+    known(id, ['classes', id])
+    if (!c.classes[id].length) problem(['classes', id], 'has no levels')
+    // A level's hit points are what its Hit Die gave, so no more than the die's sides.
+    const die = resolve(catalog, resolve(catalog, id)?.entity.hitDie as string ?? '')?.entity
+    const sides = die?.sides
+    if (typeof sides === 'number') c.classes[id].forEach((level, i) => {
+      if (typeof level.hp === 'number' && level.hp > sides) problem(['classes', id, i, 'hp'], `${level.hp} is more than a ${die!.name ?? `d${sides}`} gives`)
+    })
+  }
+  if (c.firstClass !== undefined && !classes.some((id) => resolve(catalog, id)?.entity === resolve(catalog, c.firstClass as string)?.entity))
+    problem(['firstClass'], `${c.firstClass} isn't one of the classes the character has levels in`)
+  if (c.firstClass === undefined && classes.length > 1) problem([], "has levels in several classes, and doesn't say which it took first (firstClass)")
+  for (const id of Object.keys((c.rules as O | undefined) ?? {})) known(id, ['rules', id])
+  for (const id of Object.keys((c.currency as O | undefined) ?? {})) known(id, ['currency', id])
+  ;((c.states as O[] | undefined) ?? []).forEach((s, i) => known(s.state as string, ['states', i, 'state']))
+  const items = (list: O[], at: (string | number)[]) => list.forEach((entry, i) => {
+    known(entry.item as string, [...at, i, 'item'])
+    for (const [pool, held] of Object.entries(plain(entry.holds) ? entry.holds : {}))
+      (held as unknown[]).forEach((h, j) => { const id = plain(h) ? h.id : h; if (typeof id === 'string') known(id, [...at, i, 'holds', pool, j]) })
+    if (Array.isArray(entry.contents)) items(entry.contents as O[], [...at, i, 'contents'])
+  })
+  items((c.inventory as O[] | undefined) ?? [], ['inventory'])
+  return { character: c, problems }
+}
+
+/** A place in the document in words: the class level, item, or state it is in, then the fields below it. */
+function placeWords(segs: string[], doc: unknown, named: (id: string) => string): string {
+  const s = segs.map((x) => x.replace(/~1/g, '/').replace(/~0/g, '~'))
+  const at = (path: string[]) => path.reduce<unknown>((v, k) => (Array.isArray(v) ? v[Number(k)] : plain(v) ? v[k] : undefined), doc)
+  let head: string
+  let rest: string[]
+  if (s[0] === 'classes' && s[1] !== undefined) {
+    head = s[2] === undefined ? named(s[1]) : `${named(s[1])} level ${Number(s[2]) + 1}`
+    rest = s.slice(3)
+  } else if ((s[0] === 'inventory' || s[0] === 'states') && s[1] !== undefined) {
+    // An item inside another is named with what holds it: "Backpack, Rope".
+    const names: string[] = []
+    let i = 0
+    let path: string[] = [s[0]]
+    for (;;) {
+      path = [...path, s[i + 1]]
+      const entry = at(path)
+      const id = plain(entry) ? (entry.item ?? entry.state) : undefined
+      names.push(typeof id === 'string' && named(id) !== id ? named(id) : `${s[0] === 'states' ? 'state' : 'item'} ${Number(s[i + 1]) + 1}`)
+      i += 2
+      if (s[i] !== 'contents' || s[i + 1] === undefined) break
+      path = [...path, 'contents']
+    }
+    head = names.join(', ')
+    rest = s.slice(i)
+    if (rest.length === 1 && (rest[0] === 'item' || rest[0] === 'state')) rest = []
+  } else if (s[0] === 'species' || s[0] === 'background') {
+    head = `the ${s[0]}`
+    rest = s[1] === s[0] ? s.slice(2) : s.slice(1)
+  } else {
+    head = 'the character'
+    rest = s
+  }
+  // A pick is named by what offers it: "Wizard level 1, Spellcasting: cantrips".
+  const chosen = rest.indexOf('chosen')
+  if (chosen >= 0 && rest[chosen + 1] !== undefined) {
+    const picks = [rest[chosen + 1] && named(rest[chosen + 1]), ...rest.slice(chosen + 2)].filter(Boolean)
+    return [head, ...counted(rest.slice(0, chosen)), picks.join(': ')].join(', ')
+  }
+  return [head, ...counted(rest)].join(', ')
+}
+
+/** Fields with a list's index counted from one: "bundles 3". */
+const counted = (segs: string[]): string[] => segs.reduce<string[]>((out, x) => {
+  if (/^\d+$/.test(x) && out.length) out[out.length - 1] += ` ${Number(x) + 1}`
+  else out.push(x)
+  return out
+}, [])

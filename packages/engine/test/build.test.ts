@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { load as loadDirs, workOut, addLevel, addItem, answer, changeItem, removeLevel, type Character } from '../src/index.ts'
+import { load as loadDirs, workOut, addLevel, addItem, answer, changeItem, readCharacter, removeLevel, type Character } from '../src/index.ts'
 import { bundleDir } from '../scripts/bundles.ts'
 import { build } from '../scripts/build.ts'
 
@@ -104,3 +104,25 @@ for (const [code, tag] of [['srd', ''], ['srd24', '@2024']]) {
     }
   })
 }
+
+test('a saved character is checked when read, with each problem\'s place in the document and in words', () => {
+  assert.deepEqual(readCharacter(catalog, ilsa), { character: ilsa, problems: [] })
+  const read = (change: (c: any) => void) => { const c = structuredClone(ilsa); change(c); return readCharacter(catalog, c) }
+  // One that fails its schema isn't a character the engine can work out.
+  const typo = read((c) => { c.classes['class:wizard@2024'][1].hp = '6' })
+  assert.deepEqual(typo, { problems: [{ path: '/classes/class:wizard@2024/1/hp', where: 'Wizard level 2, hp', message: 'expected integer, got string' }] })
+  assert.deepEqual(read((c) => { c.species.species = 'Elf' }).problems.map((p) => p.message),
+    ['"Elf" isn\'t an id of kind species, written "species:" and a lowercase key'])
+  // What it names has to be in the loaded content, and agree with it.
+  assert.deepEqual(read((c) => { c.inventory[3].holds.spellbook.push('spell:nowhere') }).problems,
+    [{ path: '/inventory/3/holds/spellbook/14', where: 'Spellbook, holds, spellbook 15', message: 'spell:nowhere isn\'t in the loaded bundles' }])
+  assert.deepEqual(read((c) => { c.classes['class:wizard@2024'][1].hp = 9 }).problems.map((p) => p.message), ['9 is more than a d6 Hit Die gives'])
+  assert.deepEqual(read((c) => { delete c.abilities['ability:str'] }).problems.map((p) => p.message), ['has no score for Strength'])
+  assert.deepEqual(read((c) => { delete c.firstClass }).problems.map((p) => p.message),
+    ["has levels in several classes, and doesn't say which it took first (firstClass)"])
+  assert.deepEqual(read((c) => { c.bundles.push('elsewhere') }).problems.map((p) => p.where), ['the character, bundles 3'])
+  // A pick is placed by the entity offering it, whose id is escaped in the path.
+  const pick = read((c) => { c.classes['class:wizard@2024'][0].chosen['feature:wizard/spellcasting@2024'] = {} }).problems[0]
+  assert.deepEqual(pick, { path: '/classes/class:wizard@2024/0/chosen/feature:wizard~1spellcasting@2024', where: 'Wizard level 1, Level 1: Spellcasting',
+    message: 'is empty, and should be left out' })
+})

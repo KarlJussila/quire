@@ -3,13 +3,16 @@
 // With paths, prints only those fields.
 
 import { readFileSync } from 'node:fs'
-import { load, workOut, type Character, type Conditional, type Roll } from '../src/index.ts'
+import { load, readCharacter, workOut, type Character, type Conditional, type Roll } from '../src/index.ts'
 import { bundleDir } from './bundles.ts'
 import { renderer } from '../../render/src/index.ts'
 
 const [file, ...paths] = process.argv.slice(2)
 const character = JSON.parse(readFileSync(file, 'utf8')) as Character
 const catalog = load((character.bundles as string[]).map(bundleDir))
+const read = readCharacter(catalog, character)
+for (const p of read.problems) console.error(`invalid: ${p.where}: ${p.message} (${p.path})`)
+if (!read.character) process.exit(1)
 const out = workOut(catalog, character)
 // Each rule that holds only at times, once, to say in words at the end when it holds.
 const english = renderer((id: string) => (out.entity(id)?.name as string | undefined) ?? id)
