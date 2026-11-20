@@ -11,11 +11,46 @@
   },
   "group": "group:metamagic",
   "effects": [],
-  "activities": [],
-  "gaps": [
+  "activities": [
     {
-      "category": "spell-mechanics",
-      "name": "Spend 1 Sorcery Point to replace a listed damage type with one other listed type consistently across the whole casting."
+      "key": "transmuted-spell",
+      "name": "Transmuted Spell",
+      "trigger": {
+        "event": "event:activity-used",
+        "by": "self",
+        "match": {
+          "spell": {
+            "kind": "spell"
+          }
+        },
+        "when": {
+          "dealsDamage": [
+            "damage-type:acid",
+            "damage-type:cold",
+            "damage-type:fire",
+            "damage-type:lightning",
+            "damage-type:poison",
+            "damage-type:thunder"
+          ]
+        }
+      },
+      "cost": [
+        {
+          "resource": "sorcery-points",
+          "amount": 1
+        }
+      ],
+      "outcomes": [
+        {
+          "prose": {
+            "text": "Change one of those damage types to another from the list (Acid, Cold, Fire, Lightning, Poison, Thunder) for the whole casting.",
+            "gap": {
+              "category": "spell-mechanics",
+              "name": "changing the damage type"
+            }
+          }
+        }
+      ]
     }
   ]
 }

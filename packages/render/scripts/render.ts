@@ -17,6 +17,6 @@ for (const [id, { entity }] of [...catalog.entries].filter(([id]) => matches(id)
   console.log(`## ${entity.name} (${id})`)
   if (showText) console.log(`BOOK: ${(entity.text as { plain?: string } | undefined)?.plain ?? '(no text)'}\n`)
   // One entity the renderer can't read shouldn't hide the rest of the corpus
-  try { for (const line of r.entity(entity)) console.log(line) } catch (e) { console.log(`[render error: ${(e as Error).message}]`); process.exitCode = 1 }
+  try { for (const line of r.entity(entity)) console.log(line) } catch (e) { console.log(`[render error: ${(e as Error).message}]`); if (process.env.STACK) console.log((e as Error).stack); process.exitCode = 1 }
   console.log()
 }

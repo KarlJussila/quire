@@ -11,11 +11,61 @@
   },
   "group": "group:metamagic",
   "effects": [],
-  "activities": [],
-  "gaps": [
+  "activities": [
     {
-      "category": "roll",
-      "name": "Spend 1 Sorcery Point to choose up to max(1, your Charisma modifier) original spell targets to automatically succeed on their saves."
+      "key": "careful-spell",
+      "name": "Careful Spell",
+      "trigger": {
+        "event": "event:activity-used",
+        "by": "self",
+        "match": {
+          "spell": {
+            "kind": "spell"
+          }
+        },
+        "when": {
+          "activity": {
+            "kind": "activity",
+            "where": {
+              "match": {
+                "delivery": {
+                  "save": true
+                }
+              }
+            }
+          }
+        }
+      },
+      "cost": [
+        {
+          "resource": "sorcery-points",
+          "amount": 1
+        }
+      ],
+      "target": {
+        "count": {
+          "atMost": {
+            "max": [
+              1,
+              "modifiers.ability:cha"
+            ]
+          }
+        },
+        "who": {
+          "pool": "any"
+        }
+      },
+      "outcomes": [
+        {
+          "prose": {
+            "text": "The chosen creatures, who must be among those the spell forces to save, automatically succeed on their saving throws against it.",
+            "gap": {
+              "category": "spell-mechanics",
+              "name": "careful spell"
+            }
+          }
+        }
+      ]
     }
   ]
 }

@@ -10,12 +10,52 @@
     "wording": "srd"
   },
   "group": "group:metamagic",
-  "effects": [],
+  "effects": [
+    {
+      "type": "change",
+      "of": {
+        "kind": "activity",
+        "where": {
+          "all": [
+            {
+              "activity": "cast"
+            },
+            {
+              "spell": {
+                "kind": "spell"
+              }
+            },
+            {
+              "match": {
+                "cost": {
+                  "resource": "action"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "set": {
+        "cost": {
+          "$replace": [
+            {
+              "resource": "bonus-action"
+            },
+            {
+              "resource": "sorcery-points",
+              "amount": 2
+            }
+          ]
+        }
+      },
+      "variant": "quickened-spell"
+    }
+  ],
   "activities": [],
   "gaps": [
     {
       "category": "feature-mechanics",
-      "name": "For this casting, change an action casting time to a Bonus Action for 2 Sorcery Points while preserving other costs and eligibility; prohibit it after a level 1+ spell this turn and prohibit a later level 1+ spell."
+      "name": "You can't quicken a spell if you've already cast a spell of level 1 or higher this turn, nor cast one after quickening a spell this turn."
     }
   ]
 }

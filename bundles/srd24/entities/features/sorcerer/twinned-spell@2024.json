@@ -11,11 +11,36 @@
   },
   "group": "group:metamagic",
   "effects": [],
-  "activities": [],
-  "gaps": [
+  "activities": [
     {
-      "category": "spell-mechanics",
-      "name": "Spend 1 Sorcery Point to increase a qualifying spell’s effective level by 1 for this casting."
+      "key": "twinned-spell",
+      "name": "Twinned Spell",
+      "trigger": {
+        "event": "event:activity-used",
+        "by": "self",
+        "match": {
+          "spell": {
+            "kind": "spell"
+          }
+        }
+      },
+      "cost": [
+        {
+          "resource": "sorcery-points",
+          "amount": 1
+        }
+      ],
+      "outcomes": [
+        {
+          "prose": {
+            "text": "The spell must be one that targets an additional creature when cast with a higher-level slot; its effective level rises by 1 for this casting.",
+            "gap": {
+              "category": "spell-mechanics",
+              "name": "one level higher"
+            }
+          }
+        }
+      ]
     }
   ]
 }

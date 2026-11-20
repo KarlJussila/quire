@@ -11,11 +11,54 @@
   },
   "group": "group:metamagic",
   "effects": [],
-  "activities": [],
-  "gaps": [
+  "activities": [
     {
-      "category": "roll",
-      "name": "Spend 2 Sorcery Points to give one original spell target Disadvantage on all saves against that spell."
+      "key": "heightened-spell",
+      "name": "Heightened Spell",
+      "trigger": {
+        "event": "event:activity-used",
+        "by": "self",
+        "match": {
+          "spell": {
+            "kind": "spell"
+          }
+        },
+        "when": {
+          "activity": {
+            "kind": "activity",
+            "where": {
+              "match": {
+                "delivery": {
+                  "save": true
+                }
+              }
+            }
+          }
+        }
+      },
+      "cost": [
+        {
+          "resource": "sorcery-points",
+          "amount": 2
+        }
+      ],
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any"
+        }
+      },
+      "outcomes": [
+        {
+          "prose": {
+            "text": "The chosen target, one of the spell's, has disadvantage on its saving throws against the spell.",
+            "gap": {
+              "category": "spell-mechanics",
+              "name": "disadvantage against this spell"
+            }
+          }
+        }
+      ]
     }
   ]
 }

@@ -11,11 +11,39 @@
   },
   "group": "group:metamagic",
   "effects": [],
-  "activities": [],
-  "gaps": [
+  "activities": [
     {
-      "category": "roll",
-      "name": "Spend 1 Sorcery Point to reroll up to max(1, your Charisma modifier) of a spell’s damage dice and use the new rolls."
+      "key": "empowered-spell",
+      "name": "Empowered Spell",
+      "trigger": {
+        "event": "event:roll-made",
+        "by": "self",
+        "match": {
+          "roll": "roll:damage"
+        },
+        "when": {
+          "spell": {
+            "kind": "spell"
+          }
+        }
+      },
+      "cost": [
+        {
+          "resource": "sorcery-points",
+          "amount": 1
+        }
+      ],
+      "outcomes": [
+        {
+          "prose": {
+            "text": "Reroll up to your Charisma modifier (minimum one) of the damage dice; you must use the new rolls. This can be used with another Metamagic option on the same casting.",
+            "gap": {
+              "category": "spell-mechanics",
+              "name": "rerolling some of the dice"
+            }
+          }
+        }
+      ]
     }
   ]
 }

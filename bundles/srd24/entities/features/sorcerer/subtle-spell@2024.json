@@ -10,12 +10,117 @@
     "wording": "srd"
   },
   "group": "group:metamagic",
-  "effects": [],
-  "activities": [],
-  "gaps": [
+  "effects": [
     {
-      "category": "feature-mechanics",
-      "name": "For this casting, remove Verbal, Somatic, and unconsumed, unpriced Material components while retaining consumed or priced Material components."
+      "type": "change",
+      "of": {
+        "kind": "spell",
+        "where": {
+          "all": [
+            {
+              "not": {
+                "match": {
+                  "components": {
+                    "material": {
+                      "parts": true
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "any": [
+                {
+                  "match": {
+                    "components": {
+                      "verbal": true
+                    }
+                  }
+                },
+                {
+                  "match": {
+                    "components": {
+                      "somatic": true
+                    }
+                  }
+                },
+                {
+                  "match": {
+                    "components": {
+                      "material": true
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "variant": "subtle-spell",
+      "set": {
+        "components": {
+          "verbal": {
+            "$delete": true
+          },
+          "somatic": {
+            "$delete": true
+          },
+          "material": {
+            "$delete": true
+          }
+        },
+        "activities": {
+          "cast": {
+            "cost": {
+              "$append": [
+                {
+                  "resource": "sorcery-points",
+                  "amount": 1
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "change",
+      "of": {
+        "kind": "spell",
+        "where": {
+          "match": {
+            "components": {
+              "material": {
+                "parts": true
+              }
+            }
+          }
+        }
+      },
+      "variant": "subtle-spell",
+      "set": {
+        "components": {
+          "verbal": {
+            "$delete": true
+          },
+          "somatic": {
+            "$delete": true
+          }
+        },
+        "activities": {
+          "cast": {
+            "cost": {
+              "$append": [
+                {
+                  "resource": "sorcery-points",
+                  "amount": 1
+                }
+              ]
+            }
+          }
+        }
+      }
     }
-  ]
+  ],
+  "activities": []
 }
