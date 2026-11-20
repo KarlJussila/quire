@@ -35,7 +35,37 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "area": {
+        "shape": "area-shape:sphere",
+        "size": 30,
+        "origin": "point",
+        "affects": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:wis"
+        }
+      },
+      "outcomes": [
+        {
+          "applyState": {
+            "state": "condition:frightened",
+            "repeatSave": {
+              "onFailure": [
+                {
+                  "damage": {
+                    "amount": "4d10",
+                    "type": "damage-type:psychic"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }

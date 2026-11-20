@@ -36,37 +36,48 @@
         "upTo": true
       },
       "concentration": true,
-      "area": {
-        "shape": "area-shape:square",
-        "size": 20,
-        "origin": "point",
-        "affects": {
-          "pool": "any"
-        }
-      },
-      "delivery": {
-        "save": {
-          "ability": "ability:str"
-        }
-      },
       "outcomes": [
         {
-          "applyState": {
-            "state": "condition:restrained",
-            "escape": {
-              "check": {
+          "to": "self",
+          "zone": {
+            "anchor": "point",
+            "area": {
+              "shape": "area-shape:square",
+              "size": 20
+            },
+            "terrain": "difficult"
+          }
+        },
+        {
+          "then": {
+            "area": {
+              "shape": "area-shape:square",
+              "size": 20,
+              "origin": "point",
+              "affects": {
+                "pool": "any"
+              }
+            },
+            "delivery": {
+              "save": {
                 "ability": "ability:str"
               }
-            }
+            },
+            "outcomes": [
+              {
+                "applyState": {
+                  "state": "condition:restrained",
+                  "escape": {
+                    "check": {
+                      "ability": "ability:str"
+                    }
+                  }
+                }
+              }
+            ]
           }
         }
       ]
-    }
-  ],
-  "gaps": [
-    {
-      "category": "spell-mechanics",
-      "name": "The area is difficult terrain for the duration."
     }
   ]
 }

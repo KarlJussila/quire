@@ -789,6 +789,7 @@ export function renderer(nameOf: (id: string) => string) {
     if ('roll' in p) return `it is ${rolls(p)}`
     if ('size' in p) return `${h.s} ${be(h)} ${sizeBound(p.size)}`
     if ('creatureType' in p || 'creatureTag' in p) return `${h.you ? 'it' : h.s} is ${list(asArray(p.creatureType ?? p.creatureTag).map((t: string) => `${/^[aeiou]/i.test(name(t)) ? 'an' : 'a'} ${name(t)}`), 'or')}`
+    if ('alignment' in p) return `${h.you ? 'you are' : `${h.s} is`} ${list(asArray(p.alignment).map(lower), 'or')}`
     if ('against' in p) return `it is against ${againstNoun(p.against)}`
     if ('sense' in p) return `${h.s} ${verb(h, 'have')} ${lower(p.sense)}`
     if ('restricted' in p) return `${h.s} can't ${lower(p.restricted)}`
@@ -1475,6 +1476,15 @@ export function renderer(nameOf: (id: string) => string) {
         const lasts = a.duration && typeof a.duration === 'object' ? ` for ${value(a.duration.amount)} ${a.duration.unit}${a.duration.amount === 1 ? '' : 's'}` : ''
         const until = a.ends?.length ? ` until ${list(within(inside, () => a.ends.map((t: N) => trigger(t).until)), 'or')}` : ''
         const from = a.source ? `, with ${roleSubject(a.source).obj} as the source` : ''
+        // "; at the end of each of its turns, it repeats the save, ending the effect on a success"
+        const rs = a.repeatSave
+        const again = !rs ? '' : within(inside, () => {
+          const when = rs.on ? trigger(rs.on).when.replace(/^when /, '') : `at the end of each of ${s.poss} turns`
+          const fail = (os: N[]) => list(os.map((x: N) => outcome(x, s)))
+          const result = rs.tally ? `; after ${rs.tally.successes.count} successes the effect ends, and after ${rs.tally.failures.count} failures ${fail(rs.tally.failures.outcomes)}`
+            : `, ending the effect on a success${rs.onFailure ? `; on a failure, ${fail(rs.onFailure)}` : ''}`
+          return `; ${when}, ${s.s} ${verb(s, 'make')} ${rs.ability ? `a ${name(rs.ability)}` : 'the'} saving throw again${result}`
+        })
         const become = (id: string) => (/^\w+ing\b/.test(lower(id)) ? (s.you ? 'start' : 'starts') : s.you ? 'become' : 'becomes')
         // A state picked earlier: "you gain the environment you chose"
         if (a.state.chosen) return `${s.s} ${verb(s, 'gain')} the ${humanize(a.state.chosen)} ${s.you ? 'you' : 'it'} chose${from}${lasts}${until}`
@@ -1488,12 +1498,12 @@ export function renderer(nameOf: (id: string) => string) {
             : `${s.s} ${verb(s, 'gain')} ${chooseNoun(c)}${from}${lasts}${until}`
         }
         if (typeof a.state === 'string') return adjState(a.state)
-          ? `${s.s} ${become(a.state)} ${lower(a.state)}${from}${lasts}${until}` : `${s.s} ${verb(s, 'gain')} ${stateName(a.state)}${from}${lasts}${until}`
+          ? `${s.s} ${become(a.state)} ${lower(a.state)}${from}${lasts}${until}${again}` : `${s.s} ${verb(s, 'gain')} ${stateName(a.state)}${from}${lasts}${until}${again}`
         return within(inside, () => {
           const parts = [...(a.state.activities ?? []).map((x: N) => `${s.you ? 'you gain' : `${s.s} gains`} ${x.name ?? cap(humanize(x.key))} (${uncap(activity(x)).replace(/\.$/, '')})`),
             ...(a.state.effects ?? []).map((e: N) => uncap(effect(e)).replace(/\.$/, ''))]
           const gated = a.state.when ? gateWord(a.state.when) : ''
-          return `${until.trim()}${gated ? `,${gated}` : ''}, ${list(parts)}${lasts}`.replace(/^, /, '')
+          return `${until.trim()}${gated ? `,${gated}` : ''}, ${list(parts)}${lasts}${again}`.replace(/^, /, '')
         })
       }
       if ('replace' in o) {
@@ -1555,7 +1565,8 @@ export function renderer(nameOf: (id: string) => string) {
       if ('move' in o) {
         const m = o.move
         const toward = m.toward?.awayFrom === 'self' ? ' away from you' : ''
-        if (m.kind === 'fall') return `${s.s} ${verb(s, 'fall')}`
+        if (m.kind === 'fall') return `${s.s} ${verb(s, 'fall')}${m.toward === 'up' ? ' upward' : ''}`
+        if (m.kind === 'plane') return `${s.s} ${be(s)} sent to ${m.plane ? name(m.plane) : 'another plane'}`
         if (m.kind === 'swap') return `${s.s} ${verb(s, 'swap')} places with the target`
         if (m.kind === 'teleport') return `${s.s} ${verb(s, 'teleport')}${m.distance !== undefined ? ` up to ${value(m.distance)} feet` : ''}${m.where ? ` to an unoccupied space ${relative(m.where)}` : ''}`
         if (m.where) {
@@ -1618,8 +1629,13 @@ export function renderer(nameOf: (id: string) => string) {
         const where = z.anchor === 'self' ? (lower(z.area.shape) === 'emanation' ? ` ${value(z.area.size)} feet around ${s.obj}` : ` from ${s.obj}`) : ''
         const size = z.anchor === 'self' && lower(z.area.shape) === 'emanation' ? 'an area' : `a ${value(z.area.size)}-foot ${lower(z.area.shape)}`
         const lasts = z.duration && typeof z.duration === 'object' ? ` for ${value(z.duration.amount)} ${z.duration.unit}${z.duration.amount === 1 ? '' : 's'}` : ''
-        const rules = [...(z.effects ?? []).map((e: N) => uncap(effect(e)).replace(/\.$/, '')), ...(z.on ?? []).map((r: N) => `${list(asArray(r.on).map((x: N) => trigger(x).when), 'or')}, ${step(r.step)}`)]
-        return `${size}${where} is affected${lasts}${rules.length ? `: ${rules.join('; ')}` : ''}`
+        const inArea: Record<string, string> = { 'event:moved': 'enters the area or moves within it', 'event:turn-start': 'starts its turn there', 'event:turn-end': 'ends its turn there' }
+        const when = (x: N) => x.subject === undefined && inArea[x.event] ? `a creature ${inArea[x.event]}` : trigger(x).when.replace(/^when /, '')
+        const ground = [z.terrain && `${z.terrain} terrain`, z.obscured && `${z.obscured === 'heavy' ? 'heavily' : 'lightly'} obscured`, z.cover && `${z.cover} cover`].filter(Boolean)
+        const rules = [...ground.length ? [`it is ${list(ground)}`] : [], ...within({ self: third('an affected creature') }, () => (z.effects ?? []).map((e: N) => uncap(effect(e)).replace(/\.$/, ''))),
+          // a zone's source is whoever made it
+          ...within({ source: roleSubject('self') }, () => (z.on ?? []).map((r: N) => `when ${list(asArray(r.on).map(when), 'or')}, ${step(r.step, third('that creature'))}${r.uses?.max === 1 ? ' (at most once per turn for each creature)' : ''}`))]
+        return `${size}${where}${z.anchor === 'point' ? ' at a point you choose' : ''} is affected${lasts}${rules.length ? `: ${rules.join('; ')}` : ''}`
       }
       if ('cast' in o) {
         const c = o.cast
@@ -1690,7 +1706,7 @@ export function renderer(nameOf: (id: string) => string) {
     }
     const after = (st.area || /^each /.test(tgt.s)) && !w ? third('it') : tgt
     let s: string
-    if (!d) s = choose + outs(st.outcomes, w || st.area ? tgt : me)
+    if (!d) s = choose + outs(st.outcomes, w || st.area || (around && !around.you) ? tgt : me)
     else if ('attack' in d) {
       const bonus = (d.attack.bonus ? ` with a bonus of ${value(d.attack.bonus)}` : '')
         + (st.range?.distance !== undefined ? ` (range ${value(st.range.distance)}${st.range.long !== undefined ? `/${value(st.range.long)}` : ''} feet)` : '')
@@ -1793,6 +1809,7 @@ export function renderer(nameOf: (id: string) => string) {
     else if (costs.length && costs[0].startsWith('movement')) lead = `${cond ? `${cap(cond)}, you` : 'You'} can spend ${list(costs)} to `
     else if (costs.length && !['an action', 'a bonus action', 'your reaction'].includes(costs[0])) lead = `${cond ? `${cap(cond).replace(/^If you finish/, 'When you finish')}, you` : 'You'} can spend ${list(costs)} to `
     else if (costs.length) lead = `As ${costs[0] === 'your reaction' ? 'a reaction' : costs[0]}${named}${costs.length > 1 ? ` and ${list(costs.slice(1))}` : ''}${cond ? `, ${cond}` : ''}, `
+    else if (a.time) lead = `Over ${value(a.time.amount)} ${a.time.unit}${a.time.amount === 1 ? '' : 's'}${cond ? `, ${cond}` : ''}, `
     else lead = `At any time (no action required)${cond ? `, ${cond}` : ''}, `
     // "you can make" reads better than "you can you make"
     let joined: string

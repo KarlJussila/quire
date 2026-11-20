@@ -32,7 +32,33 @@
       "range": {
         "distance": 60
       },
-      "duration": "instant"
+      "duration": "instant",
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        }
+      },
+      "outcomes": [
+        {
+          "kill": {},
+          "when": {
+            "creature": "target",
+            "where": {
+              "compare": "hp.current",
+              "atMost": 100
+            }
+          }
+        }
+      ]
     }
   ]
 }

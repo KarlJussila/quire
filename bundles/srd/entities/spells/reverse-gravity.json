@@ -40,7 +40,35 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "area": {
+        "shape": "area-shape:cylinder",
+        "size": 50,
+        "height": 100,
+        "origin": "point",
+        "affects": {
+          "pool": "any"
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:dex"
+        }
+      },
+      "outcomes": [
+        {
+          "move": {
+            "kind": "fall",
+            "toward": "up"
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "The save is the creature grabbing a fixed object it can reach; anchored creatures and objects don't fall. Whatever reaches the top without striking anything stays there for the duration, and everything falls back down when the spell ends."
     }
   ]
 }

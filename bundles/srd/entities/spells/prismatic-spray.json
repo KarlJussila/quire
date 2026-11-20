@@ -128,15 +128,24 @@
                 "outcomes": [
                   {
                     "applyState": {
-                      "state": "condition:restrained"
-                    }
-                  },
-                  {
-                    "prose": {
-                      "text": "It makes a Constitution save at the end of each of its turns: three successes end the spell, three failures turn it to stone (petrified).",
-                      "gap": {
-                        "category": "spell-mechanics",
-                        "name": "three saves to petrification"
+                      "state": "condition:restrained",
+                      "repeatSave": {
+                        "ability": "ability:con",
+                        "tally": {
+                          "successes": {
+                            "count": 3
+                          },
+                          "failures": {
+                            "count": 3,
+                            "outcomes": [
+                              {
+                                "applyState": {
+                                  "state": "condition:petrified"
+                                }
+                              }
+                            ]
+                          }
+                        }
                       }
                     }
                   }
@@ -150,15 +159,35 @@
                 "outcomes": [
                   {
                     "applyState": {
-                      "state": "condition:blinded"
-                    }
-                  },
-                  {
-                    "prose": {
-                      "text": "It makes a Wisdom save at the start of your next turn: a success ends the blindness, a failure sends it to another plane of the DM's choosing.",
-                      "gap": {
-                        "category": "spell-mechanics",
-                        "name": "banishing ray"
+                      "state": "condition:blinded",
+                      "repeatSave": {
+                        "on": {
+                          "event": "event:turn-start",
+                          "subject": "source",
+                          "next": true
+                        },
+                        "ability": "ability:wis",
+                        "onFailure": [
+                          {
+                            "move": {
+                              "kind": "plane"
+                            }
+                          },
+                          {
+                            "endState": {
+                              "state": "condition:blinded"
+                            }
+                          },
+                          {
+                            "prose": {
+                              "text": "The DM chooses the plane: usually its home plane if it is elsewhere, or else the Astral or Ethereal Plane.",
+                              "gap": {
+                                "category": "spell-mechanics",
+                                "name": "which plane"
+                              }
+                            }
+                          }
+                        ]
                       }
                     }
                   }

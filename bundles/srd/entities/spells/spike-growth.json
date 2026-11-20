@@ -39,7 +39,45 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "outcomes": [
+        {
+          "to": "self",
+          "zone": {
+            "anchor": "point",
+            "area": {
+              "shape": "area-shape:circle",
+              "size": 20
+            },
+            "terrain": "difficult",
+            "on": [
+              {
+                "on": [
+                  {
+                    "event": "event:moved"
+                  }
+                ],
+                "step": {
+                  "outcomes": [
+                    {
+                      "damage": {
+                        "amount": "2d4",
+                        "type": "damage-type:piercing"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "The damage is 2d4 for every 5 feet a creature moves in the area; a creature that can't see the area when the spell is cast needs a Wisdom (Perception) check against your spell save DC to know it is hazardous."
     }
   ]
 }

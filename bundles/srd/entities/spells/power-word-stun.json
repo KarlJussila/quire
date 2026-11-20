@@ -38,7 +38,38 @@
       "range": {
         "distance": 60
       },
-      "duration": "instant"
+      "duration": "instant",
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        }
+      },
+      "outcomes": [
+        {
+          "applyState": {
+            "state": "condition:stunned",
+            "repeatSave": {
+              "ability": "ability:con"
+            }
+          },
+          "when": {
+            "creature": "target",
+            "where": {
+              "compare": "hp.current",
+              "atMost": 150
+            }
+          }
+        }
+      ]
     }
   ]
 }

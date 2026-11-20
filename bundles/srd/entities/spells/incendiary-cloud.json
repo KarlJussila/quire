@@ -36,7 +36,94 @@
         "unit": "minute",
         "upTo": true
       },
-      "concentration": true
+      "concentration": true,
+      "outcomes": [
+        {
+          "to": "self",
+          "zone": {
+            "anchor": "point",
+            "area": {
+              "shape": "area-shape:sphere",
+              "size": 20
+            },
+            "obscured": "heavy",
+            "on": [
+              {
+                "on": [
+                  {
+                    "event": "event:moved"
+                  },
+                  {
+                    "event": "event:turn-end"
+                  }
+                ],
+                "step": {
+                  "delivery": {
+                    "save": {
+                      "ability": "ability:dex"
+                    }
+                  },
+                  "outcomes": [
+                    {
+                      "damage": {
+                        "amount": "10d8",
+                        "type": "damage-type:fire"
+                      }
+                    }
+                  ],
+                  "otherwise": "half"
+                },
+                "uses": {
+                  "max": 1,
+                  "recover": [
+                    {
+                      "on": {
+                        "event": "event:turn-start",
+                        "subject": {
+                          "pool": "any"
+                        }
+                      },
+                      "amount": "all"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "then": {
+            "area": {
+              "shape": "area-shape:sphere",
+              "size": 20,
+              "origin": "point",
+              "affects": {
+                "pool": "any"
+              }
+            },
+            "delivery": {
+              "save": {
+                "ability": "ability:dex"
+              }
+            },
+            "outcomes": [
+              {
+                "damage": {
+                  "amount": "10d8",
+                  "type": "damage-type:fire"
+                }
+              }
+            ],
+            "otherwise": "half"
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "The cloud moves 10 feet directly away from you, in a direction you choose, at the start of each of your turns; a wind of at least 10 miles per hour disperses it."
     }
   ]
 }

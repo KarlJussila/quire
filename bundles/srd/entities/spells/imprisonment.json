@@ -41,7 +41,128 @@
       "range": {
         "distance": 30
       },
-      "duration": "until-dispelled"
+      "duration": "until-dispelled",
+      "target": {
+        "count": 1,
+        "who": {
+          "pool": "any",
+          "where": {
+            "all": [
+              {
+                "perceived": "sight",
+                "by": "self"
+              }
+            ]
+          }
+        }
+      },
+      "delivery": {
+        "save": {
+          "ability": "ability:wis"
+        }
+      },
+      "outcomes": [
+        {
+          "choose": {
+            "key": "form",
+            "name": "Imprisonment",
+            "by": "self",
+            "from": [
+              {
+                "name": "Burial",
+                "of": [
+                  {
+                    "prose": {
+                      "text": "The target is entombed far beneath the earth in a sphere of force that nothing can pass through, teleport into, or leave by planar travel.",
+                      "gap": {
+                        "category": "spell-mechanics",
+                        "name": "burial"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "Chaining",
+                "of": [
+                  {
+                    "applyState": {
+                      "state": "condition:restrained"
+                    }
+                  },
+                  {
+                    "prose": {
+                      "text": "The target can't move or be moved by any means.",
+                      "gap": {
+                        "category": "spell-mechanics",
+                        "name": "chaining"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "Hedged Prison",
+                "of": [
+                  {
+                    "move": {
+                      "kind": "plane"
+                    }
+                  },
+                  {
+                    "prose": {
+                      "text": "The plane is a tiny demiplane warded against teleportation and planar travel: a labyrinth, cage, tower, or similar structure of your choice.",
+                      "gap": {
+                        "category": "spell-mechanics",
+                        "name": "hedged prison"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "Minimus Containment",
+                "of": [
+                  {
+                    "prose": {
+                      "text": "The target shrinks to 1 inch tall inside a gemstone that light passes through and nothing else, and that can't be cut or broken.",
+                      "gap": {
+                        "category": "spell-mechanics",
+                        "name": "minimus containment"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "Slumber",
+                "of": [
+                  {
+                    "applyState": {
+                      "state": "condition:unconscious"
+                    }
+                  },
+                  {
+                    "prose": {
+                      "text": "Nothing can wake it.",
+                      "gap": {
+                        "category": "spell-mechanics",
+                        "name": "slumber"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "category": "spell-mechanics",
+      "name": "A target that succeeds is immune to this spell from you. While bound it needs no air, food, or drink, doesn't age, and divination can't find it. You set a condition that ends the spell; only a 9th-level dispel magic ends it otherwise; one special component holds one prison at a time."
     }
   ]
 }
