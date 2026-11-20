@@ -1,5 +1,5 @@
 // The creature paths loaded rules compute (design/model/roles-and-values.md, "Paths"). A
-// `resource` effect computes its pool: `pools.<key>.max` and `.current`, and each field it
+// `resource` effect computes its pool: `pools.<key>.max`, `.spent`, and `.current`, and each field it
 // declares (`die`, `dc`); an activity's `uses` is a pool by the activity's key. A `change` on the creature that gives a field its starting value (`$base`)
 // or sets it outright (`$replace`, or a plain value) computes that field: a rule computing `sanity` makes `sanity` readable.
 // Each is a list of segments; `*` is any key (`$where: true`, or an entry picked in play).
@@ -27,9 +27,9 @@ export function suppliedPaths(entities: Iterable<unknown>): string[][] {
     if (Array.isArray(x)) { x.forEach(walk); return }
     if (!plain(x)) return
     if (x.type === 'resource' && typeof x.key === 'string')
-      for (const f of ['max', 'current', ...Object.keys(x).filter((k) => !['type', 'key', 'recover', 'when', 'group'].includes(k))])
+      for (const f of ['max', 'spent', 'current', ...Object.keys(x).filter((k) => !['type', 'key', 'recover', 'when', 'group'].includes(k))])
         out.push(['pools', x.key, f])
-    if (typeof x.key === 'string' && plain(x.uses)) out.push(['pools', x.key, 'max'], ['pools', x.key, 'current'])
+    if (typeof x.key === 'string' && plain(x.uses)) out.push(['pools', x.key, 'max'], ['pools', x.key, 'spent'], ['pools', x.key, 'current'])
     if (x.type === 'change' && x.of === undefined) writes(x.set, [], out)
     if (x.type === 'proficiency') out.push(['proficiencies', '*'])
     Object.values(x).forEach(walk)

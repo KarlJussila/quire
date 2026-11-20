@@ -259,3 +259,14 @@ test('a filter of activities by a spell prepared: a prepared Ritual spell can be
   assert.deepEqual(casts('spell:fireball@2024'), [['cast', undefined]], 'not a Ritual spell')
   assert.ok(!got.unevaluated.some((n) => /filter of activities/.test(n.message)))
 })
+
+test('a spell a feature adds to a class list can be picked from that list', () => {
+  // The Fiend adds Burning Hands to the Warlock list, so a Fiend Warlock can learn it
+  const warlock = { ...ilsa, firstClass: 'class:warlock', bundles: ['core', 'srd'], classes: { 'class:warlock': [
+    { hp: 8, chosen: { 'feature:warlock/otherworldly-patron': { subclass: 'subclass:warlock/the-fiend' },
+      'feature:warlock/pact-magic': { known: ['spell:burning-hands'] } } }] } } as Character
+  const picks = (c: Character) => workOut(load(['core', 'srd']), c).picks.filter((p) => p.message.includes('burning-hands'))
+  assert.deepEqual(picks(warlock), [])
+  const none = { ...warlock, classes: { 'class:warlock': [{ hp: 8, chosen: { 'feature:warlock/pact-magic': { known: ['spell:burning-hands'] } } }] } } as Character
+  assert.equal(picks(none).length, 1, 'without the patron it is not a Warlock spell')
+})

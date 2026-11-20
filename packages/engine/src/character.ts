@@ -229,13 +229,31 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     return Object.fromEntries(Object.entries(pattern).map(([k, v]) => [k,
       (k === 'atLeast' || k === 'atMost') && typeof v !== 'number' && holder ? number(v, holder) : bounded(v, holder)]))
   }
+  /** A spell with the lists the character's rules add it to: a spell a patron adds to the Warlock list is a Warlock spell for them. */
+  let listing = false
+  const listed = (e: Entity): Entity => {
+    if (!e.id.startsWith('spell:') || listing) return e
+    listing = true
+    try {
+      const extra = new Set<string>()
+      for (const g of gained) for (const eff of list(g.entity.effects)) {
+        if (!plain(eff) || eff.type !== 'spell-list') continue
+        const named = Array.isArray(eff.spells) ? eff.spells.some((x) => typeof x === 'string' && (matches(x, e.id) || matches(e.id, x))) : candidateFits(e, eff.spells, g)
+        if (!named) continue
+        // "spellcasting": every list of a class the character casts spells from
+        if (eff.list === 'spellcasting') { for (const c of Object.keys((read('spellcasting') ?? {}) as O)) if (c.startsWith('class:')) extra.add(c) }
+        else if (typeof eff.list === 'string') extra.add(eff.list)
+      }
+      return extra.size ? { ...e, lists: [...new Set([...list(e.lists) as string[], ...extra])] } : e
+    } finally { listing = false }
+  }
   const candidateFits = (e: Entity, where: unknown, holder?: Gained): boolean => {
     if (!plain(where)) throw new Unknown(`the filter ${JSON.stringify(where)}`)
     if (Array.isArray(where.all)) return where.all.every((w) => candidateFits(e, w, holder))
     if (Array.isArray(where.any)) return where.any.some((w) => candidateFits(e, w, holder))
     if ('not' in where) return !candidateFits(e, where.not, holder)
     if ('group' in where && where.for === undefined) return list(where.group).some((g) => groupsOf(e).has(g as string))
-    if (plain(where.match)) return fitsPattern(e, bounded(where.match, holder) as O)
+    if (plain(where.match)) return fitsPattern(listed(e), bounded(where.match, holder) as O)
     if ('is' in where && typeof where.is === 'string') return matches(where.is, e.id)
     // One of the picks of another choice: a Wizard prepares from the spells in the spellbook
     if (plain(where.is) && typeof where.is.chosen === 'string' && holder) {
@@ -894,6 +912,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     if (k === 'via') return list(want).includes(attack.via)
     if (k === 'hands') return list(want).includes(attack.hands)
     if (k === 'item') {
+      // The item picked in a choice: the weapon a feature picked to fight with
+      if (plain(want) && (plain(want.choose) || typeof want.chosen === 'string')) return list(bounded(want, holder)).some((id) => withAttack(attack, { item: id }, holder))
       if (typeof attack.item === 'string') return want === true || want === attack.item
       const it = attack.item as Gained | undefined
       if (!it) return false
