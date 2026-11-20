@@ -18,6 +18,8 @@ const plain = (v: unknown): v is Record<string, any> => !!v && typeof v === 'obj
 const uncap = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
 const list = (xs: string[], and = 'and') =>
   xs.length <= 1 ? xs.join('') : xs.length === 2 ? `${xs[0]} ${and} ${xs[1]}` : `${xs.slice(0, -1).join(', ')}, ${and} ${xs.at(-1)}`
+// Alternatives that are each several things: "A and B; or C and D"
+const alternatives = (xs: string[]) => (xs.length > 2 && xs.some((x) => / and |, /.test(x)) ? `${xs.slice(0, -1).join('; ')}; or ${xs.at(-1)}` : list(xs, 'or'))
 const asArray = <T>(x: T | T[] | undefined): T[] => (x === undefined ? [] : Array.isArray(x) ? x : [x])
 const humanize = (k: string) => k.replace(/-/g, ' ').replace(/([a-z])([A-Z])/g, (_m, a, b) => `${a} ${b.toLowerCase()}`) // "damage-die", "damageDie": "damage die"
 const singular = (k: string) => { const h = humanize(k); return /sses$/.test(h) ? h.slice(0, -2) : /ures$/.test(h) ? h.slice(0, -1) : h.replace(/s$/, '') }
@@ -316,6 +318,8 @@ export function renderer(nameOf: (id: string) => string) {
     : c.value ? `the ${humanize(c.value)} of the chosen ${humanize(c.chosen)}`
     : c.from ? `the ${humanize(c.chosen)} chosen for ${nameOf(c.from)}`
     : `the chosen ${humanize(c.chosen)}`
+  // "a Fiend", or a pick: "of the creature type chosen for Favored Enemy"
+  const aType = (t: N): string => typeof t === 'object' && t && 'chosen' in t ? `of ${chosenNoun(t)}` : `${/^[aeiou]/i.test(name(t)) ? 'an' : 'a'} ${name(t)}`
   const name = (x: N): string => (typeof x === 'object' && x && 'chosen' in x ? chosenNoun(x)
     : typeof x === 'object' && x && 'choose' in x ? chooseNoun(x.choose) : nameOf(x))
 
@@ -659,7 +663,7 @@ export function renderer(nameOf: (id: string) => string) {
   function relative(p: N, plural = false): string {
     const is = plural ? 'are' : 'is', has = plural ? 'have' : 'has', cant = 'can\'t'
     if ('all' in p) return list(p.all.map((x: N) => relative(x, plural)))
-    if ('any' in p) return list(p.any.map((x: N) => relative(x, plural)), 'or')
+    if ('any' in p) return alternatives(p.any.map((x: N) => relative(x, plural)))
     if ('not' in p) {
       const q = p.not
       if ('perceived' in q) return `that ${roleSubject(q.by ?? 'self').s} ${cant} see`
@@ -688,7 +692,7 @@ export function renderer(nameOf: (id: string) => string) {
     if ('size' in p) return `that ${is} ${sizeBound(p.size)}`
     if ('group' in p && typeof p.group !== 'object' || Array.isArray(p.group))
       return `that ${is} ${list(asArray(p.group).map((g: string) => `${/^[aeiou]/i.test(name(g)) ? 'an' : 'a'} ${lower(g)}`), 'or')}`
-    if ('creatureType' in p || 'creatureTag' in p) return `that ${is} ${list(asArray(p.creatureType ?? p.creatureTag).map((t: string) => `${/^[aeiou]/i.test(name(t)) ? 'an' : 'a'} ${name(t)}`), 'or')}`
+    if ('creatureType' in p || 'creatureTag' in p) return `that ${is} ${list(asArray(p.creatureType ?? p.creatureTag).map(aType), 'or')}`
     if ('kind' in p) return `that ${is} ${plural ? `${p.kind}s` : `a ${p.kind}`}`
     // A number of the creature being considered: "that has half of its hit points or fewer"
     if ('compare' in p) return thatClause(about(plural ? THEY : third('it'), () => compareClause(p)))
@@ -742,7 +746,7 @@ export function renderer(nameOf: (id: string) => string) {
     if (parts.every((x: N) => ACTIVITY.some((k) => k in x)) && parts.some((x: N) => !['spends', 'dealsDamage', 'delivery'].some((k) => k in x)))
       return `${h.s} ${verb(h, parts.some((x: N) => 'activity' in x) ? 'use' : 'cast')} ${activityNoun(p)}`
     if ('all' in p) return list(p.all.map(clause))
-    if ('any' in p) return list(p.any.map(clause), 'or')
+    if ('any' in p) return alternatives(p.any.map(clause))
     if ('not' in p) {
       const q = p.not
       if ('has' in q && isState(q.has)) return adjState(q.has) ? `${h.s} ${h.you ? 'aren\'t' : 'isn\'t'} ${lower(q.has)}` : `${h.s} ${h.you ? 'don\'t' : 'doesn\'t'} have ${stateName(q.has)}`
@@ -758,7 +762,7 @@ export function renderer(nameOf: (id: string) => string) {
       if ('size' in q) return `${h.s} ${h.you ? 'aren\'t' : 'isn\'t'} ${sizeBound(q.size)}`
       if ('moved' in q) return `${h.s} ${h.you ? 'haven\'t' : 'hasn\'t'} moved this turn`
       if (['wearing', 'wielding', 'holding', 'equipped', 'carrying'].some((k) => k in q)) return clause(q).replace(/^(you|it) (have equipped|has equipped|\w+)/, (_m, w, v) => `${w} ${w === 'you' ? 'aren\'t' : 'isn\'t'} ${({ wear: 'wearing', wears: 'wearing', wield: 'wielding', wields: 'wielding', hold: 'holding', holds: 'holding', carry: 'carrying', carries: 'carrying', 'have equipped': 'using', 'has equipped': 'using' } as Record<string, string>)[v] ?? v}`)
-      if ('creatureType' in q) return `${h.you ? 'it' : h.s} isn't ${list(asArray(q.creatureType).map((t: string) => `${/^[aeiou]/i.test(name(t)) ? 'an' : 'a'} ${name(t)}`), 'or')}`
+      if ('creatureType' in q) return `${h.you ? 'it' : h.s} isn't ${list(asArray(q.creatureType).map(aType), 'or')}`
       if ('within' in q) return isReach(q.within) ? `${h.s} ${be(h)} out of ${distance(q.within)}` : `${h.s} ${be(h)} farther than ${distance(q.within)} from ${q.of ? who(q.of) : 'it'}`
       if ('natural' in q) return `the d20 doesn't show ${q.natural}`
       if ('mode' in q) return `${h.s} ${h.you ? 'don\'t' : 'doesn\'t'} have ${q.mode} on the roll`
@@ -798,6 +802,7 @@ export function renderer(nameOf: (id: string) => string) {
     if ('speed' in p) return `${h.s} ${verb(h, 'have')} a ${modeNoun(p.speed)} speed`
     if ('spellcaster' in p) return p.spellcaster ? `${h.s} can cast at least one spell` : `${h.s} can't cast spells`
     if ('has' in p && p.has === 'candidate') return `${h.s} already ${verb(h, 'have')} it`
+    if ('has' in p && plain(p.has) && 'chosen' in p.has) return `${h.s} ${be(h)} one of ${chosenNoun(p.has)}`
     if ('has' in p && typeof p.has === 'string' && p.has !== 'candidate') {
       const k = kindOf(p.has)
       if (p.chosen) return `${h.s} ${verb(h, 'have')} ${name(p.has)} with ${list(Object.values(p.chosen).flat().map((v) => (String(v).includes(':') ? name(v as string) : cap(humanize(v as string)))))}`
@@ -826,7 +831,7 @@ export function renderer(nameOf: (id: string) => string) {
     if ('dealsDamage' in p) return `it deals ${damageOf(p.dealsDamage)}`
     if ('roll' in p) return `it is ${rolls(p)}`
     if ('size' in p) return `${h.s} ${be(h)} ${sizeBound(p.size)}`
-    if ('creatureType' in p || 'creatureTag' in p) return `${h.you ? 'it' : h.s} is ${list(asArray(p.creatureType ?? p.creatureTag).map((t: string) => `${/^[aeiou]/i.test(name(t)) ? 'an' : 'a'} ${name(t)}`), 'or')}`
+    if ('creatureType' in p || 'creatureTag' in p) return `${h.you ? 'it' : h.s} is ${list(asArray(p.creatureType ?? p.creatureTag).map(aType), 'or')}`
     if ('alignment' in p) return `${h.you ? 'you are' : `${h.s} is`} ${list(asArray(p.alignment).map(lower), 'or')}`
     if ('against' in p) return `it is against ${againstNoun(p.against)}`
     if ('sense' in p) return `${h.s} ${verb(h, 'have')} ${lower(p.sense)}`
