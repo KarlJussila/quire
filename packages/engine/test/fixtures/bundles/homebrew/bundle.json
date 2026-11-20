@@ -1,6 +1,6 @@
 {
-  "id": "optional",
-  "name": "Optional Features",
+  "id": "homebrew",
+  "name": "Homebrew Test Content",
   "version": "0.1.0",
   "kind": "homebrew",
   "requires": [

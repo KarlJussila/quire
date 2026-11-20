@@ -271,11 +271,14 @@ test('a spell a feature adds to a class list can be picked from that list', () =
   assert.equal(picks(none).length, 1, 'without the patron it is not a Warlock spell')
 })
 
+// A Fighter 1 on the SRD with the homebrew test bundle, which adds Steady Recovery and Tinker's Knack at that level.
+const homebrew = loadDirs([...['core', 'srd'].map(bundleDir), new URL('./fixtures/bundles/homebrew', import.meta.url).pathname])
+const brewFighter = (chosen: Record<string, unknown> = {}, inventory: unknown[] = []) => workOut(homebrew, { ...ilsa, firstClass: 'class:fighter',
+  bundles: ['core', 'srd', 'homebrew'], inventory, classes: { 'class:fighter': [{ hp: 10, chosen: { 'feature:fighter/proficiencies': {
+    skills: ['skill:athletics', 'skill:perception'] }, 'feature:fighter/fighting-style': { 'fighting-style': 'feature:defense' }, ...chosen } }] } } as Character)
+
 test('an optional class feature is a pick at its level, and taking it drops the feature it replaces', () => {
-  const optional = loadDirs([...['core', 'srd'].map(bundleDir), new URL('./fixtures/bundles/optional', import.meta.url).pathname])
-  const fighter = (chosen: Record<string, unknown>) => workOut(optional, { ...ilsa, firstClass: 'class:fighter', bundles: ['core', 'srd', 'optional'],
-    classes: { 'class:fighter': [{ hp: 10, chosen: { 'feature:fighter/proficiencies': { skills: ['skill:athletics', 'skill:perception'] },
-      'feature:fighter/fighting-style': { 'fighting-style': 'feature:defense' }, ...chosen } }] } } as Character)
+  const fighter = (chosen: Record<string, unknown>) => brewFighter(chosen)
   const has = (c: ReturnType<typeof fighter>, id: string) => c.gained.some((g) => g.id === id)
   // Not taken: the class keeps Second Wind, and the choice needs no answer
   const plain = fighter({})
@@ -285,4 +288,21 @@ test('an optional class feature is a pick at its level, and taking it drops the 
   const taken = fighter({ 'class:fighter': { 'steady-recovery': 'feature:steady-recovery' } })
   assert.ok(has(taken, 'feature:steady-recovery') && !has(taken, 'feature:fighter/second-wind'))
   assert.equal(taken.read('pools.second-wind.max'), undefined, 'the replaced feature gives nothing')
+})
+
+test('expertise in "a tool you are proficient with" doubles the checks with each such tool and no other', () => {
+  const c = brewFighter()
+  const check = (tool: string) => c.roll({ roll: 'roll:check', ability: 'ability:int', tool }).total
+  const int = c.read('modifiers.ability:int') as number
+  assert.equal(check('item:smiths-tools'), int + 2 * (c.read('proficiencyBonus') as number))
+  assert.equal(check('item:cooks-utensils'), int)
+})
+
+test("a spell's attack with any weapon of a kind is each such carried weapon's attack, with what the spell adds", () => {
+  const c = brewFighter({}, [{ item: 'item:longsword', held: true }])
+  const line = (name: string) => { const a = c.attacks().find((x) => x.name === name); return a && [a.toHit.total, ...a.damage.map((d) => `${d.amount}${d.bonus.total ? `+${d.bonus.total}` : ''} ${d.type}`)] }
+  const weapon = line('Longsword: Attack')
+  assert.ok(weapon)
+  assert.deepEqual(line('Longsword: Ringing Strike'), [...weapon, '1d6 damage-type:thunder'])
+  assert.ok(line('Longsword: Ringing Strike (Versatile)'), 'the two-handed form too')
 })

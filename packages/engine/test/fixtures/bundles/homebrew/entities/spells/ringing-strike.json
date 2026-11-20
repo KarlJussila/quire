@@ -1,0 +1,65 @@
+{
+  "id": "spell:ringing-strike",
+  "name": "Ringing Strike",
+  "source": {
+    "book": "homebrew"
+  },
+  "text": {
+    "plain": "You make a melee attack with a weapon you are holding. On a hit, the target takes the weapon's normal damage and 1d6 extra thunder damage."
+  },
+  "level": 0,
+  "school": "spell-school:evocation",
+  "lists": [
+    "class:wizard"
+  ],
+  "components": {
+    "somatic": true
+  },
+  "activities": [
+    {
+      "key": "cast",
+      "action": "action:cast-a-spell",
+      "cost": [
+        {
+          "resource": "action"
+        }
+      ],
+      "range": {
+        "self": true
+      },
+      "duration": "instant",
+      "target": {
+        "who": {
+          "pool": "enemy",
+          "where": {
+            "within": 5,
+            "of": "self"
+          }
+        },
+        "count": 1
+      },
+      "delivery": {
+        "attack": {
+          "range": "melee",
+          "via": "weapon",
+          "reach": 5,
+          "item": {
+            "kind": "item",
+            "where": {
+              "match": {
+                "weapon": true
+              }
+            }
+          }
+        }
+      },
+      "effects": [
+        {
+          "type": "damage-bonus",
+          "amount": "1d6",
+          "damageType": "damage-type:thunder"
+        }
+      ]
+    }
+  ]
+}

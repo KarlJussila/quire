@@ -1,0 +1,46 @@
+{
+  "id": "feature:tinkers-knack",
+  "name": "Tinker's Knack",
+  "source": {
+    "book": "homebrew"
+  },
+  "text": {
+    "plain": "You are proficient with smith's tools, and your proficiency bonus is doubled for any ability check you make with a tool you are proficient with. You also know the Ringing Strike cantrip; Intelligence is your spellcasting ability for it."
+  },
+  "effects": [
+    {
+      "type": "proficiency",
+      "in": [
+        "item:smiths-tools"
+      ]
+    },
+    {
+      "type": "proficiency",
+      "in": [
+        {
+          "kind": "item",
+          "where": {
+            "all": [
+              {
+                "group": "group:tools"
+              },
+              {
+                "proficient": "candidate"
+              }
+            ]
+          }
+        }
+      ],
+      "level": "expertise"
+    },
+    {
+      "type": "spell-access",
+      "spells": [
+        "spell:ringing-strike"
+      ],
+      "how": "known",
+      "counts": false,
+      "ability": "ability:int"
+    }
+  ]
+}

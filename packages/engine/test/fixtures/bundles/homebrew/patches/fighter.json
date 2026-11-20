@@ -1,6 +1,6 @@
 {
   "source": {
-    "book": "optional"
+    "book": "homebrew"
   },
   "patches": [
     {
@@ -18,7 +18,8 @@
                   ],
                   "optional": true
                 }
-              }
+              },
+              "feature:tinkers-knack"
             ]
           }
         }

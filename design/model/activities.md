@@ -99,6 +99,13 @@ matches either, `{"via": ["weapon", "unarmed"]}`: under the 2014 rules an
 unarmed strike is a melee weapon attack, so Improved Critical and Divine
 Smite work with it.
 
+A spell whose attack is made with any weapon of a kind (`via: "weapon"`
+and an item filter: "a melee weapon you hold") is each carried weapon's
+attack that fits, two-handed forms included. The sheet lists it as
+"Longsword: Ringing Strike", with the weapon's bonus and damage and what
+the spell adds: its own outcomes' damage, and a `damage-bonus` among the
+activity's `effects` (the homebrew Ringing Strike's 1d6 thunder).
+
 **Variants stand beside the attack and don't combine.** An activity gets
 every plain change that applies, and then one more form for each change
 with a `variant`: a Monk's quarterstaff has its attack, the attack with the

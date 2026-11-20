@@ -320,7 +320,11 @@ to the rolls it can apply to, as advantage on them does, and the sheet lists
 it on each as holding at times. Its `in` can be a filter about the
 character: Natural Explorer's expertise is in `{kind: "skill", where:
 {proficient: "candidate"}}`, every skill the ranger is proficient in
-without it.
+without it. Other tests beside it in an `all` narrow the candidates: "a
+tool you are proficient with" is `{kind: "item", where: {all: [{group:
+"group:tools"}, {proficient: "candidate"}]}}`. Without it means without
+that effect only, so a feature that gives proficiency with one tool and
+expertise with the tools you have doubles that tool too.
 
 ### What a roll adds
 

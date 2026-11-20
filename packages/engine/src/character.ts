@@ -528,9 +528,16 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
    * proficient in" is every skill, each settled when it is read, without this feature's own proficiency. */
   type Proficient = { key: string; when?: O }
   const proficientIn = (entry: unknown, holder: Gained): Proficient[] | undefined => {
-    const asks = plain(entry) && typeof entry.kind === 'string' && plain(entry.where)
-      ? ['proficient', 'has'].find((k) => (entry.where as O)[k] === 'candidate') : undefined
-    if (asks) return ofKind((entry as O).kind as string).map((e) => ({ key: untagged(e.id), when: { ...(entry as O).where as O, [asks]: e.id } }))
+    // The test may stand beside others that narrow the candidates: "a tool you are proficient with".
+    const where = plain(entry) && typeof entry.kind === 'string' && plain(entry.where) ? entry.where : undefined
+    const parts = where ? (Array.isArray(where.all) ? where.all : [where]) : []
+    const about = parts.find((p): p is O => plain(p) && ['proficient', 'has'].some((k) => p[k] === 'candidate'))
+    const asks = about && ['proficient', 'has'].find((k) => about[k] === 'candidate')
+    if (about && asks) {
+      const rest = parts.filter((p) => p !== about)
+      return ofKind((entry as O).kind as string).filter((e) => !rest.length || candidateFits(e, { all: rest }, holder))
+        .map((e) => ({ key: untagged(e.id), when: { ...about, [asks]: e.id } }))
+    }
     return keysOf(entry, holder)?.map((k) => ({ key: untagged(k) }))
   }
   const flatten = (set: unknown, segs: string[], holder: Gained, when: unknown, outer: { at?: string; where?: O } = {}) => {
@@ -605,9 +612,12 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
           if (plain(entry) && plain(entry.choose)) asked.push({ g: holder, choose: entry.choose, when: effect.when })
           // A proficiency only on some rolls is the roll's to list, as advantage on them is.
           if (!keys || inPlay(effect.when)) continue
+          // "A tool you are proficient with" asks without this effect's own writes, but with the rest of the
+          // entity's: a feature that gives a tool's proficiency and expertise in tools you have doubles that tool.
+          const self = keys.some((k) => k.when) ? { ...holder } : holder
           for (const { key, when } of keys) {
             const both = [effect.when, when].filter((t) => t !== undefined)
-            writes.push({ segs: ['proficiencies', key], op: '$atLeast', operand: times, holder, when: both.length > 1 ? { all: both } : both[0] })
+            writes.push({ segs: ['proficiencies', key], op: '$atLeast', operand: times, holder: when ? self : holder, when: both.length > 1 ? { all: both } : both[0] })
           }
         }
       }
@@ -971,6 +981,9 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   // A change whose own `when` asks about the field it changes is asking how the field stands without it:
   // "if you already have this proficiency". `without` leaves that entity's changes out.
   const settling = new Map<string, Gained>()
+  // Each holder a read leaves out, by a number of its own: a gained entity, or one effect's part of it.
+  const marks = new Map<Gained, number>()
+  const markOf = (g: Gained): number => marks.get(g) ?? (marks.set(g, marks.size), marks.size - 1)
   function read(path: string, without?: Gained): unknown {
     let segs = path.split('.')
     if (segs[0] === 'self') segs = segs.slice(1)
@@ -984,7 +997,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       const max = read(`pools.${segs[1]}.max`)
       return segs[2] === 'spent' ? spent : typeof max === 'number' ? Math.max(0, max - spent) : max
     }
-    const mark = without ? `${key}|${gained.indexOf(without)}` : key
+    const mark = without ? `${key}|${markOf(without)}` : key
     if (memo.has(mark)) return memo.get(mark)
     if (reading.has(mark)) {
       const asker = settling.get(key)
@@ -1232,12 +1245,27 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
 
   const attacks = (): Attack[] => {
     const out: Attack[] = []
+    // Each carried weapon's attacks, for a spell made with one of them.
+    const madeWith = new Map<Attack, Gained>()
     for (const { from: g, activity: a } of activities()) {
         const atk = plain(a.delivery) ? a.delivery.attack : undefined
         if (!plain(atk)) continue
         try {
           const item = itemUsed(g, a)
           const spell = g.id.startsWith('spell:') ? { spell: g.id, slot: g.slot } : {}
+          // A spell's attack with any weapon of a kind ("a melee weapon you hold") is each such carried weapon's
+          // attack, with the damage the spell adds to it.
+          if (spell.spell && atk.via === 'weapon' && plain(atk.item)) {
+            const added = [...damageOf(a, g, { ...spell, attack: { range: atk.range, via: atk.via } }),
+              ...list(a.effects).filter((e): e is O => plain(e) && e.type === 'damage-bonus' && (e.when === undefined || test(e.when, g)))
+                .map((e) => ({ amount: value(e.amount, g) as number | string, bonus: { total: 0, parts: [], advantage: [], disadvantage: [], dice: [], conditional: [] } as Roll, type: e.damageType }))]
+            for (const [w, it] of madeWith) {
+              if (w.range !== atk.range || !withAttack({ item: it }, { item: atk.item }, g)) continue
+              const made: Attack = { ...w, id: g.id, key: a.key as string, name: `${it.entity.name}: ${a.name ?? g.entity.name}${w.name.match(/ \([^)]*\)$/)?.[0] ?? ''}`, damage: [...w.damage, ...added] }
+              if (!out.some((b) => sameForm(b, made))) out.push(made)
+            }
+            continue
+          }
           // A spell's attack uses the ability it is cast with.
           if (spell.spell && atk.ability === undefined && atk.bonus === undefined && g.ability === undefined)
             throw new Unknown('the spellcasting ability it is cast with')
@@ -1264,6 +1292,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
           const made: Attack = { id: g.id, key: a.key as string, ...item && { item: item.id }, name: [item?.entity.name, a.name ?? g.entity.name].filter(Boolean).join(': '),
             range: atk.range as string, ...toHit.ability && { ability: toHit.ability }, toHit, damage, ...times !== undefined && times !== 1 && { times } }
           if (!out.some((b) => sameForm(b, made))) out.push(made)
+          if (item && atk.via === 'weapon') madeWith.set(made, item)
         } catch (e) {
           if (!(e instanceof Unknown)) throw e
           skip(g.id, `its attack "${a.key}" needs ${e.message}`)

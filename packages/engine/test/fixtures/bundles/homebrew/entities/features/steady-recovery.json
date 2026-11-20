@@ -2,7 +2,7 @@
   "id": "feature:steady-recovery",
   "name": "Steady Recovery",
   "source": {
-    "book": "optional"
+    "book": "homebrew"
   },
   "text": {
     "plain": "1st-level fighter feature, which replaces the Second Wind feature\n\nWhenever you finish a short rest, you regain 1d10 + your fighter level hit points.",
