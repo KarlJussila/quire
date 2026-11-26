@@ -216,7 +216,11 @@ export function reachProblems(catalog: Pick<Catalog, 'entries' | 'aliases'>, ent
 
 /** Whether a test for `ref` matches entity `id`: an untagged reference matches
  * either version. */
-export const matches = (ref: string, id: string): boolean => candidates(ref).includes(id)
+export const matches = (ref: string, id: string): boolean =>
+  // `candidates(ref).includes(id)`, without building the list: this runs for every option a choice considers.
+  ref.endsWith('@2014') ? id.length === ref.length - 5 && ref.startsWith(id)
+  : /@[0-9]{4}$/.test(ref) ? id === ref
+  : id === ref || (id.length === ref.length + 5 && id.endsWith('@2024') && id.startsWith(ref))
 
 /** Loads bundle directories, in the given order, into one catalog. */
 export function load(dirs: string[], options: LoadOptions = {}): Catalog {

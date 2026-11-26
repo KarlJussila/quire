@@ -232,7 +232,10 @@ value instead.
   none, is left out.
 - **Work out the character** from the stored layer and its content, applying
   every effect, whenever anything changes. The target is per
-  keystroke.
+  keystroke. With about 40 books loaded (about 10,000
+  entities), a whole sheet, choices included, takes about 17 ms for a
+  typical test character and about 60 ms for the slowest (25 November
+  2026). Loading that corpus takes 2 to 5 seconds, once.
 - **Check the picks.** Every choice offered and unanswered is reported, and
   every pick that no longer qualifies is flagged ([choices.md](choices.md),
   "A pick that stops qualifying").

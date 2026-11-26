@@ -153,6 +153,11 @@ choice offers, or a gap.
 `node packages/engine/scripts/check-bundles.ts bundles/*` runs this over the
 corpus and prints the findings.
 
+A loaded catalog doesn't change: working out a character keeps what it reads
+over and over (each kind's entities, each group's members) with the
+catalog's `entries`, so content that changes, such as a homebrew entity being
+edited, is a new load, and `enableRules` returns new entries.
+
 ## Patch operations
 
 A patch sets fields on its target. The same grammar is the `set` of a

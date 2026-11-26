@@ -215,6 +215,29 @@ const TIMES: Record<string, number> = { proficient: 1, expertise: 2, half: 0.5 }
 /** Whether a test turns on a roll or another event in play: "when you make a check related to your favored terrain". */
 const inPlay = (p: unknown): boolean => plain(p) && ('event' in p || [p.all, p.any].some((x) => Array.isArray(x) && x.some(inPlay)))
 
+/** What working out reads from a catalog over and over, kept with the catalog: the loaded entities of each kind,
+ *  one version of each (the edition in use where both are loaded), the groups each entity is in, and each group's
+ *  members. A catalog's entries don't change once loaded (`enableRules` makes new ones), so this never goes stale. */
+interface Lookups { byKind: Map<string, Entity[]>; groups: WeakMap<Entity, Set<string>>; members: Map<string, Entity[]> }
+const lookupsOf = new WeakMap<Catalog['entries'], Map<string, Lookups>>()
+const lookups = (catalog: Catalog): Lookups => {
+  let byPrefer = lookupsOf.get(catalog.entries)
+  if (!byPrefer) lookupsOf.set(catalog.entries, byPrefer = new Map())
+  let out = byPrefer.get(catalog.prefer)
+  if (!out) {
+    const byKind = new Map<string, Entity[]>()
+    for (const { entity: e } of catalog.entries.values()) {
+      if (resolve(catalog, untagged(e.id))?.entity !== e) continue
+      const kind = e.id.slice(0, e.id.indexOf(':'))
+      const of = byKind.get(kind)
+      if (of) of.push(e)
+      else byKind.set(kind, [e])
+    }
+    byPrefer.set(catalog.prefer, out = { byKind, groups: new WeakMap(), members: new Map() })
+  }
+  return out
+}
+
 export function workOut(catalog: Catalog, character: Character): WorkedOut {
   const unevaluated: Note[] = []
   const picks: Note[] = []
@@ -233,8 +256,11 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     levels.total += taken.length
   }
 
+  const known = lookups(catalog)
   /** The groups an entity is in, each with the groups that one is a kind of: light armor is armor. */
   const groupsOf = (e: Entity): Set<string> => {
+    const cached = known.groups.get(e)
+    if (cached) return cached
     const out = new Set<string>()
     const add = (g: unknown) => {
       if (typeof g !== 'string' || out.has(g)) return
@@ -242,6 +268,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       list(resolve(catalog, g)?.entity.isA).forEach(add)
     }
     list(e.group).forEach(add)
+    known.groups.set(e, out)
     return out
   }
 
@@ -260,13 +287,16 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   }
   /** A spell with the lists the character's rules add it to: a spell a patron adds to the Warlock list is a Warlock spell for them. */
   let listing = false
+  // The rules that add spells to lists, collected once every entity is gained and changed.
+  let spellLists: { g: Gained; eff: O }[] | undefined
+  const spellListsNow = () => spellLists ?? gained.flatMap((g) => list(g.entity.effects)
+    .filter((eff): eff is O => plain(eff) && eff.type === 'spell-list').map((eff) => ({ g, eff })))
   const listed = (e: Entity): Entity => {
     if (!e.id.startsWith('spell:') || listing) return e
     listing = true
     try {
       const extra = new Set<string>()
-      for (const g of gained) for (const eff of list(g.entity.effects)) {
-        if (!plain(eff) || eff.type !== 'spell-list') continue
+      for (const { g, eff } of spellListsNow()) {
         const named = Array.isArray(eff.spells) ? eff.spells.some((x) => typeof x === 'string' && (matches(x, e.id) || matches(e.id, x))) : candidateFits(e, eff.spells, g)
         if (!named) continue
         // "spellcasting": every list of a class the character casts spells from
@@ -541,14 +571,14 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   // A rule for objects reads its item as changed: Mithral Armor has no Strength requirement.
   for (const g of gained)
     if (g.from.startsWith('rules, for ')) g.item = gained.find((x) => x.from === 'inventory' && x.carried === g.carried)?.item ?? g.item
+  spellLists = spellListsNow()
 
   // The changes those entities make to the character's own fields ------------------------
 
   const writes: Write[] = []
   /** What a pick names as a key, once for each time it was picked. */
   /** The loaded entities of a kind, one version of each: the edition in use where both are loaded. */
-  const ofKind = (kind: string): Entity[] => [...catalog.entries.values()].map((e) => e.entity)
-    .filter((e) => e.id.startsWith(`${kind}:`) && resolve(catalog, untagged(e.id))?.entity === e)
+  const ofKind = (kind: string): Entity[] => known.byKind.get(kind) ?? []
   const keysOf = (at: unknown, holder: Gained): string[] | undefined => {
     if (typeof at === 'string') return [at]
     // A filter: every entity of the kind, as "each ability"
@@ -1664,19 +1694,25 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     return undefined
   }
   /** The entities a group holds, by id: a choice of "a fighting style" offers each. */
-  const members = new Map<string, Entity[]>()
   const groupMembers = (group: string): Entity[] => {
-    const known = members.get(group)
-    if (known) return known
-    const out = [...catalog.entries.values()].map((e) => e.entity).filter((e) => resolve(catalog, untagged(e.id))?.entity === e && groupsOf(e).has(group))
-    members.set(group, out)
+    let out = known.members.get(group)
+    if (!out) known.members.set(group, out = [...known.byKind.values()].flat().filter((e) => groupsOf(e).has(group)))
     return out
+  }
+  /** Each gained entity with where it was gained, for the choices: by then nothing more is gained. */
+  let held: Map<Entity, Gained[]> | undefined
+  const holding = () => {
+    if (!held) {
+      held = new Map()
+      for (const x of gained) held.set(x.entity, [...held.get(x.entity) ?? [], x])
+    }
+    return held
   }
   /** What a pick of an entity would need now: the choice's own condition, and what the entity requires. */
   const canPick = (choose: O, entity: Entity, g: Gained): boolean => {
     if (!meetsWhere(choose, entity, g)) return false
     // One the character has already, other than by this choice, unless it can be taken again.
-    if (entity.repeatable !== true && gained.some((x) => x.entity === entity && byPick.get(x) !== g)) return false
+    if (entity.repeatable !== true && (holding().get(entity) ?? []).some((x) => byPick.get(x) !== g)) return false
     const needs = entity.requires
     if (needs === undefined) return true
     try { return test(needs, { id: entity.id, from: g.id, entity, picks: {} }) } catch (e) { if (!(e instanceof Unknown)) throw e; return true }
