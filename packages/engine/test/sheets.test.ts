@@ -33,6 +33,9 @@ for (const [dir, file] of dirs.flatMap((d) => readdirSync(d).filter((f) => f.end
     const abilityOf = (skill: string) => catalogFor(character.bundles as string[]).entries.get(skill)?.entity.ability
     for (const [s, n] of Object.entries(want.skills ?? {})) say(`check ${s}`, out.roll({ roll: 'roll:check', ability: abilityOf(s), skill: s }).total, n)
     say('initiative', out.roll({ roll: 'roll:initiative', ability: 'ability:dex' }).total, want.initiative)
+    for (const [m, n] of Object.entries(want.speeds ?? {})) say(`speed ${m}`, out.read(`speeds.${m}.speed`), n)
+    for (const [s, n] of Object.entries(want.senses ?? {})) say(`sense ${s}`, out.read(`senses.${s}.range`), n)
+    if (want.resist !== undefined) say('resistances', [...out.defenses().resist].sort(), [...want.resist].sort())
     for (const [cls, fields] of Object.entries((want.spellcasting ?? {}) as Record<string, Record<string, unknown>>))
       for (const [f, n] of Object.entries(fields)) say(`${cls} ${f}`, out.read(`spellcasting.${cls}.${f}`), n)
     ;((want['spell-slots'] ?? []) as number[]).forEach((n, i) => say(`level ${i + 1} spell slots`, out.read(`pools.spell-slot-${i + 1}.max`), n))

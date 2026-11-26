@@ -1,0 +1,110 @@
+[
+  {
+    "id": "feature:fighter/corsair/seamanship",
+    "name": "Seamanship",
+    "source": {
+      "book": "harbor"
+    },
+    "text": {
+      "plain": "You gain proficiency with Navigator's Tools and water vehicles, and in one of the following skills of your choice: Acrobatics, Athletics, Sleight of Hand, or Stealth.",
+      "wording": "original"
+    },
+    "effects": [
+      {
+        "type": "proficiency",
+        "in": [
+          "item:navigators-tools@2024",
+          "group:water-vehicle"
+        ]
+      },
+      {
+        "type": "proficiency",
+        "in": [
+          {
+            "choose": {
+              "key": "skill",
+              "name": "Skill Proficiency",
+              "from": [
+                "skill:acrobatics",
+                "skill:athletics",
+                "skill:sleight-of-hand",
+                "skill:stealth"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "feature:fighter/corsair/boarding-action",
+    "name": "Boarding Action",
+    "source": {
+      "book": "harbor"
+    },
+    "text": {
+      "plain": "As a Bonus Action, you can move up to half your Speed without provoking Opportunity Attacks. You can use this feature a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest.",
+      "wording": "original"
+    },
+    "activities": [
+      {
+        "key": "boarding-action",
+        "name": "Boarding Action",
+        "cost": [
+          {
+            "resource": "bonus-action"
+          }
+        ],
+        "uses": {
+          "max": "proficiencyBonus",
+          "recover": [
+            {
+              "on": {
+                "event": "event:rest-finished",
+                "match": {
+                  "rest": "rest:long"
+                },
+                "subject": "self"
+              },
+              "amount": "all"
+            }
+          ]
+        },
+        "outcomes": [
+          {
+            "move": {
+              "kind": "move",
+              "distance": {
+                "divide": {
+                  "speed": "in-use",
+                  "of": "self"
+                },
+                "by": 2,
+                "round": "down"
+              },
+              "provokes": false
+            },
+            "to": "self"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "feature:fighter/corsair/captains-voice",
+    "name": "Captain's Voice",
+    "source": {
+      "book": "harbor"
+    },
+    "text": {
+      "plain": "Your voice carries over wind and battle. Allies within 60 feet of you can hear you clearly over any noise that isn't magical.",
+      "wording": "original"
+    },
+    "gaps": [
+      {
+        "category": "character-state",
+        "name": "Allies hear you over any nonmagical noise"
+      }
+    ]
+  }
+]

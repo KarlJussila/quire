@@ -1,0 +1,72 @@
+{
+  "abilities": {
+    "ability:str": 18,
+    "ability:dex": 13,
+    "ability:con": 15,
+    "ability:int": 8,
+    "ability:wis": 12,
+    "ability:cha": 10
+  },
+  "proficiencyBonus": 3,
+  "hp.max": 44,
+  "ac": 19,
+  "saves": {
+    "ability:str": 7,
+    "ability:dex": 1,
+    "ability:con": 5,
+    "ability:int": -1,
+    "ability:wis": 1,
+    "ability:cha": 0
+  },
+  "skills": {
+    "skill:acrobatics": 4,
+    "skill:animal-handling": 1,
+    "skill:arcana": -1,
+    "skill:athletics": 7,
+    "skill:deception": 0,
+    "skill:history": -1,
+    "skill:insight": 1,
+    "skill:intimidation": 3,
+    "skill:investigation": -1,
+    "skill:medicine": 1,
+    "skill:nature": -1,
+    "skill:perception": 4,
+    "skill:performance": 0,
+    "skill:persuasion": 0,
+    "skill:religion": -1,
+    "skill:sleight-of-hand": 1,
+    "skill:stealth": 4,
+    "skill:survival": 4
+  },
+  "initiative": 1,
+  "speeds": {
+    "movement-mode:walk": 30,
+    "movement-mode:swim": 30,
+    "movement-mode:climb": 30
+  },
+  "senses": {
+    "sense:darkvision": 60
+  },
+  "resist": [
+    "damage-type:cold"
+  ],
+  "pools": {
+    "second-wind": 4,
+    "action-surge": 1,
+    "boarding-action": 3
+  },
+  "attacks": {
+    "Mariner's Scimitar: Attack": "+8, 1d6+5 slashing",
+    "Unarmed Strike: Damage": "+7, 1+4 bludgeoning"
+  },
+  "why": [
+    "A homebrew character: every Harbor Guild entity is in quire/bundles/harbor, and its numbers follow from that text and the SRD 5.2.1 rules.",
+    "Abilities: Standard Array (Strength 15, Dexterity 13, Constitution 14, Intelligence 8, Wisdom 12, Charisma 10); Soldier increases Strength by 2 and Constitution by 1; Sea Legs at level 4 increases Strength by 1, to 18.",
+    "Hit points 44: Fighter d10, 10 at level 1 and 6 at each of four later levels, plus the Constitution modifier +2 at five levels.",
+    "AC 19: Chain Mail 16, Shield +2, and the Defense fighting style +1 while wearing armor. Strength 18 meets Chain Mail's 13.",
+    "Saves: Fighter proficiency in Strength and Constitution, +3. Skills: Athletics and Intimidation from Soldier, Perception and Survival from the Fighter, Stealth from Seamanship, and Acrobatics from Sea Legs. Chain Mail gives Stealth disadvantage, which the number doesn't show.",
+    "Speeds: the Selkie's Speed 30 and Swim Speed 30, and Sea Legs' Climb Speed equal to the Speed. Darkvision 60 and Cold resistance are the Selkie's.",
+    "Pools: the house rule in harbor's patches gives Second Wind 4 uses at level 5 (the SRD gives 3). Action Surge 1. Boarding Action has uses equal to the proficiency bonus, 3.",
+    "Mariner's Scimitar: a finesse weapon, so Strength (+4) over Dexterity (+1), plus proficiency +3 and the +1 bonus: +8 to hit, 1d6+5 slashing. Unarmed Strike: +4 +3 to hit, 1 + 4 bludgeoning."
+  ]
+}

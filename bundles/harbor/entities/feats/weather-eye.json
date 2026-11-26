@@ -1,0 +1,18 @@
+{
+  "id": "feat:weather-eye",
+  "name": "Weather Eye",
+  "group": "group:origin",
+  "source": {
+    "book": "harbor"
+  },
+  "text": {
+    "plain": "You can read the sky and the sea. After watching the sky for 1 minute, you know the weather for the next 24 hours, including the wind's direction and strength. Magic that changes the weather can make you wrong.",
+    "wording": "original"
+  },
+  "gaps": [
+    {
+      "category": "activity",
+      "name": "Know the weather for the next 24 hours"
+    }
+  ]
+}

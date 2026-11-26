@@ -1,0 +1,21 @@
+{
+  "id": "subclass:fighter/corsair",
+  "name": "Corsair",
+  "source": {
+    "book": "harbor"
+  },
+  "class": "class:fighter",
+  "text": {
+    "plain": "Corsairs fight on rolling decks and swinging lines, closing on a foe before it can brace.",
+    "wording": "original"
+  },
+  "levels": {
+    "3": [
+      "feature:fighter/corsair/seamanship",
+      "feature:fighter/corsair/boarding-action"
+    ],
+    "7": [
+      "feature:fighter/corsair/captains-voice"
+    ]
+  }
+}

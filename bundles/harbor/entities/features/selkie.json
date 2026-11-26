@@ -1,0 +1,72 @@
+[
+  {
+    "id": "feature:selkie/darkvision",
+    "name": "Darkvision",
+    "source": {
+      "book": "harbor"
+    },
+    "text": {
+      "plain": "You have Darkvision with a range of 60 feet.",
+      "wording": "original"
+    },
+    "effects": [
+      {
+        "type": "sense",
+        "sense": "sense:darkvision",
+        "range": 60
+      }
+    ]
+  },
+  {
+    "id": "feature:selkie/sealskin",
+    "name": "Sealskin",
+    "source": {
+      "book": "harbor"
+    },
+    "text": {
+      "plain": "You can breathe air and water, and you have Resistance to Cold damage.",
+      "wording": "original"
+    },
+    "effects": [
+      {
+        "type": "defense",
+        "resist": [
+          "damage-type:cold"
+        ]
+      }
+    ],
+    "gaps": [
+      {
+        "category": "character-state",
+        "name": "Can breathe air and water"
+      }
+    ]
+  },
+  {
+    "id": "feature:selkie/ancestral-gift",
+    "name": "Ancestral Gift",
+    "source": {
+      "book": "harbor"
+    },
+    "text": {
+      "plain": "You gain an Origin feat of your choice.",
+      "wording": "original"
+    },
+    "features": [
+      {
+        "choose": {
+          "key": "feat",
+          "name": "Origin Feat",
+          "from": [
+            {
+              "kind": "feat",
+              "where": {
+                "group": "group:origin"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,104 @@
+{
+  "id": "item:mariners-scimitar",
+  "name": "Mariner's Scimitar",
+  "group": "group:weapon",
+  "rarity": "rarity:uncommon",
+  "attunement": true,
+  "base": "item:scimitar",
+  "source": {
+    "book": "harbor"
+  },
+  "text": {
+    "plain": "Weapon (Scimitar), Uncommon (Requires Attunement)\n\nYou have a +1 bonus to attack rolls and damage rolls made with this magic weapon.\n\nThe scimitar has 3 charges and regains 1d3 expended charges daily at dawn. While holding it, you can take a Magic action and expend 1 charge to cast Fog Cloud from it.",
+    "wording": "original"
+  },
+  "effects": [
+    {
+      "type": "change",
+      "of": "event",
+      "set": {
+        "total": {
+          "$add": 1
+        }
+      },
+      "when": {
+        "event": "event:roll-made",
+        "by": "self",
+        "match": {
+          "roll": "roll:attack",
+          "attack": {
+            "item": "this"
+          }
+        }
+      }
+    },
+    {
+      "type": "change",
+      "of": "event",
+      "set": {
+        "total": {
+          "$add": 1
+        }
+      },
+      "when": {
+        "event": "event:roll-made",
+        "by": "self",
+        "match": {
+          "roll": "roll:damage",
+          "attack": {
+            "item": "this"
+          }
+        }
+      }
+    },
+    {
+      "type": "resource",
+      "key": "charges",
+      "max": 3,
+      "recover": [
+        {
+          "on": {
+            "event": "event:dawn"
+          },
+          "amount": "1d3"
+        }
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "key": "fog-cloud",
+      "name": "Fog Cloud",
+      "action": "action:magic",
+      "when": {
+        "has": "this",
+        "match": {
+          "attuned": true,
+          "held": true
+        }
+      },
+      "cost": [
+        {
+          "resource": "action"
+        },
+        {
+          "resource": "charges"
+        }
+      ],
+      "outcomes": [
+        {
+          "cast": {
+            "spell": "spell:fog-cloud",
+            "castAt": 1,
+            "slot": false,
+            "set": {
+              "components": {
+                "$replace": {}
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

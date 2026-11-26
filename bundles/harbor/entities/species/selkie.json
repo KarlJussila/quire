@@ -1,0 +1,26 @@
+{
+  "id": "species:selkie",
+  "name": "Selkie",
+  "source": {
+    "book": "harbor"
+  },
+  "text": {
+    "plain": "Selkies are seal folk who shed their sealskins to walk on land. As a Selkie, you have these special traits.\n\nDarkvision. You have Darkvision with a range of 60 feet.\n\nSealskin. You can breathe air and water, and you have Resistance to Cold damage.\n\nAncestral Gift. You gain an Origin feat of your choice.",
+    "wording": "original"
+  },
+  "features": [
+    "feature:selkie/darkvision",
+    "feature:selkie/sealskin",
+    "feature:selkie/ancestral-gift"
+  ],
+  "creatureType": "creature-type:humanoid",
+  "size": "size:medium",
+  "speeds": {
+    "movement-mode:walk": {
+      "speed": 30
+    },
+    "movement-mode:swim": {
+      "speed": 30
+    }
+  }
+}

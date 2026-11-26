@@ -21,6 +21,7 @@ authoring. Neither has a user interface yet.
 | `packages/render/` | Renders mechanics as English rules text |
 | `bundles/core/` | The shared vocabulary, and how rolls, activities, and states work |
 | `bundles/srd/`, `bundles/srd24/` | The 2014 and 2024 SRD content |
+| `bundles/harbor/` | A small homebrew bundle on the 2024 SRD: a species, a subclass, two feats, a magic item, and a house rule that patches an SRD feature |
 | `vaults/` | The SRD text, the source each SRD bundle is checked against |
 
 ## Commands
@@ -41,7 +42,8 @@ them in `bundles/` in the working directory and then in this repository's
 
 ## License
 
-The code is under the MIT License (`LICENSE`).
+The code, and the homebrew in `bundles/harbor/`, are under the MIT License
+(`LICENSE`).
 
 The content of `bundles/srd/` and `vaults/SRD/` is from the SRD 5.1, and the
 content of `bundles/srd24/` and `vaults/SRD-2024/` is from the SRD 5.2.1.

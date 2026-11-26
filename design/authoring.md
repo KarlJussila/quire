@@ -42,6 +42,18 @@ should work with a small local model:
   (vLLM and llama.cpp both support this), so the output always validates.
 - **Comparison:** a second model compares the request with the rendering.
 
+## The example bundle
+
+`bundles/harbor/` is homebrew written the way an official book is: a
+species (Selkie) whose trait offers an Origin feat, a Fighter subclass
+(Corsair), a typed General feat (Sea Legs), a feat that is only text and a
+gap (Weather Eye), a magic weapon with charges (Mariner's Scimitar), and a
+house rule as a patch to an SRD feature (Second Wind gets one more use).
+Its feats join the SRD's groups, so every SRD choice of an Origin or
+General feat offers them too. The test character
+`packages/engine/test/characters/wren.json` uses all of it, and nothing in
+the engine knows any of it.
+
 ## The English renderer
 
 Every construct gets a phrase, and composing phrases turns an entity's

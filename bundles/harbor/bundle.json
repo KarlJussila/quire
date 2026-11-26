@@ -1,0 +1,16 @@
+{
+  "id": "harbor",
+  "name": "The Harbor Guild",
+  "version": "0.1.0",
+  "kind": "homebrew",
+  "edition": "2024",
+  "license": "MIT",
+  "requires": [
+    {
+      "bundle": "core"
+    },
+    {
+      "bundle": "srd24"
+    }
+  ]
+}

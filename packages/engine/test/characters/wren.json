@@ -1,0 +1,122 @@
+{
+  "format": 1,
+  "id": "4504eb6c-1858-4ec1-bfdd-1cf2e8267c88",
+  "name": "Wren Halloran",
+  "bundles": [
+    "core",
+    "srd24",
+    "harbor"
+  ],
+  "chosen": {
+    "rule:languages@2024": {
+      "languages": [
+        "language:elvish",
+        "language:giant"
+      ]
+    }
+  },
+  "abilities": {
+    "ability:str": 15,
+    "ability:dex": 13,
+    "ability:con": 14,
+    "ability:int": 8,
+    "ability:wis": 12,
+    "ability:cha": 10
+  },
+  "species": {
+    "species": "species:selkie",
+    "chosen": {
+      "feature:selkie/ancestral-gift": {
+        "feat": "feat:weather-eye"
+      }
+    }
+  },
+  "background": {
+    "background": "background:soldier@2024",
+    "chosen": {
+      "feature:soldier/ability-scores@2024": {
+        "ability-scores": {
+          "ability:str": 2,
+          "ability:con": 1
+        }
+      },
+      "feature:soldier/tool-proficiencies@2024": {
+        "tool": "item:dice-set@2024"
+      }
+    }
+  },
+  "firstClass": "class:fighter@2024",
+  "classes": {
+    "class:fighter@2024": [
+      {
+        "hp": 10,
+        "chosen": {
+          "feature:fighter/proficiencies@2024": {
+            "skills": [
+              "skill:perception",
+              "skill:survival"
+            ]
+          },
+          "feature:fighter/fighting-style@2024": {
+            "fighting-style": "feat:defense@2024"
+          },
+          "feature:fighter/weapon-mastery@2024": {
+            "mastery": [
+              "item:scimitar@2024",
+              "item:longsword@2024",
+              "item:longbow@2024",
+              "item:javelin@2024"
+            ]
+          }
+        }
+      },
+      {
+        "hp": 6
+      },
+      {
+        "hp": 6,
+        "chosen": {
+          "feature:fighter/fighter-subclass@2024": {
+            "subclass": "subclass:fighter/corsair"
+          },
+          "feature:fighter/corsair/seamanship": {
+            "skill": "skill:stealth"
+          }
+        }
+      },
+      {
+        "hp": 6,
+        "chosen": {
+          "feature:fighter/ability-score-improvement@2024": {
+            "feat": "feat:sea-legs"
+          },
+          "feat:sea-legs": {
+            "ability": "ability:str"
+          }
+        }
+      },
+      {
+        "hp": 6
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "item": "item:chain-mail@2024",
+      "worn": true
+    },
+    {
+      "item": "item:shield@2024",
+      "held": true
+    },
+    {
+      "item": "item:mariners-scimitar",
+      "held": true,
+      "attuned": true
+    }
+  ],
+  "hp": {
+    "current": 44,
+    "temp": 0
+  }
+}

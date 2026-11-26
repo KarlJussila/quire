@@ -1,0 +1,50 @@
+{
+  "id": "feat:sea-legs",
+  "name": "Sea Legs",
+  "group": "group:general",
+  "source": {
+    "book": "harbor"
+  },
+  "text": {
+    "plain": "Prerequisite: Level 4+\n\nYou gain the following benefits.\n\nAbility Score Increase. Increase your Strength or Dexterity score by 1, to a maximum of 20.\n\nRigger. You have a Climb Speed equal to your Speed.\n\nSure Footing. You gain proficiency in the Acrobatics skill.",
+    "wording": "original"
+  },
+  "requires": {
+    "compare": "levels.total",
+    "atLeast": 4
+  },
+  "effects": [
+    {
+      "type": "change",
+      "set": {
+        "abilities": {
+          "$at": {
+            "choose": {
+              "key": "ability",
+              "name": "Ability Score Increase",
+              "from": [
+                "ability:str",
+                "ability:dex"
+              ]
+            }
+          },
+          "$add": {
+            "amount": 1,
+            "upTo": 20
+          }
+        }
+      }
+    },
+    {
+      "type": "speed",
+      "mode": "movement-mode:climb",
+      "speed": "speeds.movement-mode:walk.speed"
+    },
+    {
+      "type": "proficiency",
+      "in": [
+        "skill:acrobatics"
+      ]
+    }
+  ]
+}
