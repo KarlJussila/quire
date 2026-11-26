@@ -124,14 +124,14 @@ choice offers, or a gap.
 3. **Collapse reprints.** The same id in two bundles is one entity. Identical
    copies merge silently. Copies that differ only in wording are reported as
    information, and the book's own wording beats an SRD rewording. Otherwise
-   a bundle's copy beats the copy in a bundle it requires outright (not as
+   a homebrew bundle's copy beats an official one, since a table's homebrew
+   is its own version of the item; then a bundle's copy beats the copy in a bundle it requires outright (not as
    one of a choice of alternatives), directly or through another: a book
    builds on its SRD, which prints a cut-down
    version (an option left out, a spell without its wizard's name), so
    loading the book restores the book's version. When
    neither bundle requires the other, the later release wins. Either way the
-   override is a warning: a homebrew bundle overrides official content the
-   same way, so it has to be visible.
+   override is a warning, so a homebrew override is visible.
 4. **Alias** ids through `supersedes`, and repoint references.
 5. **Apply patches** in load order. A patch whose result is invalid is
    reported and not applied.

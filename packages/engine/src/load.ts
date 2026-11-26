@@ -347,12 +347,15 @@ export function assemble(read: Bundle[], options: LoadOptions = {}, unread: Find
       prior.bundles.push(b.manifest.id)
       if (rulesJson(prior.entity) === rulesJson(entity)) continue
       // Copies that differ only in wording: the book's own wording beats an SRD rewording.
-      // Otherwise a bundle's copy beats the copy in a bundle it builds on (a book over the SRD
-      // it requires, which prints less of it), and then the later release wins.
+      // Otherwise a homebrew copy beats an official one (a table's own version of an item), a
+      // bundle's copy beats the copy in a bundle it builds on (a book over the SRD it requires,
+      // which prints less of it), and then the later release wins.
       const wordingOnly = mechanicsJson(prior.entity) === mechanicsJson(entity)
       const srd = (e: Entity) => (e.text as { wording?: string } | undefined)?.wording === 'srd'
       const date = (id: string) => bundles.get(id)!.manifest.releaseDate ?? ''
+      const homebrew = (id: string) => bundles.get(id)!.manifest.kind === 'homebrew'
       const newer = wordingOnly && srd(prior.entity) !== srd(entity) ? srd(prior.entity)
+        : homebrew(b.manifest.id) !== homebrew(prior.bundle) ? homebrew(b.manifest.id)
         : buildsOn(b.manifest.id, prior.bundle) ? true
         : buildsOn(prior.bundle, b.manifest.id) ? false
         : date(b.manifest.id) > date(prior.bundle)

@@ -2108,6 +2108,7 @@ export function renderer(nameOf: (id: string) => string) {
       const bonus = (d.attack.bonus ? ` with a bonus of ${value(d.attack.bonus)}` : '')
         + (st.range?.distance !== undefined ? ` (range ${value(st.range.distance)}${st.range.long !== undefined ? `/${value(st.range.long)}` : ''} feet)` : '')
       s = `${choose}${me.s} ${verb(me, 'make')} ${attackNoun(d.attack, true)}${bonus}${w ? ` against ${tgt.obj}` : ''}. On a hit, ${outs(st.outcomes, w ? tgt : third('the target'))}`
+      if (Array.isArray(st.otherwise) && st.otherwise.length) s += `. On a miss, ${outs(st.otherwise, w ? tgt : third('the target'))}`
     } else if ('save' in d) {
       const kind = d.save.ability && typeof d.save.ability === 'object' && 'chosen' in d.save.ability ? `saving throw of the ability your ${nameOf(d.save.ability.from)} sets`
         : d.save.ability ? `${list(asArray(d.save.ability).map(name), 'or')} saving throw` : lower(d.save.kind)
