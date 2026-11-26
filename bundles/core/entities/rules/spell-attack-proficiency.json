@@ -5,7 +5,7 @@
     "book": "core"
   },
   "text": {
-    "plain": "A creature adds its proficiency bonus to a spell attack roll."
+    "plain": "A creature adds its proficiency bonus to a spell attack roll that isn't a spell's, such as a feature's. A spell's attack roll adds the proficiency bonus through its spell attack bonus (Spell Attack Bonus)."
   },
   "group": "group:combat",
   "appliesTo": {
@@ -21,14 +21,28 @@
         }
       },
       "when": {
-        "event": "event:roll-made",
-        "by": "self",
-        "match": {
-          "roll": "roll:attack",
-          "attack": {
-            "via": "spell"
+        "all": [
+          {
+            "event": "event:roll-made",
+            "by": "self",
+            "match": {
+              "roll": "roll:attack",
+              "attack": {
+                "via": "spell"
+              }
+            }
+          },
+          {
+            "not": {
+              "event": "event:roll-made",
+              "by": "self",
+              "match": {
+                "roll": "roll:attack",
+                "spell": true
+              }
+            }
           }
-        }
+        ]
       }
     }
   ]

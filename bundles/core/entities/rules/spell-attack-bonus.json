@@ -1,0 +1,38 @@
+{
+  "id": "rule:spell-attack-bonus",
+  "name": "Spell Attack Bonus",
+  "source": {
+    "book": "core"
+  },
+  "text": {
+    "plain": "A spell's attack roll adds the spell attack bonus of the spellcasting it is cast with: the spellcasting ability modifier plus the proficiency bonus, and whatever changes that bonus, such as a magic item's."
+  },
+  "group": "group:combat",
+  "appliesTo": {
+    "pool": "any"
+  },
+  "effects": [
+    {
+      "type": "change",
+      "of": "event",
+      "set": {
+        "total": {
+          "$add": {
+            "spellcasting": "attack"
+          }
+        }
+      },
+      "when": {
+        "event": "event:roll-made",
+        "by": "self",
+        "match": {
+          "roll": "roll:attack",
+          "attack": {
+            "via": "spell"
+          },
+          "spell": true
+        }
+      }
+    }
+  ]
+}

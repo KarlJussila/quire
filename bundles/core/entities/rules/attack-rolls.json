@@ -5,7 +5,7 @@
     "book": "core"
   },
   "text": {
-    "plain": "An activity that makes an attack rolls a d20 against each target's Armor Class."
+    "plain": "An activity that makes an attack rolls a d20 against each target's Armor Class, and adds the modifier of the ability the attack uses. A spell's attack roll adds its spell attack bonus instead (Spell Attack Bonus)."
   },
   "group": "group:combat",
   "appliesTo": {
@@ -102,12 +102,29 @@
         }
       },
       "when": {
-        "event": "event:roll-made",
-        "by": "self",
-        "match": {
-          "roll": "roll:attack",
-          "ability": true
-        }
+        "all": [
+          {
+            "event": "event:roll-made",
+            "by": "self",
+            "match": {
+              "roll": "roll:attack",
+              "ability": true
+            }
+          },
+          {
+            "not": {
+              "event": "event:roll-made",
+              "by": "self",
+              "match": {
+                "roll": "roll:attack",
+                "attack": {
+                  "via": "spell"
+                },
+                "spell": true
+              }
+            }
+          }
+        ]
       }
     }
   ]

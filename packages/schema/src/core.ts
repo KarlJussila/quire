@@ -110,7 +110,7 @@ const ValueDecl = Type.Union([
   Obj({ spellcasting: OneOf('mod', 'dc', 'attack') },
     'A number of the casting a spell is cast through: its spellcasting ability modifier, save DC, or attack bonus ("1d8 plus your spellcasting ability modifier")'),
   Obj({ value: Key, from: Opt(AnyId) }, "A named value from an entity's `values` (default: the entity the rule is on)"),
-  Obj({ stackLevel: StateRef }, 'The level of a stacking state, such as exhaustion'),
+  Obj({ stackLevel: StateRef }, 'The level of a stacking state, such as exhaustion; for a state that stacks separately, how many copies the creature has, such as two spells held in concentration'),
   Obj({ pool: Key, facet: Type.Literal('spent') }, 'The total on the units of this pool that this use\'s cost spent: their kept numbers in a `rolled` pool, or a roll of their dice (Hit Dice). `pool` can name a group. A fact of the moment, not a field, like an event\'s'),
   Obj({ count: Who }, 'How many creatures or objects the who picks right now: "the number of allies you can see within 30 feet"'),
   Obj({ event: Type.String() }, 'A field of the triggering event, or of the event a `when` tests'),
@@ -179,7 +179,7 @@ const PredicateDecl = Type.Union([
   Obj({ group: GroupRef, for: Opt(Type.Union([ClassRef, SubclassRef])) },
     'In a choice filter: the option is in this group, such as every Eldritch Invocation, a Fighting Style feat, or a gaming set; with `for`, only those available to that class'),
   Obj({ grantedBy: AnyId },
-    'The candidate, or the spell being cast, is something you have because this entity gave it: "one spell you gained from this feature". A class id means any feature that class or its subclasses gave you, or a spell that counts as that class\'s: "your Wizard spells" is {grantedBy: "class:wizard"}'),
+    'The candidate, or the spell being cast, is something you have because this entity gave it: "one spell you gained from this feature". A class id means any feature that class or its subclasses gave you, or a spell that counts as that class\'s: "your Wizard spells" is {grantedBy: "class:wizard"}. In a rule for objects, `this` is the item the rule is applied to: a potion\'s own Drink activity'),
   Obj({ proficient: AnyId, level: Opt(OneOf('proficient', 'expertise')) }),
   Obj({ spellcaster: Type.Boolean() }, 'Can cast at least one spell: "requires attunement by a spellcaster"'),
 
@@ -382,7 +382,7 @@ export const StateBody = {
   ends: Opt(Type.Array(Trigger)),
   concentration: Opt(Type.Literal(true)),
   stacks: Opt(OneOf('no', 'levels', 'separate')), // separate: several at once, each on its own
-  maxLevel: Opt(Type.Integer({ minimum: 1 })),
+  maxLevel: Opt(Type.Integer({ minimum: 1 })), // the most levels, or for a separate state the most copies at once
 }
 
 const RepeatSaveDecl = Obj({
@@ -560,7 +560,7 @@ const OutcomeDecl = Type.Union([
   })),
   outcome('endState', Obj({
     state: Opt(Type.Union([StateRef], { description: 'A filter ends every state it picks that the recipient has now: those lowering its hit point maximum; a choice over one ends the one picked: "end one spell"' })),
-    levels: Opt(Value), // removes that many levels of a stacking state instead of all of it
+    levels: Opt(Value), // removes that many levels of a stacking state, or copies of a separate one, instead of all of it
   })),
   outcome('replace', Obj({
     choice: Opt(Key),

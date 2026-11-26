@@ -929,7 +929,7 @@
                 }
               },
               "additionalProperties": false,
-              "description": "The level of a stacking state, such as exhaustion"
+              "description": "The level of a stacking state, such as exhaustion; for a state that stacks separately, how many copies the creature has, such as two spells held in concentration"
             },
             {
               "type": "object",
@@ -1745,7 +1745,7 @@
                 }
               },
               "additionalProperties": false,
-              "description": "The candidate, or the spell being cast, is something you have because this entity gave it: \"one spell you gained from this feature\". A class id means any feature that class or its subclasses gave you, or a spell that counts as that class's: \"your Wizard spells\" is {grantedBy: \"class:wizard\"}"
+              "description": "The candidate, or the spell being cast, is something you have because this entity gave it: \"one spell you gained from this feature\". A class id means any feature that class or its subclasses gave you, or a spell that counts as that class's: \"your Wizard spells\" is {grantedBy: \"class:wizard\"}. In a rule for objects, `this` is the item the rule is applied to: a potion's own Drink activity"
             },
             {
               "type": "object",
@@ -25320,7 +25320,7 @@
                 }
               },
               "additionalProperties": false,
-              "description": "The level of a stacking state, such as exhaustion"
+              "description": "The level of a stacking state, such as exhaustion; for a state that stacks separately, how many copies the creature has, such as two spells held in concentration"
             },
             {
               "type": "object",

@@ -14,7 +14,7 @@ interface State extends Entity {        // also the shape of Condition
   ends?: Trigger[];                     // "ends early if you're knocked unconscious"
   concentration?: true;                 // ending concentration ends it
   stacks?: "no" | "levels" | "separate";  // exhaustion stacks levels; separate: several at once
-  maxLevel?: number;                    // exhaustion's 6
+  maxLevel?: number;                    // exhaustion's 6; for separate, the most copies at once
   persists?: true;                      // specific beats general: rules that end states in general
                                         // (a long rest restoring reductions) skip it; only its own ends do
 }
@@ -56,7 +56,14 @@ elsewhere. How a state is applied and ended (`applyState`, `endState`,
 activity with `concentration: true` gives its user that state, and the
 activity's effects end when it ends. Only one at a time comes from the
 state's `stacks: "no"`, not from any spell. A variant allowing parallel
-concentration overrides that one field to `"separate"`.
+concentration changes that field to `"separate"` and sets `maxLevel` to the
+number of spells. For a separate state, `{stackLevel}` counts the copies the
+creature has, `maxLevel` caps them, and `endState {levels: 1}` ends one copy,
+the one the player picks. A feat that lets you hold two spells is:
+
+```jsonc
+{ "type": "change", "of": "state:concentrating", "set": { "stacks": "separate", "maxLevel": 2 } }
+```
 
 ## Permanent changes
 

@@ -842,6 +842,10 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     }
     if ('if' in v) return value(test(v.if, holder) ? v.then : v.else, holder)
     if (typeof v.spellcasting === 'string') {
+      // A rule reading the casting of the spell a roll is for: a spell's attack roll adds its spell attack bonus
+      const spell = holder.ability === undefined ? holder.event?.spell : undefined
+      const cast = typeof spell === 'string' ? castings().find((g) => g.id === spell && (holder.event?.ability === undefined || g.ability === holder.event.ability)) : undefined
+      if (cast) return casting(cast, v.spellcasting)
       if (holder.ability === undefined) throw new Unknown('a number of the casting, which only a spell being cast shows')
       return casting(holder, v.spellcasting)
     }
@@ -1247,8 +1251,9 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     if (Array.isArray(where.any)) return where.any.some((w) => activityFits(g, a, w, holder))
     if ('not' in where) return !activityFits(g, a, where.not, holder)
     if (typeof where.activity === 'string') return where.activity === a.key || matches(where.activity, g.id)
-    // An activity an entity gave: its own, by `"this"` or its id.
-    if (typeof where.grantedBy === 'string') return where.grantedBy === 'this' ? g.entity === holder.entity : matches(where.grantedBy, g.id)
+    // An activity an entity gave: its own, by `"this"` or its id. For a rule applied to an item, `this` is the item.
+    if (typeof where.grantedBy === 'string') return where.grantedBy !== 'this' ? matches(where.grantedBy, g.id)
+      : holder.carried !== undefined && holder.entity.id.startsWith('rule:') ? g.carried === holder.carried && g.entity !== holder.entity : g.entity === holder.entity
     // A filter by the spell an activity casts passes none of a rule's or a feature's own activities.
     if ('spell' in where && !g.id.startsWith('spell:')) return false
     if ('spell' in where) return spellFits(g.id, where.spell, holder)

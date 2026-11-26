@@ -631,6 +631,9 @@ export function renderer(nameOf: (id: string) => string) {
       if (k in v && !Array.isArray(v[k])) return `${word}, over each entry, of ${value(v[k])}`
     // A part times -1 is taken away: "4 minus your focus points"
     if ('sum' in v) return v.sum.map((x: N, i: number) => plain(x) && x.by === -1 && 'times' in x ? `${i ? ' minus ' : 'minus '}${value(x.times)}` : `${i ? ' + ' : ''}${value(x)}`).join('')
+    // A value held between two bounds: "5 times your Intelligence modifier (at least 10, and at most your speed)"
+    if ('min' in v && v.min.length === 2 && plain(v.min[0]) && Array.isArray(v.min[0].max) && v.min[0].max.length === 2 && typeof v.min[0].max[0] === 'number')
+      return `${value(v.min[0].max[1])} (at least ${value(v.min[0].max[0])}, and at most ${value(v.min[1])})`
     if ('max' in v) return `the higher of ${list(v.max.map(value))}`
     if ('min' in v) return `the lower of ${list(v.min.map(value))}`
     if ('times' in v) return v.by === 2 ? `twice ${value(v.times)}` : v.by === 0.5 ? `half ${value(v.times)}` : `${value(v.times)} times ${value(v.by)}`
@@ -968,6 +971,9 @@ export function renderer(nameOf: (id: string) => string) {
     const used = (x: unknown) => typeof x === 'string' && /^proficiencies\.\{(skill|tool)\}$/.test(x) ? x.slice(15, -1) : undefined
     const uses = (plain(v) && Array.isArray(v.max) ? v.max : [v]).map(used)
     if (onlyLo && lo === 1 && uses.every(Boolean)) return `${h.s} ${be(h)} proficient in the ${list(uses as string[], 'or')} the roll uses`
+    // A state the entity lets stack separately counts its copies: "you have Concentrating 2 or more times at once"
+    if (plain(v) && 'stackLevel' in v && onlyLo && (current.effects ?? []).some((x: N) => x.type === 'change' && x.of === v.stackLevel && x.set?.stacks === 'separate'))
+      return `${h.s} ${verb(h, 'have')} ${name(v.stackLevel)} ${value(lo)} or more times at once`
     if (f === 'levels.total' && !role && onlyLo) return lo === 1 ? `${h.s} ${verb(h, 'have')} a character level` : `${h.s} ${be(h)} level ${value(lo)} or higher`
     if (s0 === 'abilities' && !role && onlyLo) return `${name(s1)} ${value(lo)} or higher`
     if (f === 'hp.current' && onlyHi && hpFraction(hi)) return `${h.s} ${verb(h, 'have')} ${hpFraction(hi)} of ${h.poss} hit points or fewer`
@@ -1040,6 +1046,9 @@ export function renderer(nameOf: (id: string) => string) {
         const rest = p.all.filter((x: N) => x !== keyed && x !== owner)
         return `${name(owner.activity)}'s ${humanize(keyed.match.key)} activity${rest.length ? ` ${activityNoun({ all: rest }).replace(/^spells /, '')}` : ''}`
       }
+      // In a rule for objects, the item's own activity: "its Drink"
+      const own = p.all.find((x: N) => x.grantedBy === 'this' && Object.keys(x).length === 1)
+      if (own && p.all.length === 2) return `its ${activityNoun(p.all.find((x: N) => x !== own))}`
       // A way of using it this entity gives, by its key: "spells that require concentration, with Extended Spell"
       const way = p.all.find((x: N) => typeof x.activity === 'string' && !x.activity.includes(':') && Object.keys(x).length === 1)
       if (way && !keyed && p.all.length > 1) {
@@ -1103,6 +1112,13 @@ export function renderer(nameOf: (id: string) => string) {
     return Object.entries(by).map(([cls, fields]: [string, N]) => {
       if (!plain(fields)) return `${cap(h.poss)} ${name(cls)} spellcasting is ${value(fields)}.`
       const base = (x: N) => plain(x) && Object.keys(x).length === 1 && '$base' in x ? x.$base : x
+      // Bonuses: "your Sorcerer spell attack bonus and spell save DC increase by 2"
+      const BONUS: Record<string, string> = { attack: 'spell attack bonus', dc: 'spell save DC', mod: 'spellcasting ability modifier' }
+      const adds = Object.entries(fields).filter(([k, x]: [string, N]) => k in BONUS && plain(x) && Object.keys(x).length === 1 && '$add' in x)
+      if (adds.length === Object.keys(fields).length) {
+        const by = new Set(adds.map(([, x]: [string, N]) => JSON.stringify(x.$add)))
+        if (by.size === 1) return `${cap(h.poss)} ${name(cls)} ${list(adds.map(([k]) => BONUS[k]))} ${adds.length > 1 ? 'increase' : 'increases'} by ${value((adds[0][1] as N).$add)}.`
+      }
       const lines: string[] = []
       const head: string[] = []
       for (const [k, raw] of Object.entries(fields)) {
@@ -1233,6 +1249,7 @@ export function renderer(nameOf: (id: string) => string) {
       else if (k === 'target' && v.also?.$replace) c.target = { also: v.also.$replace.who, count: v.also.$replace.count }
       else if (k === 'target' && v.count?.$add !== undefined) c.targetMore = { count: v.count.$add, distinct: v.distinct === true }
       else if (k === 'target' && v.count !== undefined) c.target = { count: v.count }
+      else if (k === 'target' && v.$replace?.who === 'self' && Object.keys(v.$replace).length === 1) c.target = { self: true }
       else if (k === 'range' && v.distance?.$multiply === 2 && Object.keys(v).length === 1) c.rangeDouble = true
       else if (k === 'duration' && v.amount?.$multiply === 2 && Object.keys(v).length === 1) c.durationDouble = true
       else if (k === 'duration' && typeof v.amount?.$replace === 'number' && durUnit && Object.keys(v).length === 1) c.duration = { amount: v.amount.$replace, unit: durUnit }
@@ -1253,7 +1270,7 @@ export function renderer(nameOf: (id: string) => string) {
       c.fullDuration ? 'lasts its full duration' : '',
       c.duration && typeof c.duration === 'object' ? `lasts ${c.duration.upTo ? 'up to ' : ''}${unit(c.duration)}` : c.duration ? `lasts ${humanize(c.duration)}` : '',
       c.target?.also ? `can also target ${c.target.count !== undefined ? `${value(c.target.count)} more: ` : ''}${who(c.target.also)}`
-        : c.target?.count !== undefined ? `can target ${value(c.target.count)} creatures` : '',
+        : c.target?.count !== undefined ? `can target ${value(c.target.count)} creatures` : c.target?.self ? `targets only ${h.obj}` : '',
       c.damage?.add !== undefined ? `deals extra damage equal to ${value(c.damage.add)}` : '',
       c.damage?.type ? `deals ${typeof c.damage.type === 'string' ? lower(c.damage.type) : value(c.damage.type)} damage instead` : '',
       c.otherwise === 'half' ? 'deals half damage on a successful save' : '',
@@ -1320,8 +1337,9 @@ export function renderer(nameOf: (id: string) => string) {
       const what = activityNoun(acts.length === 1 ? acts[0] : { all: acts })
       return `When ${h.s} ${verb(h, use)} ${what}, ${h.s} ${verb(h, op)} ${amount} ${to} ${acts.some((x: N) => 'activity' in x || typeof x.spell === 'string' || Array.isArray(x.spell)) ? 'its' : 'their'} damage${e.damageType ? ` (${lower(e.damageType)})` : ''}${gate(rest)}.`
     }
-    if (parts.length === 1 && 'attack' in parts[0])
-      return `${cap(h.s)} ${verb(h, op)} ${amount} ${to} the damage of ${h.poss} ${((a) => plural(a[0]) + a[1])(attackParts(parts[0].attack))}${e.damageType ? ` (${lower(e.damageType)})` : ''}.`
+    const atkPart = parts.find((x: N) => 'attack' in x && Object.keys(x).length === 1)
+    if (atkPart)
+      return `${cap(h.s)} ${verb(h, op)} ${amount} ${to} the damage of ${h.poss} ${((a) => plural(a[0]) + a[1])(attackParts(atkPart.attack))}${e.damageType ? ` (${lower(e.damageType)})` : ''}${gate(parts.filter((x: N) => x !== atkPart))}.`
     return `${cap(h.s)} ${verb(h, op)} ${amount} ${to} ${h.poss} damage${e.damageType ? ` (${lower(e.damageType)})` : ''}${parts.length ? gateWord(parts.length === 1 ? parts[0] : { all: parts }) : ''}.`
   }
 
@@ -1540,10 +1558,14 @@ export function renderer(nameOf: (id: string) => string) {
           if (comp && Object.values(comp).every((x: N) => x?.$delete) && Array.isArray(paid) && Object.keys(set).length === 2 && Object.keys(set.activities).length === 1 && Object.keys(set.activities.cast).length === 1)
             return `When ${h.s} ${verb(h, 'cast')} ${aSpell(what)}, ${h.s} can spend ${list(paid.map(costText))} to cast it ${componentsText(comp)}${g}.`
           if (comp && Object.values(comp).every((x: N) => x?.$delete)) return `${cap(h.s)} can cast ${what} ${componentsText(comp)}${g}.`
-          if (of === undefined && Object.keys(set).length === 1 && plain(set.spellcasting)) return spellcastingText(set.spellcasting, h)
+          if (of === undefined && Object.keys(set).length === 1 && plain(set.spellcasting)) return g ? spellcastingText(set.spellcasting, h).replace(/\.$/, `${g}.`) : spellcastingText(set.spellcasting, h)
           if (of === undefined && Object.keys(set).length === 1 && plain(set.masteries) && Object.values(set.masteries).every((x: N) => x === true || x?.$replace === true))
             return `${cap(h.s)} can use the mastery property of ${list(Object.keys(set.masteries).map(name))}${g}.`
           // the creature's own fields: "your hunters mark damage die starts at the damage die"
+          // A state's stacking: "you can have Concentrating up to 2 times at once"
+          if (typeof of === 'string' && of.startsWith('state:') && Object.keys(set).every((k) => k === 'stacks' || k === 'maxLevel') && set.stacks !== 'no')
+            return set.stacks === 'levels' ? `For ${h.obj}, ${name(of)} stacks in levels${set.maxLevel ? `, up to ${value(set.maxLevel)}` : ''}${g}.`
+              : `${cap(h.s)} can have ${name(of)} ${set.maxLevel ? `up to ${value(set.maxLevel)} times` : 'any number of times'} at once${g}.`
           if (of === undefined) return `${cap(patchText(set).replace(/\bits\b/g, h.poss))}${g}.`
           return `${cap(what)}: ${patchText(set)}${g}.`
         }
@@ -1579,7 +1601,8 @@ export function renderer(nameOf: (id: string) => string) {
         if (e.variant) return `${cap(h.s)} can choose to ${use} ${what} so that ${many ? 'they' : 'it'} ${list(said)}${g}.`
         return [said.length ? `${cap(what)} ${list(said)}${g}.` : '', when ? `${cap(when)}${g}.` : ''].filter(Boolean).join(' ')
       }
-      case 'light': return `${cap(h.s)} ${verb(h, 'shed')} bright light in a ${value(e.bright)}-foot radius and dim light for an additional ${value(e.dim)} feet${g}.`
+      case 'light': return e.bright === 0 ? `${cap(h.s)} ${verb(h, 'shed')} dim light in a ${value(e.dim)}-foot radius${g}.`
+        : `${cap(h.s)} ${verb(h, 'shed')} bright light in a ${value(e.bright)}-foot radius and dim light for an additional ${value(e.dim)} feet${g}.`
       case 'die-mod': return dieText(e, h)
       case 'suppress': {
         // Some of a rule's or state's effects, by their keys: "the somatic part of the Components rule"
@@ -1701,7 +1724,8 @@ export function renderer(nameOf: (id: string) => string) {
           const alt = rest.find((x: N) => x.any?.every((y: N) => 'attack' in y))
           const atk = rest.find((x: N) => 'attack' in x) ?? (alt && { attack: alt, any: true })
           const others = rest.filter((x: N) => x !== atk && x !== alt)
-          const hitter = by ? by.s : 'a creature', hit = by?.you ? 'hit' : 'hits', hurt = !t.subject || (by?.you && typeof t.subject !== 'string') || subj.you ? 'a creature' : subj.obj
+          const hitter = by ? by.s : 'a creature', hit = by?.you ? 'hit' : 'hits', hurt = plain(t.subject) && t.subject.where && JSON.stringify(t.subject.where) !== '{"kind":"creature"}' ? who(t.subject)
+            : !t.subject || (by?.you && typeof t.subject !== 'string') || subj.you ? 'a creature' : subj.obj
           const hits = res === 'miss' ? (by?.you ? 'miss' : 'misses') : crit ? `${by?.you ? 'score' : 'scores'} a critical hit${by?.you || !t.subject ? '' : ` against ${subj.obj}`}` : `${hit} ${hurt}`
           return { when: `when ${hitter} ${hits} with ${atk?.any ? list(atk.attack.any.map((x: N) => attackNoun(x.attack, true)), 'or') : atk ? attackNoun(atk.attack, true) : 'an attack roll'}${others.length ? `${gateWord(others.length === 1 ? others[0] : { all: others })}` : ''}`, until: res === 'miss' ? 'the miss' : 'the hit' }
         })()
@@ -1713,7 +1737,15 @@ export function renderer(nameOf: (id: string) => string) {
         return { when: `when ${cast}`, until: cast }
       }
       // any other activity: "until you move or take an action"
-      case 'event:activity-used': return both(`${(by ?? subj).s} ${verb(by ?? subj, 'take')} an action or reaction`)
+      case 'event:activity-used': {
+        const u = by ?? subj, act = t.activity
+        // "when you use a Metamagic Option", "when you spend sorcery points", "until you make an attack"
+        if (act?.kind === 'activity' && typeof act.where?.group === 'string' && Object.keys(act.where).length === 1)
+          return both(`${u.s} ${verb(u, 'use')} ${/^[aeiou]/i.test(name(act.where.group)) ? 'an' : 'a'} ${name(act.where.group)}`)
+        if (typeof t.spent === 'string' && !t.attack && !act) return both(`${u.s} ${verb(u, 'spend')} ${humanize(t.spent)}`)
+        if (t.attack === true && !act) return both(`${u.s} ${verb(u, 'make')} an attack`)
+        return both(`${u.s} ${verb(u, 'take')} an action or reaction`)
+      }
       case 'event:ability-check': return both(`${(by ?? subj).s} ${verb(by ?? subj, 'make')} an ability check`)
       case 'event:moved': return both(`${subj.s} ${verb(subj, 'move')}`)
       case 'event:forced-move': return both(`${subj.s} ${be(subj)} moved against ${subj.you ? 'your' : 'its'} will`)
@@ -1851,6 +1883,9 @@ export function renderer(nameOf: (id: string) => string) {
         const what = list((c ? c.from : [st]).map(noun), 'or')
         return c ? `${countText(c.count ?? 1)} ${what} of your choice on ${s.obj} ends` : `every ${what} on ${s.obj} ends`
       }
+      // One copy of a state the entity lets stack separately: "one of your Concentrating of your choice ends"
+      if ('endState' in o && o.endState.levels === 1 && (current.effects ?? []).some((x: N) => x.type === 'change' && x.of === o.endState.state && x.set?.stacks === 'separate'))
+        return `one ${name(o.endState.state)} ${s.you ? 'of yours' : `of ${s.poss}`} ends (${s.you ? 'your' : 'its'} choice)`
       if ('endState' in o) return o.endState.levels !== undefined
         ? (typeof o.endState.levels === 'number' ? `${s.s} ${verb(s, 'lose')} ${o.endState.levels} ${name(o.endState.state)} level${o.endState.levels === 1 ? '' : 's'}`
           : `${s.s} ${verb(s, 'lose')} ${name(o.endState.state)} levels equal to ${value(o.endState.levels)}`)
@@ -1879,6 +1914,9 @@ export function renderer(nameOf: (id: string) => string) {
         const rows = (r.results ?? []).map((x: N) => `on ${x.range[0] === x.range[1] ? `a ${x.range[0]}` : `a ${x.range[0]}–${x.range[1]}`}, ${list(x.outcomes.map((y: N) => outcome(y, s)))}`)
         return r.dice && rows.length ? `roll ${r.dice.replace(/^1d/, 'a d')}: ${rows.join('; ')}` : '[random]'
       }
+      // Healing by what an earlier outcome dealt: "you regain hit points equal to the damage dealt"
+      if ('heal' in o && plain(o.heal.amount) && Object.keys(o.heal.amount).length === 1 && typeof o.heal.amount.result === 'string' && JSON.stringify(current).includes(`"key":"${o.heal.amount.result}","damage"`))
+        return `${s.s} ${verb(s, 'regain')} hit points equal to the damage dealt`
       if ('heal' in o && o.heal.split) return `you restore ${value(o.heal.amount)} hit points, divided as you choose among them`
       if ('heal' in o && JSON.stringify(o.heal.amount).includes('"chosen"')) return `${s.s} ${verb(s, 'regain')} hit points equal to ${value(o.heal.amount)}`
       if ('heal' in o) return `${s.s} ${verb(s, 'regain')} ${value(o.heal.amount)} hit point${o.heal.amount === 1 ? '' : 's'}`
