@@ -151,7 +151,11 @@ choice offers, or a gap.
    the 2024 strike's activity keys.
 
 `node packages/engine/scripts/check-bundles.ts bundles/*` runs this over the
-corpus and prints the findings.
+corpus and prints the findings. Each finding names the bundle, the file or
+entity, and the place in it as a JSON Pointer, and says what would fix it
+where it can: the field or id that is spelled nearly the same ("did you
+mean"), the terms a small vocabulary has, a number written as text, or that
+a reference names an entity left out as invalid.
 
 A loaded catalog doesn't change: working out a character keeps what it reads
 over and over (each kind's entities, each group's members) with the

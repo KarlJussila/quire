@@ -63,6 +63,9 @@ test('problems point at the mistake', () => {
   assert.deepEqual(first({ effects: [{ type: 'heal-over-time' }] }).path, '/effects/0/type')
   assert.deepEqual(first({ activities: [{ key: 'x', activaton: {} }] }),
     { path: '/activities/0/activaton', message: 'unexpected field "activaton"' })
+  assert.equal(first({ effect: [] }).message, 'unexpected field "effect"; did you mean "effects"?')
+  assert.equal(first({ effects: [{ type: 'sense', sense: 'sense:darkvision', range: '60' }] }).message, '"60" is text; write the number 60 without quotes')
+  assert.equal(first({ activities: [{ key: 'bonus action' }] }).message, '"bonus action" isn\'t a key: lowercase letters, digits, and hyphens, such as "second-wind"')
   assert.equal(first({ effects: [{ type: 'triggered', on: { event: 'event:hit' },
     step: { outcomes: [{ damage: { amount: '1d6', type: 'fire' } }] } }] }).path,
     '/effects/0/step/outcomes/0/damage/type')

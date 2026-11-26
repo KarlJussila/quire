@@ -34,7 +34,7 @@ export const IdOf = (...kinds: string[]) =>
   Type.String({ pattern: `^(${kinds.join('|')}):${KEY}$`, description: `An id of kind ${kinds.join(' or ')}` })
 
 /** A key that is unique within its owner (an activity key, a pool key, a choice key). */
-export const Key = Type.String({ pattern: '^[a-z0-9][a-z0-9-]*$' })
+export const Key = Type.String({ pattern: '^[a-z0-9][a-z0-9-]*$', description: 'A key: lowercase letters, digits, and hyphens, such as "second-wind"' })
 
 export const DiceString = Type.String({
   pattern: '^[0-9]*d[0-9]+([+-][0-9]+)?$',

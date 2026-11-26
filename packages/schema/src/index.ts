@@ -48,6 +48,7 @@ export function declarationFor(id: string): DeclarationName | undefined {
 }
 
 export type { Problem } from './explain.ts'
+export { closest } from './explain.ts'
 import type { Problem } from './explain.ts'
 
 let explain: ReturnType<typeof explainer> | undefined

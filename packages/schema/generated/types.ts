@@ -30,6 +30,9 @@ slotLevel: true
 } | {
 spellcasting: ("mod" | "dc" | "attack")
 } | {
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 value: string
 /**
  * A flat id: kind:key
@@ -41,6 +44,9 @@ from?: string
  */
 stackLevel: string
 } | {
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 pool: string
 facet: "spent"
 } | {
@@ -64,6 +70,9 @@ settled: ("natural" | "total" | "mode" | "success" | "crit" | "margin" | "attack
 } | {
 stored: string
 } | {
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 result: string
 } | {
 speed: "in-use"
@@ -249,6 +258,9 @@ spell: string
 } | {
 prepared: true
 } | {
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 stored: string
 } | {
 dealsDamage: (boolean | string)
@@ -325,6 +337,9 @@ slotLevel: true
 } | {
 spellcasting: ("mod" | "dc" | "attack")
 } | {
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 value: string
 /**
  * A flat id: kind:key
@@ -336,6 +351,9 @@ from?: string
  */
 stackLevel: string
 } | {
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 pool: string
 facet: "spent"
 } | {
@@ -359,6 +377,9 @@ settled: ("natural" | "total" | "mode" | "success" | "crit" | "margin" | "attack
 } | {
 stored: string
 } | {
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 result: string
 } | {
 speed: "in-use"
@@ -386,6 +407,9 @@ round: ("down" | "up")
  */
 export type Trigger = ({
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 event: (string | [string, ...(string)[]])
 by?: Who
@@ -407,6 +431,9 @@ unit: ("round" | "minute" | "hour" | "day" | "week" | "month" | "year")
 }
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 becomes: Predicate
 subject?: Who
@@ -418,6 +445,9 @@ next?: true
  */
 export type Recovery = ({
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 on: Trigger
 amount: ("all" | Value)
@@ -427,6 +457,9 @@ min: (number | Computed)
 }
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 after: {
 amount: Value
@@ -453,12 +486,18 @@ upTo?: true
  */
 export type Effect = ({
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "roll-mod"
 to?: Who
 mode: ("advantage" | "disadvantage")
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "forced-result"
 to?: Who
@@ -466,6 +505,9 @@ success?: boolean
 crit?: boolean
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "die-mod"
 to?: Who
@@ -478,6 +520,9 @@ maximize?: true
 times?: (number | Computed)
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "damage-bonus"
 to?: Who
@@ -488,6 +533,9 @@ amount: Value
 damageType: string
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "defense"
 to?: Who
@@ -514,6 +562,9 @@ except?: string[]
 })
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "bypass"
 to?: Who
@@ -527,6 +578,9 @@ resistance?: string[]
 immunity?: string[]
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "speed"
 to?: Who
@@ -538,6 +592,9 @@ speed: Value
 hover?: boolean
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "sense"
 to?: Who
@@ -549,6 +606,9 @@ range: Value
 note?: "blind-beyond"
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "proficiency"
 to?: Who
@@ -561,6 +621,9 @@ in: [string, ...(string)[]]
 level?: ("proficient" | "expertise" | "half" | "proficiency-or-expertise")
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "spell-access"
 to?: Who
@@ -585,6 +648,9 @@ set?: {
 }
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "spell-list"
 to?: Who
@@ -592,6 +658,9 @@ spells: ([string, ...(string)[]] | Predicate)
 list: (string | "spellcasting")
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key: string
 type: "resource"
 to?: Who
@@ -605,11 +674,17 @@ dc?: Value
  * Fixed dice, such as 2d8, 1d6+1, or d4
  */
 rolled?: string
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 group?: string
 recover: Recovery[]
 start?: Value
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "ability-substitute"
 to?: Who
@@ -617,6 +692,9 @@ for: Predicate
 use: ((string | [string, ...(string)[]]) | "spellcasting")
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "change"
 to?: Who
@@ -630,9 +708,15 @@ where?: Predicate
 set: {
 [k: string]: PatchValue | undefined
 }
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 variant?: string
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "counts-as"
 to?: Who
@@ -642,6 +726,9 @@ to?: Who
 qualifier: string
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "forbid"
 to?: Who
@@ -658,6 +745,9 @@ where?: Predicate
 })
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "waive"
 to?: Who
@@ -669,6 +759,9 @@ to?: Who
 restriction: [string, ...(string)[]]
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "compel"
 to?: Who
@@ -679,6 +772,9 @@ where?: Predicate
 target?: Who
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "suppress"
 to?: Who
@@ -696,10 +792,15 @@ state?: string[]
 rule?: string[]
 /**
  * @minItems 1
+ * 
+ * Items: A key: lowercase letters, digits, and hyphens, such as "second-wind"
  */
 effects?: [string, ...(string)[]]
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "see"
 to?: Who
@@ -718,6 +819,9 @@ transformations?: true
 planes?: string[]
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "record"
 to?: Who
@@ -726,6 +830,9 @@ name: string
 })
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "light"
 to?: Who
@@ -737,12 +844,18 @@ dim: Value
 as?: string
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "zone"
 to?: Who
 zone: Zone
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "shapeshift"
 to?: Who
@@ -752,6 +865,9 @@ hp?: ("form" | "own")
 gear?: ("falls" | "merges" | "worn")
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 type: "triggered"
 to?: Who
@@ -886,6 +1002,9 @@ unit?: ("feet" | "miles")
  */
 export type Outcome = ({
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 damage: {
 amount: Value
@@ -901,6 +1020,9 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 heal: {
 amount: Value
@@ -914,6 +1036,9 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 tempHp: {
 amount: Value
@@ -927,6 +1052,9 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 applyState: {
 state: (string | {
@@ -959,6 +1087,9 @@ escape?: {
 dc?: Value
 check?: CheckSpec
 }
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 while?: string
 source?: ("self" | "this" | "target" | "source" | "subject" | "actor")
 }
@@ -970,6 +1101,9 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 endState: {
 /**
@@ -986,11 +1120,17 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * Trade one thing you have for another, as a triggered activity, so it is optional: "whenever you gain a level, you can replace one invocation". `choice`: one of your picks for that choice (on `from`, if not this entity) for another of its options. Otherwise `what` picks what you give up ({grantedBy: "this"}: "a spell you gained from this feature") and `with` what replaces it; `same` names stored fields the two share: "another spell of the same level" is same: ["level"]. An item becoming another is what {kind: "item", where: {is: "this"}}: a cursed item turning into another
  */
 replace: {
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 choice?: string
 /**
  * A flat id: kind:key
@@ -1023,6 +1163,9 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 move: {
 kind: ("move" | "push" | "pull" | "teleport" | "throw" | "swap" | "plane" | "fall")
@@ -1037,6 +1180,9 @@ plane?: string
 where?: Predicate
 cost?: ({
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 resource: (string | {
 kind: "pool"
@@ -1045,10 +1191,16 @@ where?: Predicate
 amount?: Value
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 hp: Value
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 currency: Value
 /**
@@ -1057,6 +1209,9 @@ currency: Value
 unit: string
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 forgo: ("attack" | "advantage")
 })[]
@@ -1070,6 +1225,9 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * `held`: what it holds in its hands. Command's Drop, Heat Metal
@@ -1086,6 +1244,9 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 setHp: Value
 /**
@@ -1096,6 +1257,9 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 kill: {
 
@@ -1108,6 +1272,9 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 revive: {
 hp: Value
@@ -1120,6 +1287,9 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 destroy: {
 
@@ -1132,6 +1302,9 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 create: {
 /**
@@ -1158,11 +1331,17 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * Changes a pool's current value: a ward that absorbs damage before its bearer does. With `store`, the units added hold those things, and a {stored} test finds them
  */
 pool: {
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 resource: string
 add?: Value
 spend?: Value
@@ -1179,6 +1358,9 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 cast: {
 /**
@@ -1210,6 +1392,9 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 summon: {
 /**
@@ -1228,6 +1413,9 @@ arrives?: Duration
 duration?: Duration
 controller?: ("self" | "none" | "enemy")
 initiative?: ("shared" | "own" | "after-self")
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 unlessCommanded?: string
 /**
  * An id of kind state or condition
@@ -1246,6 +1434,9 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 zone: Zone
 /**
@@ -1256,6 +1447,9 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 random: {
 /**
@@ -1264,6 +1458,9 @@ random: {
 dice?: string
 results?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * @minItems 2
@@ -1286,12 +1483,18 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * @minItems 1
  */
 runs: [{
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 activity: (string | string | {
 kind: "activity"
@@ -1300,6 +1503,9 @@ where?: Predicate
 times?: Value
 }, ...({
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 activity: (string | string | {
 kind: "activity"
@@ -1315,6 +1521,9 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 intercept: {
 set?: PatchValue
@@ -1334,6 +1543,9 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * Lets the recipient act now if it chooses, paying `cost`: "can use its reaction to make one weapon attack", "move up to its speed"
@@ -1346,6 +1558,9 @@ where?: Predicate
 movement?: Value
 cost?: ({
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 resource: (string | {
 kind: "pool"
@@ -1354,10 +1569,16 @@ where?: Predicate
 amount?: Value
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 hp: Value
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 currency: Value
 /**
@@ -1366,6 +1587,9 @@ currency: Value
 unit: string
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 forgo: ("attack" | "advantage")
 })[]
@@ -1379,6 +1603,9 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 then: Step
 /**
@@ -1389,6 +1616,9 @@ to?: Who
 after?: Duration
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 prose: {
 text: string
@@ -1498,6 +1728,9 @@ Computed?: Computed
  */
 export interface Choice {
 choose: {
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key: string
 /**
  * What a UI shows for the choice: "Skill Proficiencies"
@@ -1551,7 +1784,13 @@ by?: ("self" | "this" | "target" | "source" | "subject" | "actor")
  * via the `definition` "Chosen".
  */
 export interface Chosen {
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 chosen: string
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 value?: string
 /**
  * A flat id: kind:key
@@ -1587,6 +1826,9 @@ affects?: Who
 effects?: Effect[]
 on?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 on: (Trigger | [Trigger, ...(Trigger)[]])
 uses?: Uses
@@ -1680,6 +1922,9 @@ check: {
 ability?: string
 skill?: (string | [string, ...(string)[]])
 choose?: {
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key: string
 /**
  * What a UI shows for the choice: "Skill Proficiencies"
@@ -1697,11 +1942,17 @@ atMost?: Value
  */
 from: [(CheckSpec | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 kind: ("ability" | "skill" | "language" | "tool" | "feat" | "feature" | "spell" | "item" | "species" | "background" | "class" | "subclass" | "creature" | "damage-type" | "weapon-mastery" | "group" | "movement-mode" | "state" | "condition" | "activity")
 where?: Predicate
 }), ...((CheckSpec | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 kind: ("ability" | "skill" | "language" | "tool" | "feat" | "feature" | "spell" | "item" | "species" | "background" | "class" | "subclass" | "creature" | "damage-type" | "weapon-mastery" | "group" | "movement-mode" | "state" | "condition" | "activity")
 where?: Predicate
@@ -1734,6 +1985,9 @@ otherwise?: Otherwise
  */
 export interface CheckSpec {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * An id of kind ability
@@ -1747,6 +2001,9 @@ skill?: (string | [string, ...(string)[]])
  */
 export interface Activity {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key: string
 name?: string
 /**
@@ -1761,6 +2018,9 @@ unit: ("round" | "minute" | "hour" | "day" | "week" | "month" | "year")
 trigger?: Trigger
 cost?: (({
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 resource: (string | {
 kind: "pool"
@@ -1769,10 +2029,16 @@ where?: Predicate
 amount?: Value
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 hp: Value
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 currency: Value
 /**
@@ -1781,16 +2047,25 @@ currency: Value
 unit: string
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 forgo: ("attack" | "advantage")
 }) | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * @minItems 2
  */
 oneOf: [({
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 resource: (string | {
 kind: "pool"
@@ -1799,10 +2074,16 @@ where?: Predicate
 amount?: Value
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 hp: Value
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 currency: Value
 /**
@@ -1811,10 +2092,16 @@ currency: Value
 unit: string
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 forgo: ("attack" | "advantage")
 })[], ({
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 resource: (string | {
 kind: "pool"
@@ -1823,10 +2110,16 @@ where?: Predicate
 amount?: Value
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 hp: Value
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 currency: Value
 /**
@@ -1835,10 +2128,16 @@ currency: Value
 unit: string
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 forgo: ("attack" | "advantage")
 })[], ...(({
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 resource: (string | {
 kind: "pool"
@@ -1847,10 +2146,16 @@ where?: Predicate
 amount?: Value
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 hp: Value
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 currency: Value
 /**
@@ -1859,6 +2164,9 @@ currency: Value
 unit: string
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 forgo: ("attack" | "advantage")
 })[])[]]
@@ -1946,6 +2254,9 @@ check: {
 ability?: string
 skill?: (string | [string, ...(string)[]])
 choose?: {
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key: string
 /**
  * What a UI shows for the choice: "Skill Proficiencies"
@@ -1963,11 +2274,17 @@ atMost?: Value
  */
 from: [(CheckSpec | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 kind: ("ability" | "skill" | "language" | "tool" | "feat" | "feature" | "spell" | "item" | "species" | "background" | "class" | "subclass" | "creature" | "damage-type" | "weapon-mastery" | "group" | "movement-mode" | "state" | "condition" | "activity")
 where?: Predicate
 }), ...((CheckSpec | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 kind: ("ability" | "skill" | "language" | "tool" | "feat" | "feature" | "spell" | "item" | "species" | "background" | "class" | "subclass" | "creature" | "damage-type" | "weapon-mastery" | "group" | "movement-mode" | "state" | "condition" | "activity")
 where?: Predicate
@@ -2002,6 +2319,9 @@ otherwise?: Otherwise
  */
 export interface Emit {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * An id of kind event
@@ -2099,6 +2419,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -2146,6 +2469,9 @@ features?: string[]
 }
 startingEquipment?: ({
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * An id of kind item
@@ -2154,6 +2480,9 @@ item: string
 quantity?: Value
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 amount: Value
 /**
@@ -2190,6 +2519,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -2244,6 +2576,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -2273,6 +2608,9 @@ availableTo?: [(string | string), ...((string | string))[]]
  */
 features?: (string | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * An id of kind feat
@@ -2327,6 +2665,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -2346,6 +2687,9 @@ repeatable?: boolean
  */
 features?: (string | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * An id of kind feat
@@ -2402,6 +2746,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -2469,6 +2816,9 @@ nameTables?: string[]
  */
 features?: (string | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * An id of kind feat
@@ -2513,6 +2863,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -2527,6 +2880,9 @@ supersedes?: string[]
 group?: (string | [string, ...(string)[]])
 startingEquipment?: ({
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * An id of kind item
@@ -2535,6 +2891,9 @@ item: string
 quantity?: Value
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 amount: Value
 /**
@@ -2551,6 +2910,9 @@ tables?: string[]
  */
 features?: (string | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * An id of kind feat
@@ -2595,6 +2957,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -2626,6 +2991,9 @@ text: string
  */
 parts?: [{
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 worth: {
 amount: Value
@@ -2642,6 +3010,9 @@ count?: number
 per?: ("target" | "hit-die")
 }, ...({
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 worth: {
 amount: Value
@@ -2664,6 +3035,9 @@ per?: ("target" | "hit-die")
  */
 features?: (string | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * An id of kind feat
@@ -2718,6 +3092,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -2780,6 +3157,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -2842,6 +3222,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -2930,12 +3313,18 @@ note?: string
 passivePerception?: number
 languages?: ({
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 language: (string | "any")
 count?: number
 understandsOnly?: true
 } | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 text: string
 })[]
@@ -2953,6 +3342,9 @@ gear?: string[]
 effects?: Effect[]
 blocks?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 name: string
 /**
@@ -3008,6 +3400,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -3085,6 +3480,9 @@ chosen: {
 })
 contents?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 item: string
 quantity: Value
@@ -3129,6 +3527,9 @@ languages?: string[]
  */
 features?: (string | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * An id of kind feat
@@ -3183,6 +3584,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -3239,6 +3643,9 @@ abilities?: {
 effects?: Effect[]
 components?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key: string
 name: string
 count?: number
@@ -3292,6 +3699,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -3306,6 +3716,9 @@ supersedes?: string[]
 group?: (string | [string, ...(string)[]])
 ranks?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 at: number
 name?: string
@@ -3359,6 +3772,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -3379,6 +3795,9 @@ optional?: true
  */
 overrides?: [{
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * A flat id: kind:key
@@ -3389,6 +3808,9 @@ set: {
 }
 }, ...({
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * A flat id: kind:key
@@ -3414,6 +3836,9 @@ emits?: Emit[]
  */
 features?: (string | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * An id of kind feat
@@ -3468,6 +3893,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -3524,6 +3952,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -3543,15 +3974,24 @@ dice?: string
  */
 columns: [{
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key: string
 name: string
 }, ...({
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key: string
 name: string
 })[]]
 rows: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 level?: number
 /**
@@ -3596,6 +4036,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -3648,6 +4091,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -3697,6 +4143,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -3744,6 +4193,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -3789,6 +4241,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -3834,6 +4289,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -3879,6 +4337,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -3924,6 +4385,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -3971,6 +4435,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -4016,6 +4483,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -4062,6 +4532,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -4109,6 +4582,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -4154,6 +4630,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -4199,6 +4678,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -4248,6 +4730,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -4269,6 +4754,9 @@ isA?: string
  */
 features?: (string | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * An id of kind feat
@@ -4323,6 +4811,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -4344,6 +4835,9 @@ isA?: string
  */
 features?: (string | {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 /**
  * An id of kind feat
@@ -4398,6 +4892,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -4447,6 +4944,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -4492,6 +4992,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -4545,6 +5048,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -4590,6 +5096,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -4635,6 +5144,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -4681,6 +5193,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -4727,6 +5242,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -4773,6 +5291,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -4818,6 +5339,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -4864,6 +5388,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -4910,6 +5437,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string
@@ -4955,6 +5485,9 @@ wording?: ("upstream" | "srd" | "original")
  */
 gaps?: {
 when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
 key?: string
 category: string
 name: string

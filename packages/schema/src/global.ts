@@ -41,7 +41,7 @@ const NOT_PARTS = new Set(['Predicate', 'Value', 'Who', 'Patch', 'PatchValue', '
 export function withPartFields(defs: Record<string, Node>): Record<string, Node> {
   const out: Record<string, Node> = { ...defs }
   const parts = new Set<string>()
-  const fields = { when: { $ref: '#/$defs/Predicate' }, key: { type: 'string', pattern: '^[a-z0-9][a-z0-9-]*$' } }
+  const fields = { when: { $ref: '#/$defs/Predicate' }, key: { type: 'string', pattern: '^[a-z0-9][a-z0-9-]*$', description: 'A key: lowercase letters, digits, and hyphens, such as "second-wind"' } }
   // Adds the fields to every object form of a part, looking through unions.
   const asPart = (s: Node): Node => {
     if (s.$ref) { parts.add(s.$ref.replace('#/$defs/', '')); return s }

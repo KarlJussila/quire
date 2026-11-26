@@ -33,8 +33,14 @@ test('patches apply, skip missing targets, and refuse invalid results', () => {
 })
 
 test('a missing vocabulary term is an error; missing content dangles', () => {
-  assert.deepEqual(codes('missing-vocabulary').map((f) => f.message), ['/effects/0/resist/0: damage-type:psychic doesn\'t exist in the loaded bundles'])
-  assert.deepEqual(codes('dangling-reference').map((f) => f.id), ['feature:c'])
+  assert.deepEqual(codes('missing-vocabulary').map((f) => f.message), ['/effects/0/resist/0: damage-type:psychic doesn\'t exist in the loaded bundles; the loaded ones are damage-type:fire, damage-type:poison'])
+  assert.deepEqual(codes('dangling-reference').map((f) => f.id), ['feature:c', 'feature:uses-broken'])
+})
+
+test('a missing reference says what was likely meant', () => {
+  const said = (id: string) => codes('dangling-reference').find((f) => f.id === id)?.message
+  assert.equal(said('feature:c'), '/activities/0/outcomes/0/cast/spell: spell:fire-blot doesn\'t exist in the loaded bundles; did you mean spell:fire-bolt?')
+  assert.equal(said('feature:uses-broken'), '/features/0: feature:broken is invalid, so it isn\'t loaded (its own error says why)')
 })
 
 test('invalid entities are left out; the rest of the bundle loads', () => {

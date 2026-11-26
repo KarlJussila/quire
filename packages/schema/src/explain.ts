@@ -11,6 +11,33 @@ import Schema from 'typebox/schema'
 type Node = Record<string, any>
 export interface Problem { path: string; message: string }
 
+/** The name among `names` closest to a misspelled one, if one is close enough to be what was meant:
+ *  "effect" for "effects", "group:orign" for "group:origin". */
+export function closest(word: string, names: Iterable<string>): string | undefined {
+  const most = word.length >= 12 ? 3 : word.length >= 4 ? 2 : 1
+  let best: string | undefined
+  let bestDistance = most + 1
+  for (const name of names) {
+    if (Math.abs(name.length - word.length) >= bestDistance || name === word) continue
+    const d = distance(word, name, bestDistance)
+    if (d < bestDistance) { best = name; bestDistance = d }
+  }
+  return best
+}
+/** The edit distance between two strings, or `cap` once it reaches it. */
+function distance(a: string, b: string, cap: number): number {
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    if (Math.min(...next) >= cap) return cap
+    row = next
+  }
+  return row[b.length]
+}
+/** A schema's description as a phrase inside a sentence: its first clause, lowercased. */
+const phrase = (d: string) => { const c = d.split(';')[0]; return c[0].toLowerCase() + c.slice(1) }
+
 /** A key as a JSON Pointer writes it: an id's slash is `~1`. */
 const pointer = (k: string) => k.replace(/~/g, '~0').replace(/\//g, '~1')
 
@@ -77,11 +104,15 @@ export function explainer(defs: Record<string, Node>, $schema: string) {
       }
       const branch = pickBranch(branches, value)
       if (branch) return walk(branch, value, path, out)
+      if (typeof value === 'string' && /^-?[0-9]+(\.[0-9]+)?$/.test(value) && branches.map(resolve).some((b) => b.type === 'number' || b.type === 'integer')) {
+        out.push({ path, message: `${JSON.stringify(value)} is text; write the number ${value} without quotes` })
+        return
+      }
       const forms = branches.map(resolve).map((b) =>
         b.properties?.type?.const ? `type "${b.properties.type.const}"`
         : b.type === 'object' && b.required?.length ? `{${b.required[0]}}`
         : b.enum ? b.enum.map((e: unknown) => JSON.stringify(e)).join(' | ')
-        : b.const !== undefined ? JSON.stringify(b.const) : b.pattern ? `a string matching ${b.pattern}` : b.type ?? '?')
+        : b.const !== undefined ? JSON.stringify(b.const) : b.pattern ? (b.description ? phrase(b.description) : `a string matching ${b.pattern}`) : b.type ?? '?')
       out.push({ path, message: `doesn't match any allowed form (${[...new Set(forms)].slice(0, 12).join(', ')}${forms.length > 12 ? ', …' : ''})` })
       return
     }
@@ -93,7 +124,8 @@ export function explainer(defs: Record<string, Node>, $schema: string) {
         if (child) walk(child, v, `${path}/${pointer(k)}`, out)
         // A map keyed by a pattern says what its keys are: picks sit under the id of what offers the choice.
         else if (s.additionalProperties === false) out.push({ path: `${path}/${pointer(k)}`, message: s.patternProperties && s.description
-          ? `unexpected key "${k}": ${s.description[0].toLowerCase()}${s.description.slice(1)}` : `unexpected field "${k}"` })
+          ? `unexpected key "${k}": ${s.description[0].toLowerCase()}${s.description.slice(1)}`
+          : `unexpected field "${k}"${((m) => m ? `; did you mean "${m}"?` : '')(closest(k, Object.keys(s.properties ?? {}).filter((p) => !(p in value))))}` })
         else if (isObject(s.additionalProperties)) walk(s.additionalProperties, v, `${path}/${pointer(k)}`, out)
       }
       const n = Object.keys(value).length
@@ -116,8 +148,10 @@ export function explainer(defs: Record<string, Node>, $schema: string) {
     if (s.pattern && typeof value === 'string') {
       const kinds = /^An id of kind (.+)$/.exec(s.description ?? '')
       if (kinds) return `${got} isn't an id of kind ${kinds[1]}, written "${kinds[1].split(' or ')[0]}:" and a lowercase key`
-      return `${got} doesn't match ${s.description ? `${s.description} (${s.pattern})` : s.pattern}`
+      return s.description ? `${got} isn't ${phrase(s.description)}` : `${got} doesn't match ${s.pattern}`
     }
+    if ((s.type === 'number' || s.type === 'integer') && typeof value === 'string' && /^-?[0-9]+(\.[0-9]+)?$/.test(value))
+      return `${got} is text; write the number ${value} without quotes`
     if (s.type && s.type !== typeOf(value) && !(s.type === 'integer' && typeof value === 'number'))
       return `expected ${s.type}, got ${typeOf(value)}`
     if (s.type === 'integer') return `expected a whole number, got ${got}`

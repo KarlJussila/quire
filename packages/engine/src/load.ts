@@ -27,7 +27,7 @@
 
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { checkEntity, check, EntityKinds, pathsIn, storedPath } from '@quire/schema'
+import { checkEntity, check, closest, EntityKinds, pathsIn, storedPath } from '@quire/schema'
 import { references, rewriteReferences, vocabularyKinds, kindOf, candidates, isPart } from './refs.ts'
 import { applyPatch } from './patch.ts'
 import { linkProblems, activitiesOf } from './links.ts'
@@ -96,11 +96,12 @@ const jsonFiles = (dir: string): string[] =>
     return statSync(p).isDirectory() ? jsonFiles(p) : p.endsWith('.json') ? [p] : []
   })
 
-function readJson(file: string, findings: Finding[], bundle?: string): unknown {
+/** A file's JSON. A file in a bundle is named by its path in the bundle (`dir`). */
+function readJson(file: string, findings: Finding[], bundle?: string, dir?: string): unknown {
   try {
     return JSON.parse(readFileSync(file, 'utf8'))
   } catch (e) {
-    findings.push({ severity: 'error', code: 'invalid-json', bundle, file, message: (e as Error).message })
+    findings.push({ severity: 'error', code: 'invalid-json', bundle, file: dir ? relative(dir, file) : file, message: (e as Error).message })
     return undefined
   }
 }
@@ -118,7 +119,7 @@ export function readBundle(dir: string, findings: Finding[]): Bundle | undefined
   const bundle: Bundle = { dir, manifest, entities: [], patches: [] }
   const seen = new Set<string>()
   for (const file of jsonFiles(join(dir, 'entities'))) {
-    const data = readJson(file, findings, manifest.id)
+    const data = readJson(file, findings, manifest.id, dir)
     if (data === undefined) continue
     for (const entity of (Array.isArray(data) ? data : [data]) as Entity[]) {
       const problems = checkEntity(entity)
@@ -142,7 +143,7 @@ export function readBundle(dir: string, findings: Finding[]): Bundle | undefined
     }
   }
   for (const file of jsonFiles(join(dir, 'patches'))) {
-    const data = readJson(file, findings, manifest.id)
+    const data = readJson(file, findings, manifest.id, dir)
     if (data === undefined) continue
     const problems = check('Patch', data)
     if (problems.length) {
@@ -278,6 +279,23 @@ export function load(dirs: string[], options: LoadOptions = {}): Catalog {
     }
   }
 
+  // What a missing reference may have meant: an entity left out as invalid, a loaded id spelled nearly the
+  // same, or, for a kind with few terms (damage types, sizes), the terms there are.
+  const invalid = new Set(findings.filter((f) => f.code === 'invalid-entity' && f.id).map((f) => f.id as string))
+  const idsOfKind = new Map<string, string[]>()
+  // A reference is suggested without its edition, which matches either; a patch target names one exact id.
+  const meant = (ref: string, exact = false): string => {
+    if (candidates(ref).some((c) => invalid.has(c))) return `${ref} is invalid, so it isn't loaded (its own error says why)`
+    const kind = kindOf(ref)
+    const untag = (id: string) => exact ? id : id.replace(/@[0-9]{4}$/, '')
+    const at = `${kind} ${exact}`
+    if (!idsOfKind.has(at)) idsOfKind.set(at, [...new Set([...entries.keys()].filter((k) => kindOf(k) === kind).map(untag))])
+    const ids = idsOfKind.get(at)!
+    const near = closest(untag(ref), ids)
+    return near ? `did you mean ${near}?` : ids.length && ids.length <= 20 ? `the loaded ones are ${ids.join(', ')}` : ''
+  }
+  const missing = (ref: string) => { const m = meant(ref); return m.startsWith(ref) ? m : `${ref} doesn't exist in the loaded bundles${m ? `; ${m}` : ''}` }
+
   // 5. Aliases from supersedes, then repoint
   const aliases = new Map<string, string>()
   for (const [id, e] of entries)
@@ -300,7 +318,7 @@ export function load(dirs: string[], options: LoadOptions = {}): Catalog {
         const entry = entries.get(target)
         if (!entry) {
           findings.push({ severity: 'warning', code: 'patch-target-missing', bundle: b.manifest.id, file, id: target,
-            message: 'the patch target isn\'t loaded, so the patch is skipped' })
+            message: `the patch target isn't loaded, so the patch is skipped${((m) => m ? `; ${m}` : '')(meant(patch.target, true))}` })
           continue
         }
         const patched = applyPatch(entry.entity, patch.set) as Entity
@@ -348,7 +366,7 @@ export function load(dirs: string[], options: LoadOptions = {}): Catalog {
       if (!targets.length) {
         const isVocab = vocab.has(kindOf(ref))
         findings.push({ severity: isVocab ? 'error' : 'warning', code: isVocab ? 'missing-vocabulary' : 'dangling-reference',
-          bundle: owner, id, message: `${path}: ${ref} doesn't exist in the loaded bundles` })
+          bundle: owner, id, message: `${path}: ${missing(ref)}` })
       } else if (!targets.some((t) => t.bundles.some((tb) => scope.has(tb)))) {
         findings.push({ severity: 'warning', code: 'undeclared-dependency', bundle: owner, id,
           message: `${path}: ${ref} comes from ${[...new Set(targets.flatMap((t) => t.bundles))].join(', ')}, which ${owner} doesn't require` })

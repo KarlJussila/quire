@@ -1,0 +1,10 @@
+{
+ "id": "feature:uses-broken",
+ "name": "Uses Broken",
+ "source": {
+  "book": "brew"
+ },
+ "features": [
+  "feature:broken"
+ ]
+}

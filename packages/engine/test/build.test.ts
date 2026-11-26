@@ -110,7 +110,7 @@ test('a saved character is checked when read, with each problem\'s place in the 
   const read = (change: (c: any) => void) => { const c = structuredClone(ilsa); change(c); return readCharacter(catalog, c) }
   // One that fails its schema isn't a character the engine can work out.
   const typo = read((c) => { c.classes['class:wizard@2024'][1].hp = '6' })
-  assert.deepEqual(typo, { problems: [{ path: '/classes/class:wizard@2024/1/hp', where: 'Wizard level 2, hp', message: 'expected integer, got string' }] })
+  assert.deepEqual(typo, { problems: [{ path: '/classes/class:wizard@2024/1/hp', where: 'Wizard level 2, hp', message: '"6" is text; write the number 6 without quotes' }] })
   assert.deepEqual(read((c) => { c.species.species = 'Elf' }).problems.map((p) => p.message),
     ['"Elf" isn\'t an id of kind species, written "species:" and a lowercase key'])
   // What it names has to be in the loaded content, and agree with it.
