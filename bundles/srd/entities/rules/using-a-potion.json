@@ -1,0 +1,71 @@
+{
+  "id": "rule:using-a-potion",
+  "name": "Using a Potion",
+  "source": {
+    "book": "srd"
+  },
+  "text": {
+    "plain": "Drinking or administering a potion takes an action. Once used, a potion takes effect immediately, and it is used up.",
+    "wording": "srd"
+  },
+  "group": "group:magic-items",
+  "appliesTo": {
+    "pool": "object",
+    "where": {
+      "group": "group:potion"
+    }
+  },
+  "effects": [
+    {
+      "type": "change",
+      "of": {
+        "kind": "activity",
+        "where": {
+          "all": [
+            {
+              "grantedBy": "this"
+            },
+            {
+              "activity": "drink"
+            }
+          ]
+        }
+      },
+      "set": {
+        "name": {
+          "$replace": "Drink or Administer"
+        },
+        "cost": {
+          "$replace": [
+            {
+              "resource": "action"
+            }
+          ]
+        },
+        "range": {
+          "$replace": {
+            "touch": true
+          }
+        },
+        "target": {
+          "$replace": {
+            "who": {
+              "pool": "any",
+              "includeSelf": true
+            },
+            "count": 1,
+            "select": "chosen"
+          }
+        },
+        "outcomes": {
+          "$append": [
+            {
+              "destroy": {},
+              "to": "this"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

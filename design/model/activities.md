@@ -99,6 +99,15 @@ matches either, `{"via": ["weapon", "unarmed"]}`: under the 2014 rules an
 unarmed strike is a melee weapon attack, so Improved Critical and Divine
 Smite work with it.
 
+**A potion says only what drinking it does.** Its `drink` activity has just
+its outcomes (Potion of Healing: `heal 2d4+2`). Each edition's
+`rule:using-a-potion`, a rule for every `group:potion` item, gives that
+activity its shape: a change of the item's own `drink` (`{grantedBy:
+"this"}`, which in a rule for objects is the item) sets its cost (an action
+in 2014, a Bonus Action in 2024), its range and target, and appends the
+potion being used up. A house rule changes the same activity again, and a
+homebrew potion is just its outcomes.
+
 A spell whose attack is made with any weapon of a kind (`via: "weapon"`
 and an item filter: "a melee weapon you hold") is each carried weapon's
 attack that fits, two-handed forms included. The sheet lists it as

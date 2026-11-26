@@ -1250,6 +1250,10 @@ export function renderer(nameOf: (id: string) => string) {
       else if (k === 'target' && v.count?.$add !== undefined) c.targetMore = { count: v.count.$add, distinct: v.distinct === true }
       else if (k === 'target' && v.count !== undefined) c.target = { count: v.count }
       else if (k === 'target' && v.$replace?.who === 'self' && Object.keys(v.$replace).length === 1) c.target = { self: true }
+      // A use given its whole shape: "takes a bonus action and is used on you or one creature"
+      else if (k === 'target' && plain(v.$replace?.who) && v.$replace.count === 1) c.target = { one: v.$replace.who }
+      else if (k === 'cost' && Array.isArray(v.$replace)) c.costIs = v.$replace
+      else if (k === 'name' && typeof v.$replace === 'string') c.named = v.$replace
       else if (k === 'range' && v.distance?.$multiply === 2 && Object.keys(v).length === 1) c.rangeDouble = true
       else if (k === 'duration' && v.amount?.$multiply === 2 && Object.keys(v).length === 1) c.durationDouble = true
       else if (k === 'duration' && typeof v.amount?.$replace === 'number' && durUnit && Object.keys(v).length === 1) c.duration = { amount: v.amount.$replace, unit: durUnit }
@@ -1259,6 +1263,8 @@ export function renderer(nameOf: (id: string) => string) {
     const unit = (t: N) => `${value(t.amount)} ${t.unit}${t.amount === 1 ? '' : 's'}`
     const r = c.range
     return [
+      c.named ? `is called ${c.named}` : '',
+      c.costIs ? (c.costIs.length ? `takes ${list(c.costIs.map(costText))}` : 'takes no action') : '',
       c.time ? `takes ${unit(c.time)}` : '', c.addTime ? `takes ${unit(c.addTime)} longer` : '',
       c.swapCost ? `uses ${costNoun(c.swapCost.to)} instead of ${costNoun(c.swapCost.from)}` : '',
       c.removeCost === 'spell-slot' ? 'expends no spell slot' : '',
@@ -1270,7 +1276,8 @@ export function renderer(nameOf: (id: string) => string) {
       c.fullDuration ? 'lasts its full duration' : '',
       c.duration && typeof c.duration === 'object' ? `lasts ${c.duration.upTo ? 'up to ' : ''}${unit(c.duration)}` : c.duration ? `lasts ${humanize(c.duration)}` : '',
       c.target?.also ? `can also target ${c.target.count !== undefined ? `${value(c.target.count)} more: ` : ''}${who(c.target.also)}`
-        : c.target?.count !== undefined ? `can target ${value(c.target.count)} creatures` : c.target?.self ? `targets only ${h.obj}` : '',
+        : c.target?.count !== undefined ? `can target ${value(c.target.count)} creatures` : c.target?.self ? `targets only ${h.obj}`
+        : c.target?.one ? `is used on ${c.target.one.includeSelf ? `${h.obj} or another` : 'one'} ${c.target.one.pool === 'any' ? 'creature' : who(c.target.one).replace(/^an? /, '')}` : '',
       c.damage?.add !== undefined ? `deals extra damage equal to ${value(c.damage.add)}` : '',
       c.damage?.type ? `deals ${typeof c.damage.type === 'string' ? lower(c.damage.type) : value(c.damage.type)} damage instead` : '',
       c.otherwise === 'half' ? 'deals half damage on a successful save' : '',
@@ -2178,6 +2185,8 @@ export function renderer(nameOf: (id: string) => string) {
     else if (costs.length && !['an action', 'a bonus action', 'your reaction'].includes(costs[0])) lead = `${cond ? `${cap(cond).replace(/^If you finish/, 'When you finish')}, you` : 'You'} can spend ${list(costs)} to `
     else if (costs.length) lead = `As ${costs[0] === 'your reaction' ? 'a reaction' : costs[0]}${named}${costs.length > 1 ? ` and ${list(costs.slice(1))}` : ''}${cond ? `, ${cond}` : ''}, `
     else if (a.time) lead = `Over ${value(a.time.amount)} ${a.time.unit}${a.time.amount === 1 ? '' : 's'}${cond ? `, ${cond}` : ''}, `
+    // An item's use with no cost of its own takes what the rules for using objects say: "Drink. You regain …"
+    else if (typeof current.id === 'string' && current.id.startsWith('item:')) lead = cond ? `${cap(cond)}, ` : ''
     else lead = `At any time (no action required)${cond ? `, ${cond}` : ''}, `
     // "you can make" reads better than "you can you make"
     let joined: string

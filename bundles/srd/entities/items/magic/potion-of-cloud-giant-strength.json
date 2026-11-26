@@ -12,27 +12,9 @@
   "group": "group:potion",
   "rarity": "rarity:very-rare",
   "weight": 0.5,
-  "effects": [],
   "activities": [
     {
       "key": "drink",
-      "name": "Drink or Administer",
-      "cost": [
-        {
-          "resource": "action"
-        }
-      ],
-      "range": {
-        "touch": true
-      },
-      "target": {
-        "who": {
-          "pool": "any",
-          "includeSelf": true
-        },
-        "count": 1,
-        "select": "chosen"
-      },
       "outcomes": [
         {
           "applyState": {
@@ -56,10 +38,6 @@
             }
           },
           "to": "target"
-        },
-        {
-          "destroy": {},
-          "to": "this"
         }
       ]
     }

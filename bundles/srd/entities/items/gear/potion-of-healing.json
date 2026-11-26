@@ -18,30 +18,11 @@
   "activities": [
     {
       "key": "drink",
-      "name": "Drink or Administer",
-      "cost": [
-        {
-          "resource": "action"
-        }
-      ],
-      "range": {
-        "touch": true
-      },
-      "target": {
-        "who": {
-          "pool": "any",
-          "includeSelf": true
-        }
-      },
       "outcomes": [
         {
           "heal": {
             "amount": "2d4+2"
           }
-        },
-        {
-          "destroy": {},
-          "to": "this"
         }
       ]
     }
