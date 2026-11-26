@@ -1,6 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { load, enableRules, type CatalogEntry } from '../src/index.ts'
+import { load, reload, withEntity, enableRules, type CatalogEntry, type Entity } from '../src/index.ts'
+import { cpSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 const dir = (b: string) => new URL(`./fixtures/bundles/${b}`, import.meta.url).pathname
 const catalog = load(['core', 'ext', 'brew'].map(dir))
@@ -196,4 +199,39 @@ test('a loaded rule supplies the paths it computes: its pools, and fields a chan
     assert.ok(supplies(computed, p), p)
   for (const p of ['pools.rage.current', 'ac', 'pools.ki.recover', 'spellcasting.class:wizard.dc'])
     assert.ok(!supplies(computed, p), `${p}: an add or cap adjusts a value; it doesn't compute one`)
+})
+
+test('an edited entity replaces the loaded one without reading anything again', () => {
+  const fixed: Entity = { id: 'feature:broken', name: 'Broken', source: { book: 'brew' }, effects: [{ type: 'change', set: { ac: { $add: 1 } } }] }
+  const edited = withEntity(catalog, 'brew', fixed)
+  assert.deepEqual(edited.entries.get('feature:broken')!.entity.effects, fixed.effects)
+  assert.equal(edited.findings.some((f) => f.code === 'invalid-entity'), false)
+  // what pointed at it no longer dangles
+  assert.deepEqual(edited.findings.filter((f) => f.code === 'dangling-reference').map((f) => f.id), ['feature:c'])
+  // the other bundles are the ones already read
+  assert.equal(edited.bundles.get('core'), catalog.bundles.get('core'))
+  // and the catalog it came from is unchanged
+  assert.equal(catalog.entries.has('feature:broken'), false)
+})
+
+test('an edited entity that is invalid is left out, and its finding says why', () => {
+  const edited = withEntity(catalog, 'ext', { ...catalog.entries.get('spell:fire-bolt')!.entity, level: 'one' })
+  assert.deepEqual(edited.findings.filter((f) => f.code === 'invalid-entity').map((f) => [f.id, f.file]), [['spell:fire-bolt', 'entities/spells/fire-bolt.json'], ['feature:broken', 'entities/features/broken.json']])
+  // core's copy is the one left
+  assert.equal(edited.entries.get('spell:fire-bolt')!.bundle, 'core')
+})
+
+test('reloading one bundle reads it again and keeps the rest as read', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'quire-'))
+  try {
+    const brew = join(tmp, 'brew')
+    cpSync(dir('brew'), brew, { recursive: true })
+    const before = load([dir('core'), dir('ext'), brew])
+    assert.deepEqual(reload(before, brew).findings, before.findings)
+    writeFileSync(join(brew, 'entities/features/broken.json'), JSON.stringify({ id: 'feature:broken', name: 'Broken', source: { book: 'brew' } }))
+    const after = reload(before, brew)
+    assert.equal(after.entries.has('feature:broken'), true)
+    assert.deepEqual([...after.bundles.keys()], ['core', 'ext', 'brew'])
+    assert.equal(after.bundles.get('ext'), before.bundles.get('ext'))
+  } finally { rmSync(tmp, { recursive: true }) }
 })

@@ -48,14 +48,20 @@ export function references(entity: object): Reference[] {
   return out
 }
 
-/** A copy of the entity with every reference passed through `map`. */
+/** The entity with every reference passed through `map`: a copy where one changes, and the
+ *  entity itself, part for part, where none does. */
 export function rewriteReferences(entity: object, map: (id: string) => string): object {
   const walk = (node: unknown, root: boolean): unknown => {
     if (typeof node === 'string') return ID.test(node) ? map(node) : node
-    if (Array.isArray(node)) return node.map((v) => walk(v, false))
-    if (node && typeof node === 'object')
-      return Object.fromEntries(Object.entries(node).map(([k, v]) =>
-        root && SKIP_AT_ROOT.has(k) ? [k, v] : [ID.test(k) ? map(k) : k, walk(v, false)]))
+    if (Array.isArray(node)) {
+      const out = node.map((v) => walk(v, false))
+      return out.some((v, i) => v !== node[i]) ? out : node
+    }
+    if (node && typeof node === 'object') {
+      const entries = Object.entries(node)
+      const out = entries.map(([k, v]) => root && SKIP_AT_ROOT.has(k) ? [k, v] : [ID.test(k) ? map(k) : k, walk(v, false)])
+      return out.some(([k, v], i) => k !== entries[i][0] || v !== entries[i][1]) ? Object.fromEntries(out) : node
+    }
     return node
   }
   return walk(entity, true) as object

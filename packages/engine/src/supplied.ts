@@ -21,8 +21,13 @@ function writes(set: unknown, segs: string[], out: string[][]) {
   for (const [k, v] of Object.entries(rest)) if (!k.startsWith('$')) writes(v, [...here, k], out)
 }
 
-export function suppliedPaths(entities: Iterable<unknown>): string[][] {
-  const out: string[][] = [['levels', '*']]
+export function suppliedPaths<E>(entities: Iterable<E>, by: (entity: E) => string[][] = suppliedBy): string[][] {
+  return [['levels', '*'], ...[...entities].flatMap((e) => by(e))]
+}
+
+/** The paths one entity's rules compute. */
+export function suppliedBy(entity: unknown): string[][] {
+  const out: string[][] = []
   const walk = (x: unknown) => {
     if (Array.isArray(x)) { x.forEach(walk); return }
     if (!plain(x)) return
@@ -34,7 +39,7 @@ export function suppliedPaths(entities: Iterable<unknown>): string[][] {
     if (x.type === 'proficiency') out.push(['proficiencies', '*'])
     Object.values(x).forEach(walk)
   }
-  for (const e of entities) walk(e)
+  walk(entity)
   return out
 }
 

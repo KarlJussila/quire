@@ -114,7 +114,8 @@ choice offers, or a gap.
 
 ## Loading
 
-`packages/engine/src/load.ts` turns a set of bundles into one catalog:
+`packages/engine/src/load.ts` turns a set of bundles into one catalog
+(`readBundle` reads and checks one, and `assemble` does the rest):
 
 1. **Validate** every entity and patch file. An invalid entity is reported and
    left out; the rest of its bundle still loads.
@@ -159,8 +160,18 @@ a reference names an entity left out as invalid.
 
 A loaded catalog doesn't change: working out a character keeps what it reads
 over and over (each kind's entities, each group's members) with the
-catalog's `entries`, so content that changes, such as a homebrew entity being
-edited, is a new load, and `enableRules` returns new entries.
+catalog's `entries`, so content that changes is a new catalog, and
+`enableRules` returns new entries.
+
+An author's edit doesn't have to read everything again. Reading and checking
+files is most of a load, and a catalog keeps each bundle as it was read, so
+`reload(catalog, dir)` reads one bundle directory again and rebuilds from the
+rest as they were, and `withEntity(catalog, bundle, entity)` puts one edited
+entity, not yet saved, in place of its loaded copy. What a rebuild works out
+about one entity (its references, its paths, its reprint comparison) is kept
+with the entity. With 42 bundles loaded (about 14,000 entities), a full
+load takes about 1.5 seconds and a rebuild after one edit about 0.1. A
+rebuild keeps the catalog's edition.
 
 ## Patch operations
 
