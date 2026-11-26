@@ -98,7 +98,9 @@ What it took:
 - **Ordering.** A filtered target reads best chosen first and then called
   "it". Formulas read best after the noun: "Bludgeoning damage equal to 1 + your
   Strength modifier", "(DC 8 + …)".
-- **Gaps stay visible.** An uncovered construct renders as `[type]`.
+- **Gaps stay visible.** An uncovered construct renders as `[type]`. Since
+  25 November 2026 none of the typed entities in the full corpus (about
+  5,200) renders one, so a construct an author writes has its sentence.
 
 It reads like rules text, a little stiffer than the book. It's good enough to
 display and to check against, and a sentence editor can be built on it.

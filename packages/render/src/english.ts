@@ -157,6 +157,10 @@ function olderTrigger(t: N): N {
   }
   if (t.event === 'event:pool-spent' && m.pool === 'spell-slots') return keep({ ...rest, event: 'event:spell-slot-expended' })
   if (DAMAGE_EVENTS.includes(t.event)) {
+    // Damage from a save the damaged creature made, from an effect that halves it on a success
+    if (rest.when) rest.when = conj(('all' in rest.when ? rest.when.all : [rest.when]).map((x: N) =>
+      plain(x) && x.event === 'event:roll-resolved' && x.match?.roll === 'roll:save' && typeof x.match.success === 'boolean' ? { savedAgainst: { by: x.by, success: x.match.success, ability: x.match.ability } }
+      : plain(x) && x.activity?.kind === 'activity' && x.activity.where?.match?.otherwise === 'half' && x.activity.where.match.delivery?.save ? { halfOnSave: true } : x))
     const when = withWhen(rest.when, eventAtoms(m, rest.by, rest.subject, t.event, true))
     return keep({ ...rest, event: m.remaining === 0 ? 'event:reduced-to-zero' : 'event:damaged', ...when && { when } })
   }
@@ -221,7 +225,8 @@ function older(x: N, parent = ''): N {
     // An outcome with `otherwise` reads as the outcome and its opposite
     if (parent === 'any' && items.length > 1 && items.every((v: N) => plain(v) && 'all' in v && v.all.length === 2 && 'roll' in v.all[0] && JSON.stringify(v.all[0]) === JSON.stringify(items[0].all[0])))
       return items.map((v: N) => v.all[1])
-    return items.flatMap((o: N) => plain(o) && o.when && Array.isArray(o.otherwise) && !('type' in o)
+    // (An activity's `otherwise` is what follows a successful save, so it stays.)
+    return items.flatMap((o: N) => plain(o) && o.when && Array.isArray(o.otherwise) && !('type' in o) && !('outcomes' in o)
       ? [(({ otherwise: _, ...a }) => a)(o), ...o.otherwise.map((b: N) => ({ ...b, when: { not: o.when } }))] : [o])
   }
   if (!plain(x)) return x
@@ -338,8 +343,10 @@ export function renderer(nameOf: (id: string) => string) {
   // A kind filter as a noun and what follows "of your choice": ["cantrips", " from the Wizard spell list"], ["Eldritch Invocations", ""]
   const pickParts = (p: N, many: boolean): [string, string] => {
     const w = p.where
-    const parts: N[] = !w ? [] : 'all' in w ? w.all : [w]
-    if (p.kind === 'item' && parts.every(itemPart)) return [itemNoun(p, many), '']
+    // Any of several groups is one test of the groups: {any: [{group: a}, {group: b}]} reads as {group: [a, b]}
+    const anyGroup = (x: N) => plain(x) && Array.isArray(x.any) && x.any.every((y: N) => plain(y) && Object.keys(y).length === 1 && typeof y.group === 'string')
+    const parts: N[] = (!w ? [] : 'all' in w ? w.all : [w]).map((x: N) => anyGroup(x) ? { group: x.any.map((y: N) => y.group) } : x)
+    if (p.kind === 'item' && parts.every(itemPart)) return [itemNoun({ ...p, where: parts.length === 1 ? parts[0] : { all: parts } }, many), '']
     const spellish = p.kind === 'spell' && spellNoun({ all: parts.filter((x) => 'match' in x) }, many) ? parts.filter((x) => 'match' in x) : []
     const groups = parts.find((x) => 'group' in x && Object.keys(x).every((k) => k === 'group' || k === 'for'))
     const rest = parts.filter((x) => !spellish.includes(x) && x !== groups)
@@ -488,6 +495,8 @@ export function renderer(nameOf: (id: string) => string) {
       : 'choose' in x ? chooseNoun(x.choose)
       : 'who' in x && 'count' in x ? `${x.count === 1 ? who(x.who) : `${typeof x.count === 'number' ? countText(x.count) : value(x.count)} ${who(x.who, true)}`}${x.also ? `, and also ${piece(x.also)}` : ''}`
       : typeof x.type === 'string' ? uncap(effect(x)).replace(/\.$/, '')
+      // A creature to pick ("any creature, including you") has a pool by name; a pool outcome's is an object.
+      : typeof x.pool === 'string' ? `${who(x)}${x.includeSelf ? ' (which can be you)' : ''}`
       : OUTCOME.some((k) => k in x) ? outcome(x, roleSubject('self'))
       : say(x)
     const fields = (o: N, at: string[]) => {
@@ -511,6 +520,11 @@ export function renderer(nameOf: (id: string) => string) {
         else if (k === 'ends' && Array.isArray(replaced))
           out.push(replaced.length ? `it ends only ${list(replaced.map((t: N) => trigger(t).when), 'or')}` : "it doesn't end early")
         else if (k === 'when' && plain(v) && !Object.keys(v).some((x) => x.startsWith('$'))) out.push(`it works only while ${clause(v)}`)
+        // A trigger's test replaced: "it happens only if you are concentrating and …"
+        else if (k === 'when' && plain(v) && plain(v.$replace) && !('event' in v.$replace)) out.push(`it ${at.includes('on') ? 'happens' : 'works'} only if ${clause(v.$replace)}`)
+        // What a form can be: "its form is any creature where it is a Beast and …"
+        else if (k === 'form' && plain(v) && plain(v.$replace)) out.push(`the form must be one where ${about(third('it'), () => clause(v.$replace))}`)
+        else if (k === 'activities' && Array.isArray(added)) out.push(`it gains ${list(added.map((a: N) => `${a.name ?? cap(humanize(a.key))} (${uncap(activity(a)).replace(/\.$/, '')})`))}`)
         else if (k === 'trigger' && plain(v) && Object.keys(v).length === 1 && plain(v.when?.$replace)) out.push(`it can be used only when ${say(v.when.$replace)}`)
         else if (Array.isArray(replaced) && !replaced.length) out.push(`it has no ${path.join(' ')}`)
         else if (k === 'outcomes' && Array.isArray(replaced)) out.push(`instead it does this: ${list(replaced.map(piece))}`)
@@ -725,6 +739,10 @@ export function renderer(nameOf: (id: string) => string) {
       return `that ${is}n't ${relative(q, plural).replace(/^that (is|are) /, '')}`
     }
     if ('perceived' in p) return `that ${roleSubject(p.by ?? 'self').s} can see`
+    if (plain(p.happened) && p.happened.event === 'event:seen' && p.happened.subject === 'target') {
+      const by = roleSubject(p.happened.by ?? 'self')
+      return `that ${by.s} ${by.you ? 'have' : 'has'} seen ${since(p.happened.since)}`
+    }
     if ('perceives' in p) return `that can ${sees(p.perceives)} ${roleSubject(p.perceives.of ?? 'self').obj}`
     if ('within' in p) return isReach(p.within) ? `within ${distance(p.within)}` : `within ${distance(p.within)} of ${p.of ? who(p.of) : roleSubject('self').obj}`
     if ('willing' in p) return p.willing ? `that ${is} willing` : `that ${is}n't willing`
@@ -826,8 +844,15 @@ export function renderer(nameOf: (id: string) => string) {
         ? `${h.s} ${verb(h, 'have')} fewer than ${hpFraction(q.atLeast)} of ${h.poss} hit points`
         : `${h.s} ${verb(h, 'have')} more than ${hpFraction(q.atMost)} of ${h.poss} hit points`
       if (readOf(q.compare)?.field === 'hp.current' && readOf(q.atLeast)?.field === 'hp.max' && q.atMost === undefined) return `${h.s} ${verb(h, 'have')} fewer hit points than ${h.poss} hit point maximum`
-      if ('any' in q) return `neither ${list(q.any.map(clause), 'nor')}`
-      return `not (${clause(q)})`
+      // A test said with its verb negated: "you aren't a Dwarf", "it doesn't have a fly speed"
+      const negate = (said: string) => said.replace(/^(you|they) (are|have|can) /, (_m, w, v) => `${w} ${{ are: 'aren\'t', have: 'don\'t have', can: 'can\'t' }[v as 'are' | 'have' | 'can']} `)
+        .replace(/^(it|\S+) (is|has|can) /, (_m, w, v) => `${w} ${{ is: 'isn\'t', has: 'doesn\'t have', can: 'can\'t' }[v as 'is' | 'has' | 'can']} `)
+      if ('any' in q) {
+        const said = q.any.map(clause), negated = said.map(negate)
+        return negated.every((x: string, i: number) => x !== said[i]) ? list(negated) : `neither ${list(said, 'nor')}`
+      }
+      const said = clause(q), negated = negate(said)
+      return negated !== said ? negated : `it isn't so that ${said}`
     }
     if ('trait' in p) return TRAITS[p.trait]?.(h) ?? (p.text ? uncap(p.text.replace(/\.$/, '')) : `[${humanize(p.trait)}]`)
     if ('match' in p) return matchText(p.match)
@@ -843,6 +868,7 @@ export function renderer(nameOf: (id: string) => string) {
     if ('proficient' in p && p.proficient === 'candidate') return p.level === 'expertise' ? `${h.s} ${verb(h, 'have')} expertise in it` : `${h.s} ${be(h)} proficient in it`
     if ('proficient' in p && kindOf(p.proficient) === 'language') return `${h.s} already ${verb(h, 'know')} ${name(p.proficient)}`
     if ('proficient' in p && !p.level) return `${h.s} ${be(h)} proficient in ${name(p.proficient)}`
+    if ('proficient' in p && p.level === 'expertise') return `${h.s} ${verb(h, 'have')} expertise in ${name(p.proficient)}`
     if ('grantedBy' in p) return `${p.grantedBy === 'this' ? 'this feature' : name(p.grantedBy)} gave it to you`
     if ('is' in p) return `it is ${typeof p.is === 'object' ? `the ${humanize(p.is.chosen)} you chose` : name(p.is)}`
     if ('has' in p && isState(p.has)) return adjState(p.has) ? `${h.s} ${be(h)} ${lower(p.has)}` : `${h.s} ${verb(h, 'have')} ${stateName(p.has)}`
@@ -878,6 +904,11 @@ export function renderer(nameOf: (id: string) => string) {
       return `${happened(p.happened)} ${since(p.happened.since)}`
     }
     if ('dealsDamage' in p) return `it deals ${damageOf(p.dealsDamage)}`
+    if ('halfOnSave' in p) return 'a successful save halves it'
+    if (plain(p.savedAgainst)) {
+      const w = roleSubject(p.savedAgainst.by ?? 'self')
+      return `${w.s} ${p.savedAgainst.success ? (w.you ? 'succeed' : 'succeeds') : (w.you ? 'fail' : 'fails')} on the ${p.savedAgainst.ability ? `${name(p.savedAgainst.ability)} ` : ''}saving throw against it`
+    }
     if (typeof p.stored === 'string') return `it is in ${h.poss} ${humanize(p.stored)}`
     // A state being applied: "it is applied by an Elemental or a Fey"
     if (p.event === 'event:state-applied' && Object.keys(p).every((k) => ['event', 'by', 'subject', 'match'].includes(k)) && !p.match)
@@ -892,6 +923,11 @@ export function renderer(nameOf: (id: string) => string) {
     if ('defense' in p) return `${h.s} ${be(h)} ${defenseWords(p.defense)}`
     if ('environment' in p) return `${h.s} ${be(h)} ${list(asArray(p.environment).map((x: string) => (x === 'environment:underwater' ? 'underwater' : `in ${lower(x)}`)), 'or')}`
     if ('grounded' in p) return p.grounded ? `${h.s} ${be(h)} on the ground` : `${h.s} ${be(h)} off the ground`
+    if (typeof p.class === 'string') return `${h.s} ${be(h)} ${/^[aeiou]/i.test(name(p.class)) ? 'an' : 'a'} ${name(p.class)}`
+    // A test still in words: "you are a dwarf"
+    if (plain(p.prose) && typeof p.prose.text === 'string') return uncap(p.prose.text.replace(/\.$/, ''))
+    // Something carried that fits a filter: "you have a weapon that is magical"
+    if (plain(p.has) && typeof p.has.kind === 'string') return `${h.s} ${verb(h, 'have')} ${/^[aeiou]/i.test(pickNoun(p.has, false)) ? 'an' : 'a'} ${pickNoun(p.has, false)}`
     return `[${Object.keys(p)[0]}]`
   }
   // "while …", or "unless …" for a negation.
@@ -1109,7 +1145,8 @@ export function renderer(nameOf: (id: string) => string) {
     return undefined
   }
 
-  const since = (w: N) => (w === 'last-turn' ? 'since your last turn' : w === 'rest' ? 'since your last rest' : 'this turn')
+  const since = (w: N) => (w === 'last-turn' ? 'since your last turn' : w === 'rest' ? 'since your last rest'
+    : plain(w) && typeof w.amount === 'number' ? `within the last ${w.amount === 1 ? '' : `${w.amount} `}${w.unit}${w.amount === 1 ? '' : 's'}` : 'this turn')
   function happened(t: N): string {
     if (t.event === 'event:spell-cast') return t.when ? `you have cast ${aSpell(activityNoun(t.when))}` : 'you have cast a spell'
     if (t.event === 'event:spell-slot-expended') return 'you have expended a spell slot'
@@ -1122,7 +1159,8 @@ export function renderer(nameOf: (id: string) => string) {
       return `you have used ${typeof t.match.activity === 'string' && t.match.activity.includes(':') ? name(t.match.activity) : cap(humanize(t.match.activity))}`
     if (t.event === 'event:activity-used' && Object.keys(t.match ?? {}).length === 1 && typeof t.match.spent === 'string') return `you have used ${/^[aeiou]/.test(humanize(t.match.spent)) ? 'an' : 'a'} ${humanize(t.match.spent)}`
     if (t.event === 'event:moved' && !t.match) return 'you have moved'
-    return `[${t.event}] happened`
+    if (t.event === 'event:seen') return `${t.by && t.by !== 'self' ? `${roleSubject(t.by).s} has` : 'you have'} seen ${t.subject && t.subject !== 'self' ? 'it' : 'you'}`
+    return `${uncap(name(t.event))} has happened`
   }
 
   // A roll filter as a plural noun: "Dexterity saving throws".
@@ -1307,6 +1345,7 @@ export function renderer(nameOf: (id: string) => string) {
     }
     if (e.extraDie) return `${cap(lead.replace(/hit, $/, attack ? `hit with ${attackNoun(attack, true)}, ` : 'hit, '))}${lead ? h.s : cap(h.s)} ${verb(h, 'roll')} one additional ${attack?.via === 'weapon' ? 'weapon ' : ''}damage die${attack && !result ? ` with ${attackNoun(attack, true)}` : ''}${gate(rest)}.`
     if (e.maximize) return `${cap(lead)}${lead ? h.s : cap(h.s)} ${verb(h, 'roll')} the maximum on ${roll?.roll === 'roll:damage' || !roll ? `${h.poss} damage dice` : `the dice of ${h.poss} ${rolls(roll)}`}${gate(rest)}.`
+    if (replace !== undefined && roll) return `${cap(h.s)} ${verb(h, 'treat')} the d20 of ${h.poss} ${rolls(roll)} as ${/^(8|11|18)/.test(String(replace)) ? 'an' : 'a'} ${value(replace)}${gate(rest)}.`
     if (!e.times) return '[dice]'
     const dice = roll?.roll === 'roll:damage' ? 'the damage dice' : roll ? `the dice of ${h.poss} ${rolls(roll)}` : 'the dice'
     return `${cap(lead)}${lead ? h.s : cap(h.s)} ${verb(h, 'roll')} ${dice} ${e.times === 2 ? 'twice' : `${e.times} times`} and ${verb(h, 'add')} them together${gate(rest)}.`
@@ -1318,6 +1357,8 @@ export function renderer(nameOf: (id: string) => string) {
     // "Strength (Athletics) or Dexterity (Acrobatics) checks": a choice of rolls.
     const alt = !roll && rest.find((p: N) => p.any?.every((x: N) => 'roll' in x))
     if (alt) [roll, rest] = [alt.any[0], rest.filter((p: N) => p !== alt)]
+    // On an activity's own roll: "you have advantage on the roll"
+    if (!roll && !e.when && e.mode) return `${cap(h.s)} ${verb(h, 'have')} ${e.mode} on the roll.`
     if (!roll) return '[roll]'
     let noun = alt ? alt.any.map(rolls).join(' or ') : rolls(roll)
     if (attack) noun = noun.replace('attack rolls', attackRolls(attack))
@@ -1349,6 +1390,8 @@ export function renderer(nameOf: (id: string) => string) {
 
   function effect(e: N): string {
     if ('choose' in e) return chooseLine(e.choose, effect)
+    // An effect still in words
+    if (!e.type && plain(e.prose)) return `${cap(String(e.prose.text).replace(/\.$/, ''))}.`
     const h = e.to ? roleSubject(e.to) : roleSubject('self')
     const readsWhen = ['roll-mod', 'forced-result', 'triggered'].includes(e.type) || (e.type === 'modifier' && ['roll', 'die', 'critical-hit-minimum'].includes(e.target))
     const g = e.when && !readsWhen ? gateWord(e.when) : ''
@@ -1782,6 +1825,12 @@ export function renderer(nameOf: (id: string) => string) {
         // "replace one of your Maneuvers choices with another", "replace one spell that this feature gave you with …"
         const r = o.replace
         if (r.choice) return `${s.s} ${verb(s, 'replace')} one of ${s.poss} ${choiceName(r.choice, r.from)} choices${r.from ? ` from ${name(r.from)}` : ''} with another`
+        // One exact thing for another: "this item turns into a Flame Tongue"
+        const exact = (x: N) => plain(x) && plain(x.where) && Object.keys(x.where).length === 1 && typeof x.where.is === 'string' ? x.where.is : undefined
+        if (exact(r.what) && exact(r.with)) {
+          const was = exact(r.what) === 'this' ? `this ${humanize(r.what.kind ?? 'thing')}` : name(exact(r.what)), now = name(exact(r.with))
+          return `${was} turns into ${/^[aeiou]/i.test(now) ? 'an' : 'a'} ${now}`
+        }
         const same = r.same ? ` of the same ${list(r.same.map(humanize))}` : ''
         // "one spell this feature gave you", "one cantrip Spellcasting gave you"
         const parts: N[] = !r.what?.where ? [] : 'all' in r.what.where ? r.what.where.all : [r.what.where]
@@ -1951,7 +2000,11 @@ export function renderer(nameOf: (id: string) => string) {
         const free = gr.provokes === false ? ' without provoking opportunity attacks' : ''
         if (gr.movement !== undefined) return `${s.s} can ${spend}move up to ${distance(gr.movement)}${free}`
         if (plain(gr.activity) && gr.activity.kind === 'activity') return `${s.s} can ${spend}use ${activityNoun(gr.activity.where ?? {})}${free}`
-        if (gr.activity) return `${s.s} can ${spend}${typeof gr.activity === 'string' ? `use ${humanize(gr.activity)}` : `${'attack' in Object(gr.activity.matching) ? 'make' : 'take'} ${list([gr.activity.matching].map((m: N) => 'attack' in m ? attackNoun(m.attack, true) : 'activity' in m ? `the ${name(m.activity)} action` : typeof m.action === 'string' ? `the ${name(m.action)} action` : '[grant]'))}`}${free}`
+        // Several tests of one attack are one attack: "a weapon attack" from {attack: true} and {attack: {via: weapon}}
+        const m0 = plain(gr.activity) ? gr.activity.matching : undefined
+        const matching = plain(m0) && Array.isArray(m0.all) && m0.all.every((x: N) => plain(x) && Object.keys(x).length === 1 && 'attack' in x)
+          ? { attack: Object.assign({}, ...m0.all.map((x: N) => (x.attack === true ? {} : x.attack))) } : m0
+        if (gr.activity) return `${s.s} can ${spend}${typeof gr.activity === 'string' ? `use ${humanize(gr.activity)}` : `${'attack' in Object(matching) ? 'make' : 'take'} ${list([matching].map((m: N) => 'attack' in m ? attackNoun(m.attack, true) : 'activity' in m ? `the ${name(m.activity)} action` : typeof m.action === 'string' ? `the ${name(m.action)} action` : '[grant]'))}`}${free}`
         return '[grant]'
       }
       if ('drop' in o) return `${s.s} ${verb(s, 'drop')} whatever ${s.you ? 'you are' : 'it is'} holding`
