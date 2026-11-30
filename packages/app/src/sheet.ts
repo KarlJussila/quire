@@ -30,6 +30,9 @@ export interface SpellView {
   components: string; ritual: boolean; hit?: RollView; dc?: { dc: number; ability: string }; damage: DamageView[]; text: string; how: string; pool?: PoolView
   /** The pools of the turn that casting it can spend, by key, for filtering. */
   times: string[]
+  /** The ways to cast it: its own casting first, then the variants rules add (a ritual, Metamagic), each by its
+   *  activity's key, with the ability it is cast with where it has several, and whether it spends a spell slot. */
+  casts: { key: string; label: string; ability?: string; slotted: boolean }[]
 }
 export interface FeatureView { id: string; name: string; source: string; text: string; pools: PoolView[] }
 export interface ItemView { index: number; id: string; name: string; quantity: number; weight?: number; type: string; worn: boolean; held: boolean; attuned: boolean; attunable: boolean; text: string; pools: PoolView[]
@@ -217,10 +220,15 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     const atk = attacks.find((a) => a.id === e.id && a.key === 'cast')
     const sv = saves.find((s) => s.id === e.id && s.key === 'cast')
     const pool = poolBy.get(e.id.replace(/^spell:/, '').replace(/@\d{4}$/, ''))
+    const ways = activities.filter(({ from, activity }) => from.id === e.id && String(activity.key).split('/')[0] === 'cast')
+    const abilities = [...new Set(ways.map(({ from }) => from.ability))]
+    const casts = ways.filter(({ from }) => from.ability === abilities[0]).map(({ activity }) => ({ key: String(activity.key),
+      label: activity.key === 'cast' ? 'Cast' : String(activity.name ?? '').match(/\(([^)]*)\)$/)?.[1] ?? titled(String(activity.key).split('/')[1]),
+      ...abilities[0] !== undefined && { ability: abilities[0] }, slotted: costKeys(activity).includes('spell-slots') }))
     spells.push({ id: e.id, name: String(e.name), level: typeof e.level === 'number' ? e.level : 0, school: nameOf(e.school), time: timeWords(cast), range: rangeOf(cast),
       duration: durationOf(cast?.duration), concentration: !!cast?.concentration, components: componentsOf(e.components), ritual: !!e.ritual,
       ...atk && { hit: atk.hit }, ...sv && { dc: { dc: sv.dc, ability: sv.ability } }, damage: atk?.damage ?? sv?.damage ?? [], text: textOf(e), how: titled(h.how),
-      ...pool && { pool: poolView(pool) }, times: [...spellTimes.get(e.id) ?? []] })
+      ...pool && { pool: poolView(pool) }, times: [...spellTimes.get(e.id) ?? []], casts })
   }
   spells.sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
   // A class's spellcasting first, then what a species or feat gives.

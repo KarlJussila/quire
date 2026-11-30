@@ -155,13 +155,31 @@ export function actions(s: Sheet, ui: Ui): string {
   return h
 }
 
-const spellRow = (sp: SpellView, ui: Ui) => {
+/** Casting a spell: with the lowest slot it can take, or with the spell's own use when no slot is left. When the row
+ *  is open, each other slot level it can be cast with, its own use, and each other way to cast it. */
+const castBtn = (sp: SpellView, c: SpellView['casts'][number], label: string, pool?: string, disabled = false) =>
+  `<button class="btn quiet usebtn" data-act="cast" data-from="${esc(sp.id)}" data-a="${esc(c.key)}" data-n="${esc(sp.name)}"${c.ability ? ` data-ab="${esc(c.ability)}"` : ''}${pool ? ` data-pool="${esc(pool)}"` : ''} ${disabled ? 'disabled' : ''}>${label}</button>`
+const castWays = (s: Sheet, sp: SpellView) => {
+  const [main, ...variants] = sp.casts
+  if (!main) return { row: '', more: '' }
+  const slots = main.slotted ? s.slots.filter((x) => x.level >= sp.level && x.pool.current > 0) : []
+  const own = sp.pool && sp.pool.current > 0 ? sp.pool : undefined
+  const row = castBtn(sp, main, 'Cast', main.slotted && !slots.length && own ? own.key : undefined, main.slotted ? !slots.length && !own : !!sp.pool && !own)
+  const withs = [...slots.length > 1 ? slots.map((x) => castBtn(sp, main, `${ord(x.level)} <span class="ab">${x.pool.current} left</span>`, x.pool.key)) : [],
+    ...main.slotted && own && slots.length ? [castBtn(sp, main, `Without a slot <span class="ab">${own.current} left</span>`, own.key)] : []]
+  const more = [withs.length ? `<span class="k">Cast with</span>${withs.join('')}` : '', variants.length ? `<span class="k">Cast as</span>${variants.map((v) => castBtn(sp, v, esc(v.label), undefined, v.slotted && !slots.length)).join('')}` : '']
+    .filter(Boolean).map((x) => `<div class="ways">${x}</div>`).join('')
+  return { row, more }
+}
+
+const spellRow = (s: Sheet, sp: SpellView, ui: Ui) => {
   const open = ui.open[`s:${sp.id}`]
+  const ways = castWays(s, sp)
   const hit = sp.hit ? rollBtn(sp.hit, `${sp.name} attack`, 'hit') : sp.dc ? `<span class="hit">DC ${sp.dc.dc} ${esc(sp.dc.ability)}</span>` : ''
   const eff = sp.damage.map((d) => dmgBtn(d, `${sp.name} damage`)).join(' + ')
   return `<div class="srow"><div class="sp"><span><button class="sname" data-act="open" data-k="s:${esc(sp.id)}" aria-expanded="${!!open}">${esc(sp.name)}</button>${sp.pool ? `<span class="sub">${pips(sp.pool)}</span>` : ''}</span>
-   <span class="t time">${esc(sp.time)}</span><span class="t range">${esc(sp.range)}</span><span>${hit}</span><span class="c eff">${eff}</span><span class="c dur">${sp.concentration ? '<span class="tag" title="Concentration">Conc</span> ' : ''}${esc(sp.duration)}</span><span class="act"></span><span class="meta">${esc([sp.time, sp.range, sp.concentration ? `Concentration, ${sp.duration}` : sp.duration].filter(Boolean).join(' · '))}</span></div>
-   ${open ? `<div class="detail"><span class="meta">${esc([sp.level ? `${ord(sp.level)}-level ${sp.school}` : `${sp.school} cantrip`, sp.components, sp.how].filter(Boolean).join(' · '))}</span>${para(sp.text)}</div>` : ''}</div>`
+   <span class="t time">${esc(sp.time)}</span><span class="t range">${esc(sp.range)}</span><span>${hit}</span><span class="c eff">${eff}</span><span class="c dur">${sp.concentration ? '<span class="tag" title="Concentration">Conc</span> ' : ''}${esc(sp.duration).replace(/(\d) /g, '$1&nbsp;')}</span><span class="act">${ways.row}</span><span class="meta">${esc([sp.time, sp.range, sp.concentration ? `Concentration, ${sp.duration}` : sp.duration].filter(Boolean).join(' · '))}</span></div>
+   ${open ? `<div class="detail"><span class="meta">${esc([sp.level ? `${ord(sp.level)}-level ${sp.school}` : `${sp.school} cantrip`, sp.components, sp.how].filter(Boolean).join(' · '))}</span>${para(sp.text)}${ways.more}</div>` : ''}</div>`
 }
 
 export function spells(s: Sheet, ui: Ui): string {
@@ -183,7 +201,7 @@ export function spells(s: Sheet, ui: Ui): string {
     const slot = s.slots.find((x) => x.level === l)
     if (!shown.length && !(slot && (f === 'all' || f === `l${l}` || !f.startsWith('l')))) continue
     const aside = slot ? `${pips(slot.pool)}&nbsp;${slot.pool.current} / ${slot.pool.max}` : l === 0 ? 'At will' : ''
-    h += `<h2 class="${any ? 'sec' : ''}">${l ? `${ord(l)} Level` : 'Cantrips'}<span class="aside">${aside}</span></h2>${shown.length ? hd + shown.map((x) => spellRow(x, ui)).join('') : f === 'all' && !q ? `<p class="empty" style="padding:6px 0">No ${ord(l)}-level spells. These slots can cast lower-level spells.</p>` : ''}`
+    h += `<h2 class="${any ? 'sec' : ''}">${l ? `${ord(l)} Level` : 'Cantrips'}<span class="aside">${aside}</span></h2>${shown.length ? hd + shown.map((x) => spellRow(s, x, ui)).join('') : f === 'all' && !q ? `<p class="empty" style="padding:6px 0">No ${ord(l)}-level spells. These slots can cast lower-level spells.</p>` : ''}`
     any = true
   }
   if (!s.spells.some(pass)) h += `<p class="empty">No spells match${q ? ` “${esc(ui.sq)}”` : ' this filter'}.</p>`

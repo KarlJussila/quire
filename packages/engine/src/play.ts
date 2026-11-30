@@ -119,7 +119,7 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
   /** Applies one outcome of a rule on the entity `id` to the character, or says why it can't. */
   const apply = (o: unknown, id: string, event?: O) => {
     if (!plain(o)) return
-    if (o.to !== undefined && o.to !== 'self') return // for another creature: the table plays it
+    if (o.to !== 'self') return // for the target (the default) or another creature: the table plays it
     if (o.when !== undefined) {
       const holds = out().holds(o.when, id, event)
       if (holds === undefined) { left.push(`${nameOf(id)}: whether an outcome applies, which the engine can't tell`); return }

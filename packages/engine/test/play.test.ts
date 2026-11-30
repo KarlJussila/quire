@@ -90,3 +90,9 @@ test('a ritual spends no slot, and a feat\'s spell can be cast once with its own
   assert.throws(() => use(catalog, nextTurn, { from: 'spell:bless@2024', activity: 'cast', pools: { 'spell-slots': 'bless' } }), /no uses/)
   assert.equal(pool(use(catalog, nextTurn, { from: 'spell:bless@2024', activity: 'cast' }).character, 'spell-slot-1'), 3)
 })
+
+test('what a spell does to its target is left to the table', () => {
+  const cast = use(catalog, ilsa, { from: 'spell:scorching-ray@2024', activity: 'cast' })
+  assert.deepEqual(cast.character.hp, ilsa.hp)
+  assert.deepEqual(cast.left, [])
+})

@@ -130,7 +130,7 @@ const poolsOn = (s: Sheet): Map<string, { name: string; current: number }> => {
   const m = new Map<string, { name: string; current: number }>()
   const add = (p: PoolView, name = p.name) => { if (!m.has(p.key)) m.set(p.key, { name: p.die ? `${name} (${p.die})` : name, current: p.current }) }
   for (const x of s.slots) add(x.pool, `${ORD(x.level)}-Level Spell Slots`)
-  for (const p of [...s.pools, ...s.spellPools, ...s.features.flatMap((g) => g.rows.flatMap((r) => r.pools)), ...s.turn.flatMap((t) => t.activities.flatMap((a) => a.pool ?? [])), ...s.other.flatMap((a) => a.pool ?? [])]) add(p)
+  for (const p of [...s.pools, ...s.spellPools, ...s.features.flatMap((g) => g.rows.flatMap((r) => r.pools)), ...s.turn.flatMap((t) => t.activities.flatMap((a) => a.pool ?? [])), ...s.other.flatMap((a) => a.pool ?? []), ...s.spells.flatMap((x) => x.pool ?? [])]) add(p)
   for (const i of s.items) for (const p of i.pools) m.set(`${i.index}:${p.key}`, { name: `${i.name}: ${p.name}`, current: p.current })
   return m
 }
@@ -242,6 +242,7 @@ document.addEventListener('click', (e) => {
     case 'restClose': ui.rest = undefined; render(); break
     case 'offer': offer(d.from!, d.a!, d.pool); break
     case 'use': { const a = [...sheet.turn.flatMap((t) => t.activities), ...sheet.other].find((x) => x.id === d.from && x.key === d.a); play((c) => use(catalog, c, { from: d.from!, activity: d.a! }, roller(a?.name ?? d.a!)), a?.name ?? 'Used'); break }
+    case 'cast': play((c) => use(catalog, c, { from: d.from!, activity: d.a!, ...d.ab && { ability: d.ab }, ...d.pool && { pools: { 'spell-slots': d.pool } } }, roller(d.n!)), `Cast ${d.n}`); break
     case 'undo': { const was = undo.pop(); if (was) { character = was; work(); save(); $('toastHost').innerHTML = '' } break }
   }
 })
@@ -267,7 +268,7 @@ document.addEventListener('input', (e) => {
   if (t.id === 'itemFind') { ui.iq = t.value; render() }
 })
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.rest) { ui.rest = undefined; render() } })
-NARROW.addEventListener('change', render)
+NARROW.addEventListener('change', () => { if (sheet) render() })
 
 // What stays in view: the left page sticks at its foot when it is taller than the window, and once the
 // hit points scroll away the tab bar carries them, with the ribbons, along the top.
