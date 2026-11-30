@@ -3,7 +3,8 @@
 // With paths, prints only those fields.
 
 import { readFileSync } from 'node:fs'
-import { load, readCharacter, workOut, type Character, type Conditional, type Roll } from '../src/index.ts'
+import { load } from '../src/files.ts'
+import { readCharacter, workOut, type Character, type Conditional, type Roll } from '../src/index.ts'
 import { bundleDir } from './bundles.ts'
 import { renderer } from '../../render/src/index.ts'
 

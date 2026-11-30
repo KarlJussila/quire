@@ -5,7 +5,8 @@
 
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { load, resolve, workOut, type Catalog, type Character, type Choice, type WorkedOut } from '../src/index.ts'
+import { load } from '../src/files.ts'
+import { resolve, workOut, type Catalog, type Character, type Choice, type WorkedOut } from '../src/index.ts'
 import { addItem, addLevel, answer } from '../src/edit.ts'
 import { bundleDir } from './bundles.ts'
 

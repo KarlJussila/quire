@@ -25,13 +25,12 @@
 //    patch something its target has, and a named value must be stored there.
 //    Each reference means the referrer's own edition when that's loaded.
 //
-// `readBundle` does steps 1 and 2 for one bundle, and `assemble` the rest, so
-// `reload` and `withEntity` rebuild a catalog after an edit from the bundles
-// it already read.
+// `readBundle` (files.ts) does steps 1 and 2 for one bundle directory, and
+// `assemble` the rest, so `reload` and `withEntity` rebuild a catalog after an
+// edit from the bundles it already read. Reading files is all that needs Node:
+// the rest runs anywhere, the browser included, on bundles read elsewhere.
 
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
-import { join, relative } from 'node:path'
-import { checkEntity, check, closest, EntityKinds, pathsIn, storedPath } from '@quire/schema'
+import { checkEntity, closest, EntityKinds, pathsIn, storedPath } from '@quire/schema'
 import { references, rewriteReferences, vocabularyKinds, kindOf, candidates, isPart } from './refs.ts'
 import { applyPatch } from './patch.ts'
 import { linkProblems, activitiesOf } from './links.ts'
@@ -96,70 +95,8 @@ export interface Catalog {
   findings: Finding[]
 }
 
-const jsonFiles = (dir: string): string[] =>
-  !existsSync(dir) ? [] : readdirSync(dir).sort().flatMap((f) => {
-    const p = join(dir, f)
-    return statSync(p).isDirectory() ? jsonFiles(p) : p.endsWith('.json') ? [p] : []
-  })
-
-/** A file's JSON. A file in a bundle is named by its path in the bundle (`dir`). */
-function readJson(file: string, findings: Finding[], bundle?: string, dir?: string): unknown {
-  try {
-    return JSON.parse(readFileSync(file, 'utf8'))
-  } catch (e) {
-    findings.push({ severity: 'error', code: 'invalid-json', bundle, file: dir ? relative(dir, file) : file, message: (e as Error).message })
-    return undefined
-  }
-}
-
-/** Step 1 and 2: read one bundle directory, keeping only valid entities. */
-export function readBundle(dir: string, findings: Finding[]): Bundle | undefined {
-  const manifest = readJson(join(dir, 'bundle.json'), findings) as Manifest | undefined
-  if (!manifest) return undefined
-  const manifestProblems = check('Manifest', manifest)
-  if (manifestProblems.length) {
-    findings.push({ severity: 'error', code: 'invalid-manifest', file: join(dir, 'bundle.json'),
-      message: manifestProblems.map((p) => `${p.path} ${p.message}`).join('; ') })
-    return undefined
-  }
-  const start = findings.length
-  const bundle: Bundle = { dir, manifest, entities: [], patches: [], findings: [] }
-  const seen = new Set<string>()
-  for (const file of jsonFiles(join(dir, 'entities'))) {
-    const data = readJson(file, findings, manifest.id, dir)
-    if (data === undefined) continue
-    for (const entity of (Array.isArray(data) ? data : [data]) as Entity[]) {
-      const problem = entityProblem(entity)
-      if (problem) {
-        findings.push({ severity: 'error', code: 'invalid-entity', bundle: manifest.id, file: relative(dir, file), id: entity?.id, message: problem })
-        continue
-      }
-      if (seen.has(entity.id)) {
-        findings.push({ severity: 'error', code: 'duplicate-id', bundle: manifest.id, file: relative(dir, file),
-          id: entity.id, message: 'the same id appears twice in one bundle' })
-        continue
-      }
-      seen.add(entity.id)
-      bundle.entities.push({ file: relative(dir, file), entity })
-    }
-  }
-  for (const file of jsonFiles(join(dir, 'patches'))) {
-    const data = readJson(file, findings, manifest.id, dir)
-    if (data === undefined) continue
-    const problems = check('Patch', data)
-    if (problems.length) {
-      findings.push({ severity: 'error', code: 'invalid-patch-file', bundle: manifest.id, file: relative(dir, file),
-        message: problems.slice(0, 5).map((p) => `${p.path || '/'} ${p.message}`).join('; ') })
-      continue
-    }
-    bundle.patches.push({ file: relative(dir, file), data: data as Bundle['patches'][number]['data'] })
-  }
-  bundle.findings = findings.slice(start)
-  return bundle
-}
-
 /** Why an entity can't be loaded, if it can't. */
-function entityProblem(entity: Entity): string | undefined {
+export function entityProblem(entity: Entity): string | undefined {
   const problems = checkEntity(entity)
   if (problems.length) return problems.slice(0, 5).map((p) => `${p.path || '/'} ${p.message}`).join('; ')
   if (entity.id.endsWith('@2014')) return 'no entity id ends in @2014: the 2014 version is the untagged id'
@@ -270,33 +207,6 @@ export const matches = (ref: string, id: string): boolean =>
   : /@[0-9]{4}$/.test(ref) ? id === ref
   : id === ref || (id.length === ref.length + 5 && id.endsWith('@2024') && id.startsWith(ref))
 
-/** Loads bundle directories, in the given order, into one catalog. */
-export function load(dirs: string[], options: LoadOptions = {}): Catalog {
-  const unread: Finding[] = []
-  const bundles: Bundle[] = []
-  for (const dir of dirs) {
-    const findings: Finding[] = []
-    const b = readBundle(dir, findings)
-    if (b) bundles.push(b)
-    else unread.push(...findings)
-  }
-  return assemble(bundles, options, unread)
-}
-
-// An author's edit changes one bundle, and reading and checking files is most of the time a load
-// takes, so a catalog is rebuilt from the bundles it already read with only the changed one new.
-// The edition in use stays the catalog's.
-
-/** The catalog with one bundle directory read again (or added, if it isn't loaded), the rest as they were read. */
-export function reload(catalog: Catalog, dir: string): Catalog {
-  const findings: Finding[] = []
-  const fresh = readBundle(dir, findings)
-  const rest = [...catalog.bundles.values()].filter((b) => b.dir !== dir && b.manifest.id !== fresh?.manifest.id)
-  const at = [...catalog.bundles.values()].findIndex((b) => b.dir === dir)
-  const bundles = !fresh ? rest : at < 0 ? [...rest, fresh] : [...rest.slice(0, at), fresh, ...rest.slice(at)]
-  return assemble(bundles, { prefer: catalog.prefer }, [...unreadOf(catalog).filter((f) => !f.file?.startsWith(dir)), ...(fresh ? [] : findings)])
-}
-
 /** The catalog with one entity in a loaded bundle replaced, or added, before it is saved: an editor's
  *  preview. An invalid entity is left out, as it would be if read from a file, and its finding says why. */
 export function withEntity(catalog: Catalog, bundleId: string, entity: Entity): Catalog {
@@ -313,7 +223,7 @@ export function withEntity(catalog: Catalog, bundleId: string, entity: Entity): 
 }
 
 /** A catalog's findings about directories that couldn't be read as bundles. */
-const unreadOf = (catalog: Catalog) => catalog.findings.filter((f) => f.code === 'invalid-manifest' || (f.code === 'invalid-json' && !f.bundle))
+export const unreadOf = (catalog: Catalog) => catalog.findings.filter((f) => f.code === 'invalid-manifest' || (f.code === 'invalid-json' && !f.bundle))
 
 /** Builds a catalog from bundles already read, in the given order (steps 3 to 12). */
 export function assemble(read: Bundle[], options: LoadOptions = {}, unread: Finding[] = []): Catalog {

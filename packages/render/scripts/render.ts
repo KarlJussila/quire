@@ -2,7 +2,8 @@
 // Usage: node scripts/render.ts [--text] <id-or-prefix>... -- <bundle-dir>...
 // An argument ending in ":" or "/" is a prefix: "condition:" renders every condition.
 
-import { load, resolve } from '@quire/engine'
+import { resolve } from '@quire/engine'
+import { load } from '@quire/engine/files'
 import { renderer } from '../src/index.ts'
 
 const args = process.argv.slice(2)

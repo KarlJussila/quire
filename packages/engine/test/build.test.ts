@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { load as loadDirs, workOut, addLevel, addItem, answer, changeItem, readCharacter, removeLevel, type Character } from '../src/index.ts'
+import { load as loadDirs } from '../src/files.ts'
+import { workOut, addLevel, addItem, answer, changeItem, readCharacter, removeLevel, type Character } from '../src/index.ts'
 import { bundleDir } from '../scripts/bundles.ts'
 import { build } from '../scripts/build.ts'
 

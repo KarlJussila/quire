@@ -2,7 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { delimiter, join } from 'node:path'
-import { load, readCharacter, workOut, type Character, type Catalog } from '../src/index.ts'
+import { load } from '../src/files.ts'
+import { readCharacter, workOut, type Character, type Catalog } from '../src/index.ts'
 import { bundleDir } from '../scripts/bundles.ts'
 
 // Each character with an .expected.json beside it: the expected numbers were worked out by hand

@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { load as loadDirs, workOut, type Character } from '../src/index.ts'
+import { load as loadDirs } from '../src/files.ts'
+import { workOut, type Character } from '../src/index.ts'
 import { bundleDir } from '../scripts/bundles.ts'
 
 // Each character here is checked by hand against the SRD; the numbers are the sheet's.

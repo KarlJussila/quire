@@ -7,7 +7,8 @@
 //   node scripts/check-effects.ts <results.jsonl> -- <bundle-dir>...
 
 import { readFileSync } from 'node:fs'
-import { load, reachProblems, references, resolve } from '@quire/engine'
+import { load } from '@quire/engine/files'
+import { reachProblems, references, resolve } from '@quire/engine'
 import { checkEntity } from '@quire/schema'
 import { renderer } from '../src/index.ts'
 

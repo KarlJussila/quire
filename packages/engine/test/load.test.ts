@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { load, reload, withEntity, enableRules, type CatalogEntry, type Entity } from '../src/index.ts'
+import { load, reload } from '../src/files.ts'
+import { withEntity, enableRules, type CatalogEntry, type Entity } from '../src/index.ts'
 import { cpSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

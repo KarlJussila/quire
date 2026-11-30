@@ -2,7 +2,8 @@
 // Usage: node scripts/check-bundles.ts [--all] <bundle-dir>...
 // Exits 1 if there are any errors. --all lists every finding, not just a sample.
 
-import { load, type Finding } from '../src/index.ts'
+import type { Finding } from '../src/index.ts'
+import { load } from '../src/files.ts'
 
 const args = process.argv.slice(2)
 const all = args.includes('--all')

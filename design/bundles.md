@@ -115,7 +115,10 @@ choice offers, or a gap.
 ## Loading
 
 `packages/engine/src/load.ts` turns a set of bundles into one catalog
-(`readBundle` reads and checks one, and `assemble` does the rest):
+(`readBundle` reads and checks one, and `assemble` does the rest).
+`readBundle` and `load` are in `files.ts`, exported as
+`@quire/engine/files`, because reading directories needs Node. Everything
+else runs in a browser too, on bundles read elsewhere:
 
 1. **Validate** every entity and patch file. An invalid entity is reported and
    left out; the rest of its bundle still loads.
