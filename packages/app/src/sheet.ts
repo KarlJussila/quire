@@ -11,6 +11,8 @@ const kindOf = (id: string) => id.slice(0, id.indexOf(':'))
 
 /** A key's words, for a field or pool that has no entity to name it: "bonus-action" is "Bonus Action". */
 const SMALL = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with'])
+/** A name without the heading a book gives it in a list by level: "Level 1: Innate Sorcery". */
+export const unheaded = (name: string) => name.replace(/^Level \d+: /, '')
 export const titled = (key: string) => key.replace(/^[a-z-]+:/, '').replace(/@\d{4}$/, '').split(/[-/]/).filter(Boolean)
   .map((w, i) => (i && SMALL.has(w) ? w : w[0].toUpperCase() + w.slice(1))).join(' ')
 export const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)
@@ -36,14 +38,16 @@ export interface SpellView {
   times: string[]
   /** The ways to cast it: its own casting first, then the variants rules add (a ritual, Metamagic), each by its
    *  activity's key, with the ability it is cast with where it has several, and whether it spends a spell slot. */
-  casts: { key: string; label: string; ability?: string; slotted: boolean }[]
+  casts: { key: string; label: string; ability?: string; slotted: boolean; costs: string[]; time?: string }[]
 }
 export interface FeatureView { id: string; name: string; source: string; text: string; pools: PoolView[]
   /** The class levels it was gained at. */
   levels: number[] }
 export interface ItemView { index: number; id: string; name: string; quantity: number; weight?: number; type: string; worn: boolean; held: boolean; attuned: boolean; attunable: boolean; text: string; pools: PoolView[]
   /** The item's printed statistics: its damage, properties, armor class, cost, rarity. */
-  facts: [string, string][] }
+  facts: [string, string][]
+  /** The few of them a player reads on the row: damage and properties, armor class, charges. */
+  brief: string }
 export interface StateView { id: string; name: string; level?: number; text: string }
 
 export interface Sheet {
@@ -96,7 +100,6 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   const entity = (id: string): Entity | undefined => out.entity(id) ?? resolve(catalog, id)?.entity
   // The books head a class's features with the level they come at ("Level 2: Action Surge"); the sheet names the
   // feature and shows the level where it lists the features.
-  const unheaded = (name: string) => name.replace(/^Level \d+: /, '')
   const nameOf = (id: unknown): string => typeof id !== 'string' ? '' : unheaded((entity(id)?.name as string | undefined) ?? titled(id))
   const textOf = (e: Entity | undefined): string => plain(e?.text) ? String(e.text.plain ?? '') : ''
   // One loaded version of each entity of a kind, the edition in use where both are loaded.
@@ -188,11 +191,12 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
       basic: !a.item && kindOf(a.id) === 'rule' }
   })
   // How many attacks a named action makes when it runs other activities several times: Extra Attack's.
-  const attacksPer = activities.flatMap(({ from, activity }) => typeof activity.action !== 'string' ? [] : list(activity.outcomes).flatMap((o) =>
+  // A spell's own repeats (Scorching Ray's rays) aren't the action's; each count shows once.
+  const attacksPer = activities.flatMap(({ from, activity }) => typeof activity.action !== 'string' || isSpell(from.id) ? [] : list(activity.outcomes).flatMap((o) =>
     plain(o) ? list(o.runs).flatMap((r) => {
       const n = plain(r) ? out.evaluate(r.times, from.id) : undefined
       return typeof n === 'number' && n > 1 ? [{ action: nameOf(activity.action), times: n }] : []
-    }) : []))
+    }) : [])).filter((x, i, all) => all.findIndex((y) => y.action === x.action && y.times === x.times) === i)
   const abbr = (id: string) => { const e = entity(id); return typeof e?.abbreviation === 'string' ? e.abbreviation : nameOf(id) }
   const saves: SaveView[] = out.saves().map((s) => ({ id: s.id, key: s.key, name: s.name, source: sourceOf(s.id), dc: s.dc, ability: s.ability.map(abbr).join(' or '),
     damage: damageOf(s.damage), half: s.otherwise === 'half', text: textOf(entity(s.id)) }))
@@ -259,7 +263,10 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     const abilities = [...new Set(ways.map(({ from }) => from.ability))]
     const casts = ways.filter(({ from }) => from.ability === abilities[0]).map(({ activity }) => ({ key: String(activity.key),
       label: activity.key === 'cast' ? 'Cast' : String(activity.name ?? '').match(/\(([^)]*)\)$/)?.[1] ?? titled(String(activity.key).split('/')[1]),
-      ...abilities[0] !== undefined && { ability: abilities[0] }, slotted: costKeys(activity).includes('spell-slots') }))
+      ...abilities[0] !== undefined && { ability: abilities[0] }, slotted: costKeys(activity).includes('spell-slots'),
+      // What else this way of casting spends, and when in a turn, beside the slot the player picks.
+      costs: costWords({ ...activity, cost: list(activity.cost).filter((c) => !(plain(c) && c.resource === 'spell-slots')) }),
+      ...costKeys(activity).find((k) => turnKeys.includes(k)) && { time: titled(costKeys(activity).find((k) => turnKeys.includes(k))!) } }))
     spells.push({ id: e.id, name: String(e.name), level: typeof e.level === 'number' ? e.level : 0, school: nameOf(e.school), time: timeWords(cast), range: rangeOf(cast),
       duration: durationOf(cast?.duration), concentration: !!cast?.concentration, components: componentsOf(e.components), ritual: !!e.ritual,
       ...atk && { hit: atk.hit }, ...sv && { dc: { dc: sv.dc, ability: sv.ability } }, damage: atk?.damage ?? sv?.damage ?? [], text: textOf(e), how: titled(h.how),
@@ -339,10 +346,16 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   const items: ItemView[] = out.items().map((i, index) => {
     const e = entity(i.id)
     return { index, id: i.id, name: i.name, quantity: typeof i.carried.quantity === 'number' ? i.carried.quantity : 1, ...typeof e?.weight === 'number' && { weight: e.weight },
-      type: nameOf(e?.group) || titled(kindOf(i.id)), worn: !!i.carried.worn, held: !!i.carried.held, attuned: !!i.carried.attuned,
+      type: nameOf(list(e?.group)[0]) || titled(kindOf(i.id)), worn: !!i.carried.worn, held: !!i.carried.held, attuned: !!i.carried.attuned,
       attunable: e?.attunement !== undefined && e.attunement !== false, text: textOf(e),
       pools: Object.entries(i.pools).map(([key, p]) => ({ key, name: titled(key), max: typeof p.max === 'number' ? p.max : 0, current: typeof p.current === 'number' ? p.current : 0, recovers: [], from: [i.id] })),
       facts: factsOf(e) }
+  }).map((v) => {
+    // A line to read without opening the row: what it deals, its armor class, its charges.
+    const fact = (k: string) => v.facts.find(([n]) => n === k)?.[1]
+    const ac = fact('Armor Class')
+    const brief = [fact('Damage'), fact('Properties'), ac && `AC ${ac}`, ...v.pools.map((p) => `${p.name} ${p.current}/${p.max}`)].filter(Boolean).join(' · ')
+    return { ...v, brief }
   })
   void inventory
 

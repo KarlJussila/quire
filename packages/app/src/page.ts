@@ -18,6 +18,8 @@ export interface Ui {
   rolls: { label: string; total: number; detail: string; crit?: boolean; fumble?: boolean }[]
   trayOpen: boolean
   iq: string
+  /** What the player has picked in an open row, such as a spell's slot and way of casting it. */
+  pick: Record<string, string>
   /** A rest being taken: what it will change, then what it changed and what it makes available. */
   rest?: RestUi
 }
@@ -161,26 +163,37 @@ export function actions(s: Sheet, ui: Ui): string {
   return h
 }
 
-/** Casting a spell: with the lowest slot it can take, or with the spell's own use when no slot is left. When the row
- *  is open, each other slot level it can be cast with, its own use, and each other way to cast it. */
-const castBtn = (sp: SpellView, c: SpellView['casts'][number], label: string, pool?: string, disabled = false) =>
-  `<button class="btn quiet usebtn" data-act="cast" data-from="${esc(sp.id)}" data-a="${esc(c.key)}" data-n="${esc(sp.name)}"${c.ability ? ` data-ab="${esc(c.ability)}"` : ''}${pool ? ` data-pool="${esc(pool)}"` : ''} ${disabled ? 'disabled' : ''}>${label}</button>`
-const castWays = (s: Sheet, sp: SpellView) => {
+/** Casting a spell. The row's button casts it the plain way with the lowest slot it can take, or with the spell's own
+ *  use when no slot is left. The open row picks the way to cast it and the slot together, and says what that spends. */
+const castBtn = (sp: SpellView, c: SpellView['casts'][number], label: string, pool?: string, disabled = false, cls = '') =>
+  `<button class="btn quiet usebtn ${cls}" data-act="cast" data-from="${esc(sp.id)}" data-a="${esc(c.key)}" data-n="${esc(sp.name)}"${c.ability ? ` data-ab="${esc(c.ability)}"` : ''}${pool ? ` data-pool="${esc(pool)}"` : ''} ${disabled ? 'disabled' : ''}>${label}</button>`
+const seg = (k: string, v: string, label: string, on: boolean) =>
+  `<button class="seg ${on ? 'on' : ''}" data-act="pick" data-k="${esc(k)}" data-v="${esc(v)}" aria-pressed="${on}">${label}</button>`
+const castWays = (s: Sheet, sp: SpellView, ui: Ui) => {
   const [main, ...variants] = sp.casts
   if (!main) return { row: '', more: '' }
-  const slots = main.slotted ? s.slots.filter((x) => x.level >= sp.level && x.pool.current > 0) : []
+  const slots = s.slots.filter((x) => x.level >= sp.level && x.pool.current > 0)
   const own = sp.pool && sp.pool.current > 0 ? sp.pool : undefined
-  const row = castBtn(sp, main, 'Cast', main.slotted && !slots.length && own ? own.key : undefined, main.slotted ? !slots.length && !own : !!sp.pool && !own)
-  const withs = [...slots.length > 1 ? slots.map((x) => castBtn(sp, main, `${ord(x.level)} <span class="ab">${x.pool.current} left</span>`, x.pool.key)) : [],
-    ...main.slotted && own && slots.length ? [castBtn(sp, main, `Without a slot <span class="ab">${own.current} left</span>`, own.key)] : []]
-  const more = [withs.length ? `<span class="k">Cast with</span>${withs.join('')}` : '', variants.length ? `<span class="k">Cast as</span>${variants.map((v) => castBtn(sp, v, esc(v.label), undefined, v.slotted && !slots.length)).join('')}` : '']
-    .filter(Boolean).map((x) => `<div class="ways">${x}</div>`).join('')
+  const paysWith = (c: SpellView['casts'][number]) => c.slotted
+    ? [...slots.map((x) => ({ key: x.pool.key, label: ord(x.level), words: `a ${ord(x.level)}-level slot`, left: x.pool.current })),
+      ...own ? [{ key: own.key, label: 'Without a slot', words: `its own use`, left: own.current }] : []]
+    : sp.pool ? own ? [{ key: own.key, label: 'Its own use', words: 'its own use', left: own.current }] : [] : undefined
+  const first = paysWith(main)
+  const row = castBtn(sp, main, first?.[0] && main.slotted && first[0].key !== own?.key ? `Cast <span class="lvl">${first[0].label}</span>` : 'Cast', first?.[0]?.key, !!first && !first.length)
+  const way = sp.casts.find((c) => c.key === ui.pick[`w:${sp.id}`]) ?? main
+  const pays = paysWith(way)
+  if (!variants.length && (!pays || pays.length < 2)) return { row, more: '' }
+  const pay = pays?.find((o) => o.key === ui.pick[`s:${sp.id}`]) ?? pays?.[0]
+  const spend = [way.time ?? sp.time, ...pay ? [pay.words] : [], ...way.costs].filter(Boolean).join(' + ')
+  const more = `<div class="castp">${variants.length ? `<div class="ways"><span class="k">Cast as</span>${[main, ...variants].map((c) => seg(`w:${sp.id}`, c.key, c === main ? 'Plain' : esc(c.label), c === way)).join('')}</div>` : ''}${
+    pays && pays.length > 1 ? `<div class="ways"><span class="k">${way.slotted ? 'Slot' : 'With'}</span>${pays.map((o) => seg(`s:${sp.id}`, o.key, `${esc(o.label)} <span class="ab">${o.left} left</span>`, o === pay)).join('')}</div>` : ''}${
+    `<div class="ways go">${castBtn(sp, way, `Cast ${esc(sp.name)}`, pay?.key, !!pays && !pay, 'castgo')}<span class="ab">${esc(spend)}</span></div>`}</div>`
   return { row, more }
 }
 
 const spellRow = (s: Sheet, sp: SpellView, ui: Ui) => {
   const open = ui.open[`s:${sp.id}`]
-  const ways = castWays(s, sp)
+  const ways = castWays(s, sp, ui)
   const hit = sp.hit ? rollBtn(sp.hit, `${sp.name} attack`, 'hit') : sp.dc ? `<span class="hit">DC ${sp.dc.dc} ${esc(sp.dc.ability)}</span>` : ''
   const eff = sp.damage.map((d) => dmgBtn(d, `${sp.name} damage`)).join(' + ')
   return `<div class="srow"><div class="sp"><span><button class="sname" data-act="open" data-k="s:${esc(sp.id)}" aria-expanded="${!!open}">${esc(sp.name)}</button>${sp.pool ? `<span class="sub">${pips(sp.pool)}</span>` : ''}</span>
@@ -224,7 +237,7 @@ export function spells(s: Sheet, ui: Ui): string {
 const itemRow = (i: ItemView, ui: Ui) => {
   const open = ui.open[`i:${i.index}`]
   return `<div class="it ${open ? 'open' : ''}"><button class="chk ${i.worn || i.held ? 'on' : ''}" data-act="equip" data-i="${i.index}" role="checkbox" aria-checked="${i.worn || i.held}" aria-label="Equipped: ${esc(i.name)}" title="${i.worn ? 'Worn' : i.held ? 'Held' : 'Carried'}"></button>
-   <div class="iname"><span class="nmline"><button class="fname" data-act="open" data-k="i:${i.index}" aria-expanded="${!!open}">${esc(i.name)}</button></span><span class="meta-line">${i.attunable ? `<span class="attn ${i.attuned ? '' : 'off'}"><span class="dia static"></span>${i.attuned ? 'Attuned' : 'Requires Attunement'}</span>` : ''}<i>${esc(i.type)}</i></span></div>
+   <div class="iname"><span class="nmline"><button class="fname" data-act="open" data-k="i:${i.index}" aria-expanded="${!!open}">${esc(i.name)}</button></span><span class="meta-line">${i.attunable ? `<span class="attn ${i.attuned ? '' : 'off'}"><span class="dia static"></span>${i.attuned ? 'Attuned' : 'Requires Attunement'}</span>` : ''}<i>${esc(i.type)}</i>${i.brief ? `<span class="brief">${esc(i.brief)}</span>` : ''}</span></div>
    <span class="q">${i.quantity}</span><span class="w">${i.weight !== undefined ? `${Math.round(i.weight * i.quantity * 100) / 100} lb` : '—'}</span>${i.attunable ? `<span class="arow"><button class="btn ${i.attuned ? 'quiet' : ''}" data-act="attune" data-i="${i.index}">${i.attuned ? 'End Attunement' : 'Attune'}</button></span>` : ''}</div>
    ${open ? `<div class="ib">${i.facts.length ? `<dl class="facts">${i.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}${para(i.text)}${i.pools.map((p) => `<p><span class="k">${esc(p.name)}</span> ${poolLine(p)}</p>`).join('')}<div class="ibc"><span class="k">Quantity</span><span class="qty"><button data-act="qty" data-i="${i.index}" data-n="${i.quantity - 1}" aria-label="One fewer" ${i.quantity <= 1 ? 'disabled' : ''}>−</button><b>${i.quantity}</b><button data-act="qty" data-i="${i.index}" data-n="${i.quantity + 1}" aria-label="One more">+</button></span>
      <button class="btn quiet danger" data-act="remove" data-i="${i.index}">Remove</button></div></div>` : ''}`

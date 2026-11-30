@@ -170,6 +170,13 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
     // An activity it lets the character take, which the player takes: Adrenaline Rush's Dash.
     if (Array.isArray(o.runs)) return say(`take ${o.runs.map((r) => plain(r) && typeof r.activity === 'string'
       ? (r.activity.includes(':') ? nameOf(r.activity) : r.activity.replace(/-/g, ' ')) : 'the activity').join(' and ')}`)
+    // A state on the character that play doesn't keep yet, and what the rules leave in words, said plainly.
+    if (plain(o.applyState)) {
+      const st = o.applyState.state, d = o.applyState.duration
+      const span = plain(d) && typeof d.amount === 'number' && typeof d.unit === 'string' ? ` for ${d.amount} ${d.unit}${d.amount === 1 ? '' : 's'}` : ''
+      return say(`${typeof st === 'string' ? nameOf(st) : 'its effect'} on you${span}, which the sheet doesn't track yet`)
+    }
+    if (plain(o.prose) && typeof o.prose.text === 'string') return say(o.prose.text)
     say(`its ${Object.keys(o).filter((k) => !['to', 'key', 'when', 'otherwise', 'after'].includes(k)).join(', ')}`)
   }
 

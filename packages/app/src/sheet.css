@@ -217,7 +217,7 @@ td:last-child,th:last-child{padding-right:0}
 .menu button span:last-child{color:var(--muted);font-size:13.5px}
 
 /* spells */
-.sp{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.68fr) minmax(0,.7fr) minmax(0,.9fr) minmax(0,1.1fr) minmax(0,1.08fr) 58px;column-gap:10px;align-items:start}
+.sp{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.68fr) minmax(0,.7fr) minmax(0,.9fr) minmax(0,1.1fr) minmax(0,1.08fr) 68px;column-gap:10px;align-items:start}
 .sp>span{line-height:1.35}
 .sp .hit{white-space:nowrap}
 .sp.hd{border-bottom:1px solid var(--ink);padding:2px 0 3px}
