@@ -99,9 +99,9 @@ h1{font-family:var(--display);font-weight:600;font-style:italic;font-size:38px;l
 .hpx.stack input{width:auto;height:20px;border:1px solid var(--rule);border-radius:2px;font-size:15px}
 .hpn{display:flex;align-items:baseline;gap:4px}
 .hps{font-family:var(--display);font-size:28px;color:var(--faint)}
-.hpn .tmp{display:inline-flex;align-items:baseline;gap:3px;margin-left:12px}
-.hpn .tmp input{all:unset;width:2ch;text-align:center;font-family:var(--display);font-weight:600;font-size:26px;line-height:1;border-bottom:1px dotted var(--faint);cursor:text}
-.hpn .tmp input:focus{border-bottom:1.5px solid var(--ink)}
+.hpn .tmp{align-self:center;display:inline-flex;align-items:center;gap:6px;margin-left:16px}
+.hpn .tmp input{all:unset;box-sizing:border-box;width:38px;height:26px;border:1px solid var(--rule);border-radius:2px;text-align:center;font-size:16px;font-family:var(--body);cursor:text}
+.hpn .tmp input:focus{border-color:var(--ink)}
 .hpn .tmp input::placeholder{color:var(--faint)}
 .hpn .tmp .lb{font-variant-caps:all-small-caps;letter-spacing:.08em;font-size:13px;color:var(--muted)}
 .hpx input{all:unset;width:40px;height:26px;border-bottom:1.5px solid var(--ink);text-align:center;font-size:16px;font-family:var(--body)}
