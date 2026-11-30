@@ -64,11 +64,11 @@ export function left(s: Sheet, ui: Ui): string {
   const condPop = ui.condOpen ? `<div class="popover" role="dialog" aria-label="Conditions"><h3>Conditions <button class="x" data-act="condOpen" aria-label="Close">×</button></h3>
     <div class="cgrid">${s.conditions.filter((c) => !c.levels).map((c) => `<label title="${esc(c.text)}"><input type="checkbox" data-act="state" data-id="${esc(c.id)}" ${s.states.some((x) => x.id === c.id) ? 'checked' : ''}>${esc(c.name)}</label>`).join('')}</div>
     ${s.conditions.filter((c) => c.levels).map((c) => { const at = s.states.find((x) => x.id === c.id)?.level ?? 0; return `<div class="ex"><span>${esc(c.name)}</span><button class="btn quiet" data-act="level" data-id="${esc(c.id)}" data-n="${at - 1}" ${at ? '' : 'disabled'} aria-label="Lower ${esc(c.name)}">−</button><b>${at}</b><button class="btn quiet" data-act="level" data-id="${esc(c.id)}" data-n="${at + 1}" ${at < c.levels! ? '' : 'disabled'} aria-label="Raise ${esc(c.name)}">+</button></div>` }).join('')}</div>` : ''
-  const abil = s.abilities.map((a) => `<div><span class="k">${esc(a.name)}</span>${rollBtn(a.check, `${a.name} check`, 'm')}<span class="s">${num(a.score)}</span>
-    <span class="sv ${a.saveProficient ? 'p' : ''}"><span class="pip sm static ${a.saveProficient ? 'on' : 'o'}" ${a.saveProficient ? 'style="background:var(--blue)"' : ''} title="${a.saveProficient ? 'Proficient' : 'Not proficient'}"></span>Save ${rollBtn(a.save, `${a.name} save`)}</span></div>`).join('')
+  // An ability as one unit: its name, its score, and beneath it the check and the save, each a roll.
+  const abil = s.abilities.map((a) => `<div><span class="k">${esc(a.name)}</span><span class="sc">${num(a.score)}</span><span class="cs"><span class="cv"><span class="lb">Check</span>${rollBtn(a.check, `${a.name} check`)}</span><span class="cv ${a.saveProficient ? 'p' : ''}"><span class="lb" title="${a.saveProficient ? 'Proficient' : 'Not proficient'}">${a.saveProficient ? '<span class="pd"></span>' : ''}Save</span>${rollBtn(a.save, `${a.name} save`)}</span></span></div>`).join('')
   const profMark = (n: number) => n >= 2 ? '<span class="pip sm static on" style="background:var(--blue);box-shadow:0 0 0 1.5px var(--paper),0 0 0 2.5px var(--blue)" title="Expertise"></span>'
     : n >= 1 ? '<span class="pip sm static on" style="background:var(--blue)" title="Proficient"></span>' : n > 0 ? '<span class="pip sm static on" style="background:linear-gradient(90deg,var(--blue) 50%,transparent 50%)" title="Half proficiency"></span>' : '<span class="pip sm static" style="background:transparent" title="Not proficient"></span>'
-  const skills = s.skills.map((k) => `<tr class="${k.proficiency ? 'p' : ''}"><td class="pp">${profMark(k.proficiency)}</td><td>${esc(k.name)}</td><td class="ab">${esc(k.ability)}</td><td class="n">${rollBtn(k.roll, k.name)}</td></tr>`).join('')
+  const skills = s.skills.map((k) => `<tr class="${k.proficiency ? 'p' : ''}"><td class="pp">${profMark(k.proficiency)}</td><td${k.id in s.passives ? ` title="Passive ${esc(k.name)} ${num(s.passives[k.id])}"` : ''}>${esc(k.name)}</td><td class="ab">${esc(k.ability)}</td><td class="n">${rollBtn(k.roll, k.name)}</td></tr>`).join('')
   const rows = (xs: [string, string][]) => xs.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="n">${b}</td></tr>`).join('')
   const poolRow = (p: PoolView) => `<div><span class="k">${esc(p.name)}${p.die ? ` <span class="ab">${esc(p.die)}</span>` : ''}</span><span class="v">${poolLine(p)}</span></div>`
   // A rule's tracker is in view while it applies or holds something (death saves at 0 hit points); else it waits.
@@ -79,17 +79,20 @@ export function left(s: Sheet, ui: Ui): string {
   <p class="ident">${esc(s.ident)}</p>
   <div class="strip">
     <div class="${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? 'hp-low' : ''}">
-      <div class="hpl"><span><span class="k">Hit Points</span><span class="big">${s.hp.current}<small> / ${s.hp.max}</small></span></span><span class="small ${s.hp.temp ? '' : 'zero'}">Temp ${s.hp.temp}</span></div>
-      ${hpForm(s)}
+      <span class="k">Hit Points</span>
+      <div class="hpu">
+        <form class="hpx stack" data-form="hp"><button class="btn heal" name="do" value="heal">Heal</button><input class="amt" id="hpAmt" name="amount" inputmode="numeric" pattern="[0-9]*" placeholder="0" aria-label="Hit points to heal or lose"><button class="btn harm" name="do" value="damage">Damage</button></form>
+        <span class="hpv"><span class="big">${s.hp.current}</span><span class="lb">Current</span></span><span class="hps">/</span><span class="hpv"><span class="big">${s.hp.max}</span><span class="lb">Max</span></span>
+        <form class="hpv tmp" data-form="temp"><input class="big" id="hpTemp" name="temp" inputmode="numeric" pattern="[0-9]*" value="${s.hp.temp || ''}" placeholder="—" aria-label="Temporary hit points"><label class="lb" for="hpTemp">Temp</label></form>
+      </div>
     </div>
     <div><span class="k">Armor Class</span><span class="big">${num(s.ac)}</span></div>
     <div><span class="k">Initiative</span>${rollBtn(s.initiative, 'Initiative', 'big')}</div>
     <div><span class="k">Speed</span>${s.speeds.slice(0, 1).map((m) => `<span class="big">${num(m.speed)}<small> ft</small></span>`).join('')}${s.speeds.slice(1).map((m) => `<span class="small">${esc(m.name)} ${num(m.speed)} ft</span>`).join('')}</div>
-    <div><span class="k">Proficiency Bonus</span><span class="big">${typeof s.proficiencyBonus === 'number' ? signed(s.proficiencyBonus) : num(s.proficiencyBonus)}</span></div>
   </div>
-  <div class="hprow">${hpForm(s, 'hpr')}</div>
   <div class="state">
     <div><span class="k">Conditions</span><span class="v">${states || 'None'}<button class="btn quiet" style="padding:2px 6px 3px" data-act="condOpen" aria-expanded="${ui.condOpen}">Add</button></span></div>
+    <div class="pb"><span class="k">Proficiency Bonus</span><span class="v">${typeof s.proficiencyBonus === 'number' ? signed(s.proficiencyBonus) : num(s.proficiencyBonus)}</span></div>
     ${condPop}
   </div>
   ${plist}
@@ -97,9 +100,9 @@ export function left(s: Sheet, ui: Ui): string {
   <div class="cols">
     <div><h2>Skills</h2><table class="rows"><tbody>${skills}</tbody></table></div>
     <div>
-      <h2>Senses</h2><table class="rows"><tbody>${rows([...s.passives.map((p) => [p.name, num(p.value)] as [string, string]), ...s.senses.map((x) => [x.name, `${num(x.range)} ft`] as [string, string])])}</tbody></table>
-      ${s.defenses.length ? `<h2 class="sec">Defenses</h2><table class="rows"><tbody>${rows(s.defenses.map((d) => [d.label, esc(d.names.join(', '))]))}</tbody></table>` : ''}
-      <h2 class="sec">Proficiencies</h2><table class="rows pf"><tbody>${s.proficiencies.map((p) => `<tr><td>${esc(p.label)}</td><td>${esc(p.names.join(', '))}</td></tr>`).join('')}</tbody></table>
+      ${s.senses.length ? `<h2>Senses</h2><table class="rows"><tbody>${rows(s.senses.map((x) => [x.name, `${num(x.range)} ft`] as [string, string]))}</tbody></table>` : ''}
+      ${s.defenses.length ? `<h2 class="${s.senses.length ? 'sec' : ''}">Defenses</h2><table class="rows"><tbody>${rows(s.defenses.map((d) => [d.label, esc(d.names.join(', '))]))}</tbody></table>` : ''}
+      <h2 class="${s.senses.length || s.defenses.length ? 'sec' : ''}">Proficiencies</h2><table class="rows pf"><tbody>${s.proficiencies.map((p) => `<tr><td>${esc(p.label)}</td><td>${esc(p.names.join(', '))}</td></tr>`).join('')}</tbody></table>
     </div>
   </div></div>`
 }
@@ -129,10 +132,10 @@ export function restDialog(s: Sheet, ui: Ui): string {
 const filt = (group: string, cur: string, opts: ([string, string] | [string, string, string])[], cls = '') =>
   `<div class="filt ${cls}" role="group" aria-label="Show">${opts.map(([v, l, short]) => `<button data-act="filt" data-g="${group}" data-v="${esc(v)}" aria-pressed="${cur === v}"${short ? ` aria-label="${esc(l)}"` : ''}>${short ? `<span class="lf">${esc(l)}</span><span class="sf" aria-hidden="true">${esc(short)}</span>` : esc(l)}</button>`).join('')}</div>`
 
-const attackRow = (a: AttackView, ui: Ui) => {
+const attackRow = (a: AttackView, ui: Ui, shared: string[] = []) => {
   const k = `a:${a.id}:${a.key}:${a.name}`, label = a.variant ? `${a.name}, ${a.variant}` : a.name
   const text = a.mastery ? `${a.text}\n\nMastery: ${a.mastery.name}. ${a.mastery.text}` : a.text
-  return `<div class="acts row"><span>${nameBtn(k, a.name, text, ui)}${a.variant && a.variant.toLowerCase() !== a.range.toLowerCase() ? ` <span class="var">${esc(a.variant)}</span>` : ''}${a.mastery ? `<span class="mast" title="${esc(a.mastery.text)}">Mastery: ${esc(a.mastery.name)}</span>` : ''}${a.times ? ` ×${a.times}` : ''}${a.source && a.source !== a.name ? `<span class="sub">${esc(a.source)}</span>` : ''}</span><span class="rng">${esc(a.range)}</span><span>${rollBtn(a.hit, `${label} attack`, 'hit')}</span><span>${a.damage.map((d) => dmgBtn(d, `${label} damage`)).join(' + ')}</span><span class="nts note">${esc(a.hit.atTimes.join('; '))}</span></div>${textBelow(k, text, ui)}`
+  return `<div class="acts row"><span>${nameBtn(k, a.name, text, ui)}${a.variant && a.variant.toLowerCase() !== a.range.toLowerCase() ? ` <span class="var">${esc(a.variant)}</span>` : ''}${a.mastery ? `<span class="mast" title="${esc(a.mastery.text)}">Mastery: ${esc(a.mastery.name)}</span>` : ''}${a.times ? ` ×${a.times}` : ''}${a.source && a.source !== a.name ? `<span class="sub">${esc(a.source)}</span>` : ''}</span><span class="rng">${esc(a.range)}</span><span>${rollBtn(a.hit, `${label} attack`, 'hit')}</span><span>${a.damage.map((d) => dmgBtn(d, `${label} damage`)).join(' + ')}</span><span class="nts note">${esc(a.hit.atTimes.filter((n) => !shared.includes(n)).join('; '))}</span></div>${textBelow(k, text, ui)}`
 }
 const saveRow = (v: SaveView, ui: Ui) => {
   const k = `v:${v.id}:${v.key}`
@@ -167,8 +170,10 @@ export function actions(s: Sheet, ui: Ui): string {
   // The attacks anyone can make go after the character's own, and the phone folds them away.
   const mine = weapons.filter((a) => !a.basic), basic = weapons.filter((a) => a.basic)
   const per = s.attacksPer.map((x) => `${x.times} attacks per ${x.action} action`).join(' · ')
-  if (show('attacks') && weapons.length) h += `<h2>Attacks${per ? `<span class="aside">${esc(per)}</span>` : ''}</h2><div class="acts hd"><span>Name</span><span>Range</span><span>Hit</span><span>Damage</span><span>Notes</span></div>${mine.map((a) => attackRow(a, ui)).join('')}${
-    basic.length && mine.length ? `<button class="basictog" data-act="open" data-k="basicAtk" aria-expanded="${!!ui.open.basicAtk}">${ui.open.basicAtk ? 'Fewer attacks' : `${basic.length} more attacks`}</button>` : ''}<div class="basic ${ui.open.basicAtk || !mine.length ? 'open' : ''}">${basic.map((a) => attackRow(a, ui)).join('')}</div>`
+  // A note every attack carries (a feat's reroll) is said once under the heading rather than on each row.
+  const shared = weapons.length > 1 ? weapons[0].hit.atTimes.filter((n) => weapons.every((a) => a.hit.atTimes.includes(n))) : []
+  if (show('attacks') && weapons.length) h += `<h2>Attacks${per ? `<span class="aside">${esc(per)}</span>` : ''}</h2>${shared.length ? `<p class="allnote"><span class="k">Every attack</span> ${esc(shared.join('; '))}</p>` : ''}<div class="acts hd"><span>Name</span><span>Range</span><span>Hit</span><span>Damage</span><span>Notes</span></div>${mine.map((a) => attackRow(a, ui, shared)).join('')}${
+    basic.length && mine.length ? `<button class="basictog" data-act="open" data-k="basicAtk" aria-expanded="${!!ui.open.basicAtk}">${ui.open.basicAtk ? 'Hide the attacks anyone can make' : `Attacks anyone can make (${basic.length})`}</button>` : ''}<div class="basic ${ui.open.basicAtk || !mine.length ? 'open' : ''}">${basic.map((a) => attackRow(a, ui, shared)).join('')}</div>`
   for (const t of s.turn) {
     if (!show(t.key)) continue
     const rows = [...t.attacks.map((a) => attackRow(a, ui)), ...t.saves.map((v) => saveRow(v, ui)), activityRows(t.activities, ui),

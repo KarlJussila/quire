@@ -70,7 +70,8 @@ export interface Sheet {
   proficiencyBonus: unknown
   abilities: { id: string; name: string; abbr: string; score: unknown; mod: number; check: RollView; save: RollView; saveProficient: boolean }[]
   skills: { id: string; name: string; ability: string; roll: RollView; proficiency: number }[]
-  passives: { name: string; value: unknown }[]
+  /** Passive scores by skill, shown on the skill's row when asked for rather than listed. */
+  passives: Record<string, unknown>
   senses: { name: string; range: unknown }[]
   defenses: { label: string; names: string[] }[]
   proficiencies: { label: string; names: string[] }[]
@@ -161,8 +162,9 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   const damageOf = (ds: { amount: unknown; bonus: Roll; type: unknown }[]): DamageView[] => ds.map((d) => {
     // A flat amount and its bonus are one number (an unarmed strike's 1 and the Strength modifier).
     const dice = typeof d.amount === 'number' ? String(d.amount + d.bonus.total) : `${d.amount}${d.bonus.total ? signed(d.bonus.total).replace('−', '-') : ''}`
-    const type = typeof d.type === 'string' ? nameOf(d.type) : Array.isArray(d.type) ? d.type.map(nameOf).join(' or ') : 'of a chosen type'
-    return { dice, type, label: `${dice.replace('-', '−')} ${type}` }
+    const type = typeof d.type === 'string' ? nameOf(d.type) : Array.isArray(d.type) ? d.type.map(nameOf).join(' or ') : ''
+    // A type the player picks when it lands (an improvised weapon's) goes unnamed: the dice are what to roll.
+    return { dice, type, label: type ? `${dice.replace('-', '−')} ${type}` : dice.replace('-', '−') }
   })
   const rangeOf = (a: O | undefined): string => {
     const r = a?.range
@@ -228,7 +230,12 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   const activityView = (from: { id: string; entity: Entity }, a: O): ActivityView => {
     const pool = typeof a.key === 'string' ? poolBy.get(a.key) : undefined
     const t = costKeys(a).find((k) => turnKeys.includes(k))
-    return { id: from.id, key: String(a.key), name: typeof a.name === 'string' ? unheaded(a.name) : unheaded(String(from.entity.name)), source: unheaded(String(from.entity.name)),
+    const source = unheaded(String(from.entity.name))
+    // A way of using a feature that only runs another activity (Cunning Action's Dash) is named by what it runs.
+    const runs = (Array.isArray(a.outcomes) ? a.outcomes : []).flatMap((o) => plain(o) && Array.isArray(o.runs) ? o.runs : [])
+    const ran = runs.length === 1 && plain(runs[0]) ? nameOf(runs[0].activity) : ''
+    const named = typeof a.name === 'string' ? unheaded(a.name) : source
+    return { id: from.id, key: String(a.key), name: ran && named === source ? ran : named, source,
       costs: costWords(a), ...pool && { pool: poolView(pool) }, text: textOf(from.entity), ...t && { time: titled(t) }, ...doesOf(from.id, a) && { does: doesOf(from.id, a) } }
   }
   // What the character itself does: a rule every creature has is one of the standard actions, listed by name.
@@ -474,7 +481,7 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     speeds: Object.entries((out.read('speeds') ?? {}) as Record<string, O>).map(([m, s]) => ({ name: nameOf(m), speed: s.speed })),
     proficiencyBonus: out.read('proficiencyBonus'),
     abilities, skills,
-    passives: Object.entries((out.read('passives') ?? {}) as Record<string, unknown>).map(([k, v]) => ({ name: `Passive ${nameOf(k)}`, value: v })),
+    passives: (out.read('passives') ?? {}) as Record<string, unknown>,
     senses: Object.entries((out.read('senses') ?? {}) as Record<string, O>).map(([k, v]) => ({ name: nameOf(k), range: v.range })),
     defenses: [['Resistances', d.resist], ['Immunities', d.immune], ['Vulnerabilities', d.vulnerable]].filter(([, x]) => (x as string[]).length).map(([label, x]) => ({ label: label as string, names: defenseNames(x as string[]) })),
     proficiencies: [...profGroups].map(([label, names]) => ({ label, names: names.sort() })),

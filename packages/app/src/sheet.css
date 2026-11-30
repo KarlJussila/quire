@@ -22,7 +22,7 @@ a{color:var(--blue)}
 .page{position:relative;padding:28px 40px 40px;min-width:0}
 .page.l{border-radius:3px 0 0 3px;background:linear-gradient(90deg,#efe7d8 0%,var(--paper) 6%,var(--paper) 90%,var(--paper-edge) 97%,var(--paper-deep) 100%)}
 .page.r{border-radius:0 3px 3px 0;padding-left:44px;background:linear-gradient(90deg,var(--paper-deep) 0%,#e8dfcf 3%,var(--paper) 10%,var(--paper) 94%,#efe7d8 100%)}
-.page::after,#panel>.tabhead.stuck::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.3;mix-blend-mode:multiply;
+.page::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.3;mix-blend-mode:multiply;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .3  0 0 0 .18 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
 
 /* shared type */
@@ -83,24 +83,34 @@ input.line::placeholder{color:var(--faint)}
 h1{font-family:var(--display);font-weight:600;font-style:italic;font-size:38px;line-height:1;margin:0;color:#231c18}
 .tbtn{display:flex;gap:6px;flex-wrap:wrap}
 .ident{margin:4px 0 0;font-size:15px;color:var(--ink-2)}
-.strip{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,max-content);margin-top:16px;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink)}
-.strip>div,.state>div,.abil>div{padding:8px 14px 8px 12px;border-left:1px solid var(--rule);min-width:0}
-.strip>div:first-child,.state>div:first-child,.abil>div:first-child{border-left:0;padding-left:0}
+.strip{display:grid;grid-template-columns:max-content repeat(3,minmax(0,1fr));margin-top:16px;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink)}
+.strip>div,.state>div{padding:8px 14px 8px 12px;border-left:1px solid var(--rule);min-width:0}
+.strip>div:first-child,.state>div:first-child{border-left:0;padding-left:0}
 .strip .k,.state .k,.abil .k{display:block;font-size:12.5px;letter-spacing:.05em}
 .big{display:block;font-family:var(--display);font-weight:600;font-size:34px;line-height:1.05;white-space:nowrap}
 .big small{font-size:20px;color:var(--muted)}
 .small{font-size:13px;color:var(--muted);white-space:nowrap}
-.hpl{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
-.hp-low .big:first-child{color:var(--rubric)}
+.hp-low .hpu>.hpv:nth-child(2) .big{color:var(--rubric)}
 .hpx{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px}
-/* The hit point controls: one line under the vitals, or in the hit points cell where it spans a phone. */
-.strip .hpx{display:none}
-.hprow{border-bottom:1px solid var(--rule);padding:4px 0 8px}
-.hprow .hpx{margin-top:0}
-@media (max-width:640px){ .strip .hpx{display:flex} .hprow{display:none} }
+/* Hit points as one unit: heal, the amount, and damage stacked beside current, max, and temporary. */
+.hpu{display:flex;align-items:center;gap:10px;margin-top:4px}
+.hpx.stack{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:3px;margin:0;width:68px;flex:none}
+.hpx.stack .btn{justify-content:center;padding:3px 0 4px;font-size:12.5px}
+.hpx.stack input{width:auto;height:22px;border:1px solid var(--rule);border-radius:2px;font-size:15px}
+.hpv{display:flex;flex-direction:column;align-items:center;min-width:0}
+.hpv .lb{font-variant-caps:all-small-caps;letter-spacing:.08em;font-size:12px;color:var(--muted);margin-top:2px}
+.hps{font-family:var(--display);font-size:28px;color:var(--faint);align-self:flex-start;margin-top:2px}
+.hpv.tmp{margin-left:6px}
+.hpv.tmp input{all:unset;width:2.4ch;text-align:center;font-family:var(--display);font-weight:600;font-size:28px;line-height:1.2;border-bottom:1px dotted var(--faint);cursor:text}
+.hpv.tmp input:focus{border-bottom:1.5px solid var(--ink)}
+.hpv.tmp input::placeholder{color:var(--faint)}
 .hpx input{all:unset;width:40px;height:26px;border-bottom:1.5px solid var(--ink);text-align:center;font-size:16px;font-family:var(--body)}
 .hpx input::placeholder{color:var(--faint)}
-.state{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) repeat(3,max-content);border-bottom:1px solid var(--ink);position:relative}
+.state{display:flex;align-items:flex-start;position:relative}
+.state>div:first-child{flex:1}
+/* The proficiency bonus, a number read rather than rolled, at the end of the conditions line. */
+.state .pb{text-align:right;padding-right:0;border-left:0}
+.state .pb .v{justify-content:flex-end;font-family:var(--display);font-weight:600;font-size:22px;line-height:1}
 .state .v{display:flex;align-items:center;gap:4px;font-size:16px;line-height:1.35;min-height:22px;flex-wrap:wrap}
 .state>div:last-child{padding-right:0}
 .chip{display:inline-flex;align-items:center;gap:2px;font-size:14px;padding:0 0 0 6px;border:1px solid var(--rubric);color:var(--rubric);border-radius:2px;line-height:1.4}
@@ -109,14 +119,18 @@ h1{font-family:var(--display);font-weight:600;font-style:italic;font-size:38px;l
 .notice{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 10px;margin:8px 0 0;background:var(--blue-soft);border-left:3px solid var(--blue);font-size:14.5px}
 .notice.warn{background:rgba(163,50,29,.08);border-left-color:var(--rubric)}
 .notice .grow{flex:1;min-width:180px}
-.abil{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-bottom:1px solid var(--ink);margin:0 0 20px}
-/* Each ability as a column on its own centre: its name, the modifier to roll, the score beneath it, and the save. */
-.abil>div,.abil>div:first-child{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px 10px}
-.abil .k{font-size:11.5px;letter-spacing:.03em;white-space:nowrap;margin-bottom:2px}
-.abil .m{font-family:var(--display);font-weight:600;font-size:30px;line-height:1.05;min-width:2.2ch;text-align:center}
-.abil .s{font-size:13.5px;color:var(--muted);border:1px solid var(--rule);border-radius:999px;padding:0 9px;line-height:1.45;margin-top:-1px}
-.abil .sv{display:flex;align-items:center;gap:5px;font-size:13.5px;color:var(--ink-2);white-space:nowrap;margin-top:3px}
-.abil .sv.p{color:var(--blue);font-weight:600}
+/* Each ability as one unit: a bordered block with its score large, and its check and save as two equal rolls. */
+.abil{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:14px 0 22px}
+.abil>div,.abil>div:first-child{display:flex;flex-direction:column;align-items:center;padding:8px 2px 6px;border:1px solid var(--rule);border-radius:4px;background:rgba(255,253,247,.35)}
+.abil .k{font-size:11.5px;letter-spacing:.03em;white-space:nowrap}
+.abil .sc{font-family:var(--display);font-weight:600;font-size:32px;line-height:1.1}
+.abil .cs{display:grid;grid-template-columns:1fr 1fr;width:100%;border-top:1px solid var(--rule-soft);margin-top:5px;padding-top:5px}
+.abil .cv{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
+.abil .cv+.cv{border-left:1px solid var(--rule-soft)}
+.abil .cv .lb{font-variant-caps:all-small-caps;letter-spacing:.06em;font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:3px}
+.abil .cv.p .lb{color:var(--blue);font-weight:600}
+.abil .cv .pd{width:6px;height:6px;border-radius:50%;background:var(--blue)}
+.abil .cv .roll{font-size:16px}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px}
 table{border-collapse:collapse;width:100%}
 th{font-weight:400;font-variant-caps:all-small-caps;letter-spacing:.12em;font-size:13px;color:var(--muted);text-align:left;padding:2px 8px 3px 0;border-bottom:1px solid var(--ink)}
@@ -126,7 +140,7 @@ td:last-child,th:last-child{padding-right:0}
 .rows td{padding:3px 0;font-size:15px;line-height:1.3}
 .rows td.n{text-align:right;white-space:nowrap}
 .rows td.pp{width:16px;padding-left:3px}
-.rows td.ab{width:34px}
+.rows td.ab{width:58px}
 .rows tr.p td{color:var(--blue);font-weight:600}
 .rows tr.p td.ab{font-weight:400}
 .rows.pf td:first-child{width:92px;font-variant-caps:all-small-caps;letter-spacing:.1em;font-size:14px;color:var(--muted);vertical-align:top;padding-top:4px}
@@ -202,7 +216,7 @@ button.vcond:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .mid small{font-size:17px;color:var(--muted)}
 .mid.w{font-family:var(--body);font-weight:500;font-size:18px;line-height:1.6}
 .list .row{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--rule-soft)}
-.acts{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.75fr) 54px minmax(0,1.05fr) minmax(0,1.35fr);column-gap:12px;align-items:start}
+.acts{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,.7fr) 54px minmax(0,1.3fr) minmax(0,1.15fr);column-gap:12px;align-items:start}
 .acts>span{line-height:1.35}
 .acts.row{padding:6px 0;border-bottom:1px solid var(--rule-soft)}
 .acts .roll{white-space:normal;text-align:left;max-width:100%;box-sizing:border-box}
@@ -383,14 +397,8 @@ dialog li{margin:3px 0}
   .book:not([data-tab="character"]) h1{font-size:24px}
   .book:not([data-tab="character"]) .ident,.book:not([data-tab="character"]) .tbtn{display:none}
   .book:not([data-tab="character"]) .strip{margin-top:8px}
-  .book:not([data-tab="character"]) .strip>div:first-child{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:0 8px;padding-bottom:6px}
-  .book:not([data-tab="character"]) .hpl .zero{display:none}
-  .book:not([data-tab="character"]) .strip .hpx .btn{padding-left:7px;padding-right:7px}
-  .book:not([data-tab="character"]) .strip .hpx{margin-top:0}
   .book:not([data-tab="character"]) .strip .big{font-size:28px}
   .book:not([data-tab="character"]) .strip>div{padding-top:5px;padding-bottom:5px}
-  .book:not([data-tab="character"]) #left:not([data-dying="1"]) .state>div:nth-child(n+3){display:none}
-  .book:not([data-tab="character"]) .state>div:nth-child(1),.book:not([data-tab="character"]) .state>div:nth-child(2){border-bottom:0}
   .tabhead h3{font-size:24px}
   .tabhead{flex-wrap:nowrap;flex-direction:column;align-items:stretch;gap:6px;margin-bottom:10px}
   .filt{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
@@ -400,14 +408,9 @@ dialog li{margin:3px 0}
   .addbtns{width:100%}
   .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 62px)}
   .cform{grid-template-columns:1fr}
-  .strip{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .strip{grid-template-columns:repeat(3,minmax(0,1fr))}
   .strip>div:first-child{grid-column:1/-1;border-bottom:1px solid var(--rule)}
   .strip>div:nth-child(2){border-left:0;padding-left:0}
-  .state{display:flex;flex-wrap:wrap}
-  .state>div{flex:1 1 auto;border-bottom:1px solid var(--rule-soft)}
-  .state>div:nth-child(1),.state>div:nth-child(2){flex-basis:40%}
-  .state>div:nth-child(3){border-left:0;padding-left:0}
-  .state>div:nth-child(5){padding-right:0}
   .ribbons{scrollbar-width:none}
   .ribbons button{font-size:12.5px;letter-spacing:.02em;padding:12px 4px;flex:1 0 auto}
   .state>div{border-left:0!important;padding-left:0!important;padding-right:14px}
@@ -422,7 +425,7 @@ dialog li{margin:3px 0}
   .pips{gap:7px}
   .page.r .roll,.page.l .roll{padding:6px 4px;margin:-6px -4px}
   .page.l .abil .roll{margin:0}
-  .page.l .abil .sv .roll{min-height:32px;min-width:40px;padding:3px 6px}
+  .page.l .abil .cv .roll{min-height:32px;min-width:40px;padding:2px 6px}
   .chk{width:26px;height:26px}
   .chk.on::after{left:8px;top:3px;width:6px;height:12px;border-width:0 2px 2px 0}
   .spbtn{margin-left:0}
@@ -430,8 +433,6 @@ dialog li{margin:3px 0}
   .opt{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"nm cost use" "nt nt nt";row-gap:2px}
   .opt>:nth-child(1){grid-area:nm}.opt>:nth-child(2){grid-area:cost}.opt>:nth-child(3){grid-area:nt}.opt>:nth-child(4){grid-area:use}
   .abil{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .abil>div:nth-child(4){border-left:0}
-  .abil>div:nth-child(-n+3){border-bottom:1px solid var(--rule-soft)}
   .cols{grid-template-columns:minmax(0,1fr)}
   .cols>div+div{margin-top:18px}
   .acts{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"nm hit dam" "rng rng rng" "nts nts nts";row-gap:2px}
@@ -441,6 +442,7 @@ dialog li{margin:3px 0}
   .acts .rng,.acts .nts{font-size:13.5px;color:var(--muted)}
   .acts .rng:empty,.acts .nts:empty{display:none}
   .acts .use{justify-self:end}
+  .acts .roll{white-space:nowrap}
   /* On a phone: the name and its Cast button, then what it rolls (to hit or the save, then the effect) in one
      place on every row, then the small print. */
   .sp{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"nm nm act" "hit ef ef" "meta meta meta";row-gap:2px;column-gap:8px}

@@ -260,10 +260,13 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target as HTMLInputElement
   if (t.dataset.act === 'state') toggleState(t.dataset.id!)
+  if (t.id === 'hpTemp') { const n = Math.max(0, Math.floor(Number(t.value) || 0)); if (n !== sheet.hp.temp) play((c) => applyOutcome(catalog, { ...c, hp: { ...(c.hp as object), temp: 0 } }, { tempHp: { amount: n } }), n ? `${n} temporary hit points` : 'No temporary hit points') }
   if (t.dataset.cur) { const id = t.dataset.cur, n = Math.max(0, Math.floor(Number(t.value) || 0)); edit((c) => { const cur = { ...(c.currency as Record<string, number> | undefined) }; if (n) cur[id] = n; else delete cur[id]; c.currency = cur; if (!Object.keys(cur).length) delete c.currency; return c }) }
 })
 document.addEventListener('submit', (e) => {
   const form = e.target as HTMLFormElement
+  // Temporary hit points are set where they are shown: Enter or leaving the field sets them.
+  if (form.dataset.form === 'temp') { e.preventDefault(); (form.querySelector('input') as HTMLInputElement).blur(); return }
   if (form.dataset.form !== 'hp') return
   e.preventDefault()
   const data = new FormData(form)
@@ -285,11 +288,10 @@ NARROW.addEventListener('change', () => { if (sheet) render() })
 // hit points scroll away the tab bar carries them, with the ribbons, along the top.
 // Each tab keeps where it was scrolled to. A tab not yet seen opens at its heading, just under the bar that stays in view.
 const tabScroll: Record<string, number> = {}
-// The bottom edge of whatever is stuck to the top of the window: the tab bar, and on a wide
-// window the open tab's heading.
+// The bottom edge of whatever is stuck to the top of the window: the tab bar.
 function stuckBottom() {
   let b = 0
-  for (const el of document.querySelectorAll<HTMLElement>('#tabbar, #panel > .tabhead')) {
+  for (const el of document.querySelectorAll<HTMLElement>('#tabbar')) {
     const r = el.getBoundingClientRect(), pos = getComputedStyle(el).position
     if ((pos === 'sticky' || pos === 'fixed') && r.top <= parseFloat(getComputedStyle(el).top || '0') + 1) b = Math.max(b, r.bottom)
   }
@@ -333,8 +335,6 @@ function onScroll() {
   if (l) { tb.style.setProperty('--vl', `${l.left - at.left}px`); tb.style.setProperty('--vw', `${l.width}px`) }
   const lin = document.getElementById('lin')
   if (lin) lin.style.setProperty('--lt', `${Math.min(16, innerHeight - lin.offsetHeight - 16)}px`)
-  const th = document.querySelector<HTMLElement>('#panel > .tabhead')
-  th?.classList.toggle('stuck', !NARROW.matches && th.getBoundingClientRect().top <= 36.5 && scrollY > 60)
 }
 addEventListener('scroll', onScroll, { passive: true })
 addEventListener('resize', onScroll)

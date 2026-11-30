@@ -23,10 +23,6 @@ td.n .rb .mode{position:absolute;right:100%;margin:0 6px 0 0;top:50%;transform:t
 .ab.rec{margin-left:6px}
 .state .v{flex-wrap:wrap}
 
-/* Hit points: the saved numbers, set as they are */
-.hpx .hpf{display:inline-flex;align-items:baseline;gap:4px}
-.hpx .hpf input{width:4.5ch}
-
 /* Attunement as a task on the row */
 .it .arow{grid-column:1/-1;justify-self:end;margin-top:-2px}
 
@@ -48,7 +44,6 @@ td.n .rb .mode{position:absolute;right:100%;margin:0 6px 0 0;top:50%;transform:t
 .plist>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:3px 0;border-bottom:1px solid var(--rule-soft)}
 .plist .k{white-space:nowrap}
 .plist .v{display:inline-flex;align-items:center;gap:6px}
-.state{grid-template-columns:minmax(0,1fr);border-bottom:0}
 .tstrip .small.cast{display:block;color:var(--muted)}
 .pcount b{font-family:var(--display);font-size:24px}
 .plist .ab{white-space:nowrap}
@@ -64,7 +59,6 @@ td.n .rb .mode{position:absolute;right:100%;margin:0 6px 0 0;top:50%;transform:t
 .hpx .btn.heal:hover{background:var(--ok);color:var(--paper)}
 .hpx .btn.harm{border-color:var(--rubric);color:var(--rubric)}
 .hpx .btn.harm:hover{background:var(--rubric);color:var(--paper)}
-.hpx .hpf{margin-left:6px}
 
 /* A row's rules text, opened under it */
 .acts .sname{font-size:inherit}
@@ -129,13 +123,13 @@ td.n .rb .mode{position:absolute;right:100%;margin:0 6px 0 0;top:50%;transform:t
   .filt.lv{flex-wrap:nowrap;justify-content:space-between}
   .filt.lv button{padding:4px 5px;min-width:14px;text-align:center}
 }
-/* A weapon's mastery beside its name, and the attacks anyone can make, folded away on the phone. */
+/* A weapon's mastery beside its name, and the attacks anyone can make, folded away. */
 .mast{display:block;font-size:13.5px;font-style:italic;color:var(--muted);cursor:help}
-.basictog{display:none}
-@media (max-width:640px){
-  .basictog{all:unset;display:block;cursor:pointer;padding:8px 0;font-variant-caps:all-small-caps;letter-spacing:.1em;font-size:14px;color:var(--blue);border-bottom:1px solid var(--rule-soft)}
-  .basic:not(.open){display:none}
-}
+.basictog{all:unset;display:block;cursor:pointer;padding:8px 0;font-variant-caps:all-small-caps;letter-spacing:.1em;font-size:14px;color:var(--blue);border-bottom:1px solid var(--rule-soft)}
+.basic:not(.open){display:none}
+/* What holds for every attack, said once under the heading. */
+.allnote{margin:-2px 0 8px;font-size:14.5px;color:var(--ink-2)}
+.allnote .k{font-variant-caps:all-small-caps;letter-spacing:.08em;color:var(--muted);margin-right:6px}
 /* A feature's trackers, each named when it isn't the feature's own */
 .fe .u{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
 .fe .pl{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
@@ -223,13 +217,6 @@ td.n .rb .mode{position:absolute;right:100%;margin:0 6px 0 0;top:50%;transform:t
 }
 .tray .find{all:unset;display:none;cursor:pointer;color:var(--paper);font-variant-caps:all-small-caps;letter-spacing:.1em;font-size:15px;padding:3px 4px}
 .tray .find .ab{font-variant-caps:normal;letter-spacing:0;font-style:italic;opacity:.8}
-/* Desktop: a tab's heading and filters stay in view under the bar as its list scrolls. */
-@media (min-width:1181px){
-  /* The left page scrolls with the window until its foot is in view, then stays while the right page's list
-     goes on; the stuck bar carries its vitals. The script sets where it stops (--lt). */
-  .lin{top:var(--lt,16px)}
-  /* The open tab's heading sticks under the bar; it takes the page's colour only once stuck. */
-  #panel>.tabhead{position:sticky;top:36px;z-index:5;padding:10px 0 8px;margin-bottom:6px}
-  #panel>.tabhead.stuck{margin-left:-44px;margin-right:-40px;padding-left:44px;padding-right:40px;box-shadow:0 1px 0 var(--rule-soft);
-    background:linear-gradient(90deg,var(--paper-deep) 0%,#e8dfcf 3%,var(--paper) 10%,var(--paper) 94%,#efe7d8 100%)}
-}
+/* Desktop: the left page scrolls with the window until its foot is in view, then stays while the right page's
+   list goes on; the stuck bar carries its vitals. The script sets where it stops (--lt). */
+@media (min-width:1181px){.lin{top:var(--lt,16px)}}
