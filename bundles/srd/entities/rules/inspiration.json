@@ -18,6 +18,7 @@
       "type": "resource",
       "key": "inspiration",
       "max": 1,
+      "start": 0,
       "recover": []
     }
   ],

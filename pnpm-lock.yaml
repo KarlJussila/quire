@@ -8,6 +8,22 @@ importers:
 
   .: {}
 
+  packages/app:
+    dependencies:
+      '@quire/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@quire/schema':
+        specifier: workspace:*
+        version: link:../schema
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.5
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   packages/engine:
     dependencies:
       '@quire/schema':

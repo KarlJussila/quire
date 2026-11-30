@@ -156,7 +156,7 @@ only a character has:
 | `modifiers` | each ability's modifier, keyed by ability id |
 | `proficiencyBonus` | from the total level |
 | `spellcasting` | per class, and per other source of spellcasting (a feat or trait that names its own ability): ability, `dc`, `attack`, `mod`, prepared and known spells; for a 2024 Wizard, a Wizard prepares from what its spellbook item holds |
-| `pools` | every pool's `max` and `current` (`current` is `max` minus `spent`) |
+| `pools` | every pool's `max` and `current` (`current` is `max` minus `spent`; a pool the character has never spent from holds its `start` where it declares one, so death saves begin empty) |
 | `proficiencies` | skills, saves, tools, weapons, armor, languages, with their level |
 | `features` | everything gained, each with where it came from (`grantedBy` reads this) |
 | `masteries` | the kinds of weapon whose mastery property the character can use, keyed by item id; a Weapon Mastery feature sets each from its choice |
@@ -171,6 +171,10 @@ How it sees is its `see` effects that apply, each with its range: a sense's
 rule gives one for a creature with that sense (darkvision), and a feature
 can give its own (Devil's Sight). Each class level gives a Hit Die of the
 class's size, in a pool for that size (`hit-dice-d10`).
+`pools()` lists the pools that hold anything, each with what is left, the
+entities that declare it, its `group` (spell slots), and its `recover`
+entries, so a sheet can tell the turn's pools (those refilled at the start
+of the character's turn) from the rest without knowing their names.
 
 Three things are worked out on request and aren't fields. **A roll**
 (`roll({roll, ability, skill, tool, attack})`) is what every loaded rule adds to

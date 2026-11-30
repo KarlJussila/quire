@@ -25,6 +25,10 @@ recover: [a long rest, all]}`, and its activity costs `{resource:
 "foretelling-rolls"}`, has its own once-per-turn `uses`, and does
 `{intercept: {set: {$replace: {pool: "foretelling-rolls", facet: "spent"}}}}`.
 
+A pool holds its `max` until play spends from it. One that begins
+empty, or partly full, says so with `start`: death saving throws and Heroic
+Inspiration are `start: 0`, since a new character has marked none.
+
 `uses` declares a pool named after the activity's key, so another activity's
 `cost` can name it too. A `spell-access` with `uses` declares a pool named
 after each spell it gives (`misty-step`), and two sources of the same free

@@ -19,6 +19,7 @@ authoring. Neither has a user interface yet.
 | `packages/schema/` | The schema, authored in TypeBox; `generated/` has the JSON Schema and TypeScript types built from it |
 | `packages/engine/` | The bundle loader, and working out a character |
 | `packages/render/` | Renders mechanics as English rules text |
+| `packages/app/` | The character sheet: the engine runs in the browser, and a small local server serves it, the bundles, and a folder of characters |
 | `bundles/core/` | The shared vocabulary, and how rolls, activities, and states work |
 | `bundles/srd/`, `bundles/srd24/` | The 2014 and 2024 SRD content |
 | `bundles/harbor/` | A small homebrew bundle on the 2024 SRD: a species, a subclass, two feats, a magic item, and a house rule that patches an SRD feature |
@@ -34,6 +35,9 @@ Install with `pnpm install`, then:
 - `node packages/engine/scripts/check-bundles.ts bundles/core bundles/srd24`
   loads the bundles named and reports what the loader found.
 - `node packages/schema/scripts/validate.ts <files>` validates entity files.
+- `node packages/app/server.ts [folder]` serves the sheet at
+  http://127.0.0.1:4173/ for the characters in `folder` (`./characters` by
+  default), and saves a player's changes back to their files.
 
 A character names its bundles by code. The engine's scripts and tests find
 them in `bundles/` in the working directory and then in this repository's

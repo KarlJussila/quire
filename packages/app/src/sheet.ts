@@ -1,0 +1,290 @@
+// What the sheet shows, from a worked-out character. This only reads and arranges what the engine
+// reports: every number, every list, and every name comes from the engine or the loaded content.
+// Nothing here knows a rule, a class, or a piece of content.
+
+import { resolve, type Catalog, type Character, type WorkedOut, type Roll, type Pool, type Entity } from '@quire/engine'
+
+type O = Record<string, unknown>
+const plain = (v: unknown): v is O => !!v && typeof v === 'object' && !Array.isArray(v)
+const list = (v: unknown): unknown[] => (v === undefined ? [] : Array.isArray(v) ? v : [v])
+const kindOf = (id: string) => id.slice(0, id.indexOf(':'))
+
+/** A key's words, for a field or pool that has no entity to name it: "bonus-action" is "Bonus Action". */
+const SMALL = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with'])
+export const titled = (key: string) => key.replace(/^[a-z-]+:/, '').replace(/@\d{4}$/, '').split(/[-/]/).filter(Boolean)
+  .map((w, i) => (i && SMALL.has(w) ? w : w[0].toUpperCase() + w.slice(1))).join(' ')
+export const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)
+
+export interface RollView { total: number; advantage: string[]; disadvantage: string[]; atTimes: string[] }
+export interface PoolView { key: string; name: string; max: number; current: number; die?: string; recovers: string[]; from: string[] }
+export interface DamageView { dice: string; type: string; label: string }
+export interface AttackView { id: string; key: string; name: string; source: string; range: string; hit: RollView; damage: DamageView[]; times?: number }
+export interface SaveView { id: string; key: string; name: string; source: string; dc: number; ability: string; damage: DamageView[]; half: boolean }
+export interface ActivityView { id: string; key: string; name: string; source: string; costs: string[]; pool?: PoolView; text?: string }
+export interface SpellView {
+  id: string; name: string; level: number; school: string; time: string; range: string; duration: string; concentration: boolean
+  components: string; ritual: boolean; hit?: RollView; dc?: { dc: number; ability: string }; damage: DamageView[]; text: string; how: string; pool?: PoolView
+  /** The pools of the turn that casting it can spend, by key, for filtering. */
+  times: string[]
+}
+export interface FeatureView { id: string; name: string; source: string; text: string; pools: PoolView[] }
+export interface ItemView { index: number; id: string; name: string; quantity: number; weight?: number; type: string; worn: boolean; held: boolean; attuned: boolean; attunable: boolean; text: string; pools: PoolView[] }
+export interface StateView { id: string; name: string; level?: number; text: string }
+
+export interface Sheet {
+  name: string
+  ident: string
+  level: number
+  hp: { current: number; temp: number; max: number }
+  ac: unknown
+  initiative: RollView
+  speeds: { name: string; speed: unknown }[]
+  proficiencyBonus: unknown
+  abilities: { id: string; name: string; abbr: string; score: unknown; mod: number; check: RollView; save: RollView; saveProficient: boolean }[]
+  skills: { id: string; name: string; ability: string; roll: RollView; proficiency: number }[]
+  passives: { name: string; value: unknown }[]
+  senses: { name: string; range: unknown }[]
+  defenses: { label: string; names: string[] }[]
+  proficiencies: { label: string; names: string[] }[]
+  states: StateView[]
+  /** Every state the character could be put in from the sheet: the loaded conditions. */
+  conditions: { id: string; name: string; text: string; levels?: number }[]
+  /** Pools of the turn (action, bonus action, reaction), each with the activities that spend it. */
+  turn: { key: string; name: string; attacks: AttackView[]; saves: SaveView[]; activities: ActivityView[]; standard: string[]; spells: number }[]
+  attacks: AttackView[]
+  /** Activities that spend no pool of the turn. */
+  other: ActivityView[]
+  spellcasting: { source: string; ability: string; dc: unknown; attack: unknown }[]
+  slots: { level: number; pool: PoolView }[]
+  spells: SpellView[]
+  /** Pools shown beside the spells: those a spell's casting can spend that aren't slots or the turn's. */
+  spellPools: PoolView[]
+  /** The rest of the character's pools: the rules' own (hit dice, inspiration, death saves). */
+  pools: PoolView[]
+  features: { group: string; rows: FeatureView[] }[]
+  items: ItemView[]
+  attunement: { used: number; max: unknown }
+  carrying: { weight: number; capacity: unknown }
+  currency: { id: string; name: string; amount: number }[]
+  unevaluated: number
+}
+
+export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut): Sheet {
+  const entity = (id: string): Entity | undefined => out.entity(id) ?? resolve(catalog, id)?.entity
+  const nameOf = (id: unknown): string => typeof id !== 'string' ? '' : (entity(id)?.name as string | undefined) ?? titled(id)
+  const textOf = (e: Entity | undefined): string => plain(e?.text) ? String(e.text.plain ?? '') : ''
+  // One loaded version of each entity of a kind, the edition in use where both are loaded.
+  const ofKind = (kind: string): Entity[] => {
+    const seen = new Set<Entity>()
+    for (const { entity: e } of catalog.entries.values()) {
+      if (kindOf(e.id) !== kind) continue
+      const kept = resolve(catalog, e.id.replace(/@\d{4}$/, ''))?.entity
+      if (kept) seen.add(kept)
+    }
+    // Vocabulary in its printed order where it has one (the abilities), else by name; coins by value.
+    const rank = (e: Entity) => typeof e.order === 'number' ? e.order : typeof e.cp === 'number' ? e.cp : 0
+    return [...seen].sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)))
+  }
+  const rollView = (r: Roll): RollView => ({ total: r.total, advantage: r.advantage.map(nameOf), disadvantage: r.disadvantage.map(nameOf),
+    atTimes: r.conditional.filter((c) => !c.id.startsWith('rule:')).map((c) => `${nameOf(c.id)}: ${c.message}`) })
+
+  // Pools ------------------------------------------------------------------------------
+  const allPools = out.pools()
+  const recoverWords = (p: Pool): string[] => p.recover.map((r) => {
+    const on = plain(r.on) ? r.on : undefined
+    const m = plain(on?.match) ? Object.values(on.match).filter((v) => typeof v === 'string').map(nameOf) : []
+    return on ? [nameOf(on.event), ...m].filter(Boolean).join(': ') : plain(r.after) ? `after ${r.after.amount} ${r.after.unit}` : ''
+  }).filter(Boolean)
+  // A pool of one size of die is named without it: the die is shown beside the name.
+  const poolView = (p: Pool): PoolView => ({ key: p.key, name: titled(p.die && p.key.endsWith(`-${p.die}`) ? p.key.slice(0, -p.die.length - 1) : p.key),
+    max: typeof p.max === 'number' ? p.max : 0, current: typeof p.current === 'number' ? p.current : 0, ...p.die && { die: p.die }, recovers: recoverWords(p), from: p.from })
+  const poolBy = new Map(allPools.map((p) => [p.key, p]))
+  // The turn's pools are those refilled at the start of each of the character's turns.
+  const turnKeys = allPools.filter((p) => p.recover.some((r) => plain(r.on) && r.on.event === 'event:turn-start' && r.on.subject === 'self')).map((p) => p.key)
+  const slotPools = allPools.filter((p) => p.group === 'spell-slots' && typeof p.values?.level === 'number')
+
+  // Activities -------------------------------------------------------------------------
+  const isSpell = (id: string) => kindOf(id) === 'spell'
+  const costKeys = (a: O): string[] => list(a.cost).flatMap((c) => plain(c) && typeof c.resource === 'string' ? [c.resource] : [])
+  const costWords = (a: O): string[] => list(a.cost).flatMap((c) => {
+    if (!plain(c) || typeof c.resource !== 'string' || turnKeys.includes(c.resource)) return []
+    const p = poolBy.get(c.resource)
+    const n = c.amount === undefined ? 1 : c.amount
+    return [`${typeof n === 'number' ? n : '?'} ${p ? poolView(p).name : titled(c.resource)}`]
+  })
+  const activities = out.activities()
+  const damageOf = (ds: { amount: unknown; bonus: Roll; type: unknown }[]): DamageView[] => ds.map((d) => {
+    const dice = `${d.amount}${d.bonus.total ? signed(d.bonus.total).replace('−', '-') : ''}`
+    const type = typeof d.type === 'string' ? nameOf(d.type) : Array.isArray(d.type) ? d.type.map(nameOf).join(' or ') : 'a type picked when used'
+    return { dice, type, label: `${dice.replace('-', '−')} ${type}` }
+  })
+  const rangeOf = (a: O | undefined): string => {
+    const r = a?.range
+    if (typeof r === 'string') return titled(r)
+    if (plain(r)) {
+      if (typeof r.distance === 'number') return `${r.distance} ft`
+      if (typeof r.normal === 'number') return `${r.normal}${typeof r.long === 'number' ? `/${r.long}` : ''} ft`
+      if (r.self) return 'Self'
+      if (r.touch) return 'Touch'
+    }
+    return ''
+  }
+  const sourceOf = (id: string) => nameOf(id)
+  const attacks: AttackView[] = out.attacks().map((a) => ({ id: a.id, key: a.key, name: a.name, source: a.item ? nameOf(a.item) : sourceOf(a.id), range: titled(a.range),
+    hit: rollView(a.toHit), damage: damageOf(a.damage), ...a.times && { times: a.times } }))
+  const abbr = (id: string) => { const e = entity(id); return typeof e?.abbreviation === 'string' ? e.abbreviation : nameOf(id) }
+  const saves: SaveView[] = out.saves().map((s) => ({ id: s.id, key: s.key, name: s.name, source: sourceOf(s.id), dc: s.dc, ability: s.ability.map(abbr).join(' or '),
+    damage: damageOf(s.damage), half: s.otherwise === 'half' }))
+  const activityOf = (id: string, key: string) => activities.find((x) => x.from.id === id && x.activity.key === key)
+  const timeOf = (id: string, key: string): string | undefined => {
+    const a = activityOf(id, key)
+    return a ? costKeys(a.activity).find((k) => turnKeys.includes(k)) : undefined
+  }
+  const activityView = (from: { id: string; entity: Entity }, a: O): ActivityView => {
+    const pool = typeof a.key === 'string' ? poolBy.get(a.key) : undefined
+    return { id: from.id, key: String(a.key), name: typeof a.name === 'string' ? a.name : String(from.entity.name), source: String(from.entity.name),
+      costs: costWords(a), ...pool && { pool: poolView(pool) } }
+  }
+  // What the character itself does: a rule every creature has is one of the standard actions, listed by name.
+  const own = activities.filter(({ from, activity }) => !isSpell(from.id) && (activity.cost !== undefined || activity.uses !== undefined) && !attacks.some((x) => x.id === from.id && x.key === activity.key) && !saves.some((x) => x.id === from.id && x.key === activity.key))
+  const spellTimes = new Map<string, Set<string>>()
+  // A spell's own casting, not a Metamagic variant of it, says when it is cast.
+  for (const { from, activity } of activities) if (isSpell(from.id) && activity.key === 'cast') {
+    const t = costKeys(activity).find((k) => turnKeys.includes(k))
+    if (t) (spellTimes.get(from.id) ?? spellTimes.set(from.id, new Set()).get(from.id)!).add(t)
+  }
+  const turn = turnKeys.map((key) => {
+    const here = own.filter(({ activity }) => costKeys(activity).includes(key))
+    return {
+      key, name: titled(key),
+      attacks: attacks.filter((a) => !isSpell(a.id) && timeOf(a.id, a.key) === key),
+      saves: saves.filter((s) => !isSpell(s.id) && timeOf(s.id, s.key) === key),
+      activities: here.filter(({ from }) => !from.id.startsWith('rule:')).map(({ from, activity }) => activityView(from, activity)),
+      standard: [...new Set(here.filter(({ from }) => from.id.startsWith('rule:')).map(({ from, activity }) => typeof activity.name === 'string' ? activity.name : String(from.entity.name)))],
+      spells: [...spellTimes.values()].filter((s) => s.has(key)).length,
+    }
+  }).filter((t) => t.attacks.length || t.saves.length || t.activities.length || t.standard.length || t.spells)
+  const other = own.filter(({ from, activity }) => !from.id.startsWith('rule:') && !costKeys(activity).some((k) => turnKeys.includes(k))).map(({ from, activity }) => activityView(from, activity))
+
+  // Spells -----------------------------------------------------------------------------
+  const castOf = (e: Entity) => list(e.activities).find((a) => plain(a) && a.key === 'cast') as O | undefined
+  const durationOf = (d: unknown): string => d === undefined ? '' : typeof d === 'string' ? titled(d)
+    : plain(d) ? `${d.upTo ? 'Up to ' : ''}${d.amount} ${d.amount === 1 ? String(d.unit) : `${d.unit}s`}` : ''
+  const timeWords = (a: O | undefined): string => {
+    if (!a) return ''
+    if (plain(a.time)) return durationOf(a.time)
+    const t = costKeys(a).find((k) => turnKeys.includes(k))
+    return t ? titled(t) : ''
+  }
+  const componentsOf = (c: unknown): string => !plain(c) ? '' : [c.verbal && 'V', c.somatic && 'S', c.material && `M (${plain(c.material) ? c.material.text : ''})`].filter(Boolean).join(', ')
+  const held = out.spells()
+  const seenSpell = new Set<string>()
+  const spells: SpellView[] = []
+  for (const h of held) {
+    const e = entity(h.spell)
+    if (!e || seenSpell.has(e.id)) continue
+    seenSpell.add(e.id)
+    const cast = castOf(e)
+    const atk = attacks.find((a) => a.id === e.id && a.key === 'cast')
+    const sv = saves.find((s) => s.id === e.id && s.key === 'cast')
+    const pool = poolBy.get(e.id.replace(/^spell:/, '').replace(/@\d{4}$/, ''))
+    spells.push({ id: e.id, name: String(e.name), level: typeof e.level === 'number' ? e.level : 0, school: nameOf(e.school), time: timeWords(cast), range: rangeOf(cast),
+      duration: durationOf(cast?.duration), concentration: !!cast?.concentration, components: componentsOf(e.components), ritual: !!e.ritual,
+      ...atk && { hit: atk.hit }, ...sv && { dc: { dc: sv.dc, ability: sv.ability } }, damage: atk?.damage ?? sv?.damage ?? [], text: textOf(e), how: titled(h.how),
+      ...pool && { pool: poolView(pool) }, times: [...spellTimes.get(e.id) ?? []] })
+  }
+  spells.sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
+  // A class's spellcasting first, then what a species or feat gives.
+  const spellcasting = Object.entries((out.read('spellcasting') ?? {}) as Record<string, O>).filter(([, s]) => s.dc !== undefined)
+    .sort(([a], [b]) => Number(kindOf(b) === 'class') - Number(kindOf(a) === 'class'))
+    .map(([id, s]) => ({ source: nameOf(id), ability: nameOf(s.ability), dc: s.dc, attack: s.attack }))
+  const spellCostKeys = new Set(activities.filter(({ from }) => isSpell(from.id)).flatMap(({ activity }) => costKeys(activity)))
+  const spellPools = allPools.filter((p) => spellCostKeys.has(p.key) && !turnKeys.includes(p.key) && p.group !== 'spell-slots').map(poolView)
+
+  // Features ---------------------------------------------------------------------------
+  // Each gained entity a player reads, under what it came from at the root: the species, the background, a class.
+  const roots = new Map(out.gained.map((g) => [g.id, g.from]))
+  const rootOf = (id: string): string => { let at = id; for (let i = 0; i < 20; i++) { const up = roots.get(at); if (!up || !roots.has(up.split(' ')[0])) return up?.split(' ')[0] ?? at; at = up.split(' ')[0] } return at }
+  const readable = out.gained.filter((g) => !g.from.startsWith('rules') && g.from !== 'inventory' && !isSpell(g.id) && textOf(g.entity))
+  const groups = new Map<string, FeatureView[]>()
+  for (const g of readable) {
+    const root = ['species', 'background', 'classes'].includes(g.from) ? g.id : rootOf(g.id)
+    const label = nameOf(root)
+    const rows = groups.get(label) ?? groups.set(label, []).get(label)!
+    rows.push({ id: g.id, name: String(g.entity.name), source: g.from.includes(':') ? nameOf(g.from.split(' ')[0]) : '', text: textOf(g.entity),
+      pools: allPools.filter((p) => p.from.includes(g.id)).map(poolView) })
+  }
+
+  // Items ------------------------------------------------------------------------------
+  const inventory = (character.inventory ?? []) as O[]
+  const items: ItemView[] = out.items().map((i, index) => {
+    const e = entity(i.id)
+    return { index, id: i.id, name: i.name, quantity: typeof i.carried.quantity === 'number' ? i.carried.quantity : 1, ...typeof e?.weight === 'number' && { weight: e.weight },
+      type: nameOf(e?.group) || titled(kindOf(i.id)), worn: !!i.carried.worn, held: !!i.carried.held, attuned: !!i.carried.attuned,
+      attunable: e?.attunement !== undefined && e.attunement !== false, text: textOf(e),
+      pools: Object.entries(i.pools).map(([key, p]) => ({ key, name: titled(key), max: typeof p.max === 'number' ? p.max : 0, current: typeof p.current === 'number' ? p.current : 0, recovers: [], from: [i.id] })) }
+  })
+  void inventory
+
+  // The rest -----------------------------------------------------------------------------
+  const abilities = ofKind('ability').map((a) => {
+    const mods = (out.read('modifiers') ?? {}) as Record<string, number>
+    const prof = (out.read('proficiencies') ?? {}) as Record<string, number>
+    return { id: a.id, name: String(a.name), abbr: typeof a.abbreviation === 'string' ? a.abbreviation : String(a.name),
+      score: out.read(`abilities.${a.id}`), mod: mods[a.id] ?? 0, check: rollView(out.roll({ roll: 'roll:check', ability: a.id })),
+      save: rollView(out.roll({ roll: 'roll:save', ability: a.id })), saveProficient: (prof[a.id] ?? 0) > 0 }
+  })
+  const prof = (out.read('proficiencies') ?? {}) as Record<string, number>
+  const skills = ofKind('skill').map((s) => ({ id: s.id, name: String(s.name), ability: abilities.find((a) => a.id === s.ability)?.abbr ?? nameOf(s.ability),
+    roll: rollView(out.roll({ roll: 'roll:check', ability: s.ability, skill: s.id })), proficiency: prof[s.id] ?? prof[s.id.replace(/@\d{4}$/, '')] ?? 0 }))
+  const shownElsewhere = new Set(['skill', 'ability'])
+  const profGroups = new Map<string, string[]>()
+  for (const id of Object.keys(prof)) {
+    if (shownElsewhere.has(kindOf(id)) || !prof[id]) continue
+    const label = titled(kindOf(id) === 'group' ? 'equipment' : kindOf(id))
+    ;(profGroups.get(label) ?? profGroups.set(label, []).get(label)!).push(nameOf(id))
+  }
+  const d = out.defenses()
+  const defenseNames = (ids: string[]) => ids.map((x) => (x === 'all' ? 'All' : nameOf(x)))
+  const levels = out.levels
+  const classes = Object.keys(character.classes).map((c) => {
+    const sub = out.gained.find((g) => kindOf(g.id) === 'subclass' && g.entity.class !== undefined && String(g.entity.class).replace(/@\d{4}$/, '') === c.replace(/@\d{4}$/, ''))
+    return `${nameOf(c)} ${levels[c] ?? character.classes[c].length}${sub ? ` (${sub.entity.name})` : ''}`
+  })
+  const hp = (out.read('hp') ?? {}) as O
+  const states = ((character.states ?? []) as { state: string; level?: number }[]).map((s) => ({ id: s.state, name: nameOf(s.state), ...s.level !== undefined && { level: s.level }, text: textOf(entity(s.state)) }))
+  const ruled = allPools.filter((p) => p.from.every((f) => f.startsWith('rule:') || kindOf(f) === 'class') && !turnKeys.includes(p.key) && p.group !== 'spell-slots')
+  const currencies = ofKind('currency')
+  const held$ = (character.currency ?? {}) as Record<string, number>
+  const items$ = out.items()
+  const weight = Math.round(items$.reduce((n, i) => { const e = entity(i.id); const q = typeof i.carried.quantity === 'number' ? i.carried.quantity : 1; return n + (typeof e?.weight === 'number' ? e.weight * q : 0) }, 0) * 100) / 100
+
+  return {
+    name: String(character.name ?? ''),
+    ident: [`Level ${levels.total}`, character.species && nameOf(character.species.species), ...classes, character.background && nameOf(character.background.background)].filter(Boolean).join(' · '),
+    level: levels.total,
+    hp: { current: Number(hp.current ?? 0), temp: Number(hp.temp ?? 0), max: Number(hp.max ?? 0) },
+    ac: out.read('ac'),
+    initiative: rollView(out.roll({ roll: 'roll:initiative', ability: abilities.find((a) => a.id.startsWith('ability:dex'))?.id ?? 'ability:dex' })),
+    speeds: Object.entries((out.read('speeds') ?? {}) as Record<string, O>).map(([m, s]) => ({ name: nameOf(m), speed: s.speed })),
+    proficiencyBonus: out.read('proficiencyBonus'),
+    abilities, skills,
+    passives: Object.entries((out.read('passives') ?? {}) as Record<string, unknown>).map(([k, v]) => ({ name: `Passive ${nameOf(k)}`, value: v })),
+    senses: Object.entries((out.read('senses') ?? {}) as Record<string, O>).map(([k, v]) => ({ name: nameOf(k), range: v.range })),
+    defenses: [['Resistances', d.resist], ['Immunities', d.immune], ['Vulnerabilities', d.vulnerable]].filter(([, x]) => (x as string[]).length).map(([label, x]) => ({ label: label as string, names: defenseNames(x as string[]) })),
+    proficiencies: [...profGroups].map(([label, names]) => ({ label, names: names.sort() })),
+    states,
+    conditions: ofKind('condition').map((c) => ({ id: c.id, name: String(c.name), text: textOf(c), ...typeof c.maxLevel === 'number' && { levels: c.maxLevel } })),
+    turn, attacks, other,
+    spellcasting,
+    slots: slotPools.map((p) => ({ level: p.values!.level as number, pool: poolView(p) })).sort((a, b) => a.level - b.level),
+    spells, spellPools,
+    pools: ruled.map(poolView),
+    features: [...groups].map(([group, rows]) => ({ group, rows })),
+    items,
+    attunement: { used: items.filter((i) => i.attuned).length, max: out.read('attunementSlots') },
+    carrying: { weight, capacity: out.read('carryingCapacity') },
+    currency: currencies.map((c) => ({ id: c.id, name: String(c.symbol ?? c.name), amount: held$[c.id] ?? held$[c.id.replace(/@\d{4}$/, '')] ?? 0 })),
+    unevaluated: out.unevaluated.length,
+  }
+}

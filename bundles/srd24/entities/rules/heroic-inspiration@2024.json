@@ -18,6 +18,7 @@
       "type": "resource",
       "key": "heroic-inspiration",
       "max": 1,
+      "start": 0,
       "recover": []
     }
   ],

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&amp;family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;display=swap">
+<link rel="stylesheet" href="/src/app/src/sheet.css">
+<link rel="stylesheet" href="/src/app/src/app.css">
+<!--importmap-->
+</head>
+<body>
+<div class="desk">
+  <div class="book">
+    <section class="page l" id="left" aria-label="Character"></section>
+    <section class="page r" id="right"></section>
+  </div>
+  <div class="footnote"><span id="pick"></span><span id="foot"></span></div>
+</div>
+<aside class="tray min" id="tray" aria-label="Dice rolls"></aside>
+<div id="toastHost" aria-live="polite"></div>
+<script type="module" src="/src/app/src/main.ts"></script>
+</body>
+</html>

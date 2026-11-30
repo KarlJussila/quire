@@ -18,12 +18,14 @@
       "type": "resource",
       "key": "death-save-successes",
       "max": 3,
+      "start": 0,
       "recover": []
     },
     {
       "type": "resource",
       "key": "death-save-failures",
       "max": 3,
+      "start": 0,
       "recover": []
     },
     {

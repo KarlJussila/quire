@@ -154,6 +154,20 @@ export interface SpellHeld {
   castAt?: number
 }
 
+/** A pool, as `read('pools')` has it, with what declares it: its group (spell slots), and how it is regained. */
+export interface Pool {
+  key: string
+  max: unknown
+  spent: number
+  current: unknown
+  group?: string
+  values?: O
+  die?: string
+  /** The entities that declare it: a `resource` effect, an activity's `uses`, or a spell's. */
+  from: string[]
+  recover: O[]
+}
+
 export interface WorkedOut {
   /** Levels per class, under the class's id with and without its edition, and `total`. */
   levels: Record<string, number>
@@ -173,6 +187,8 @@ export interface WorkedOut {
   items(): { id: string; name: string; carried: O; pools: Record<string, { max: unknown; spent: number; current: unknown }> }[]
   /** Every spell the character has from its `spell-access` effects, picked or given outright. */
   spells(): SpellHeld[]
+  /** Every pool the character has that holds anything, with what is left of it and what declares it. */
+  pools(): Pool[]
   /** An entity as the character's other entities change it: Hunter's Mark with Foe Slayer's die. */
   entity(id: string): Entity | undefined
   /** What the character resists, is immune to, and is vulnerable to: damage types and conditions by id, or "all". */
@@ -653,7 +669,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       if (effect.type === 'resource' && typeof effect.key === 'string' && holder.from !== 'inventory') {
         const at = ['pools', effect.key]
         writes.push({ segs: [...at, 'max'], op: '$base', operand: effect.max ?? 'unlimited', holder, when: effect.when })
-        for (const f of ['die', 'dc']) if (effect[f] !== undefined) writes.push({ segs: [...at, f], op: '$base', operand: effect[f], holder, when: effect.when })
+        for (const f of ['die', 'dc', 'start']) if (effect[f] !== undefined) writes.push({ segs: [...at, f], op: '$base', operand: effect[f], holder, when: effect.when })
         for (const [k, v] of Object.entries((effect.values as O | undefined) ?? {})) writes.push({ segs: [...at, 'values', k], op: '$base', operand: v, holder, when: effect.when })
       }
       // Spells given with their own spellcasting ability are a source of spellcasting, under the entity giving them,
@@ -716,6 +732,11 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     writes.push({ segs: ['pools', `hit-dice-d${sides}`, 'die'], op: '$base', operand: `d${sides}`, holder, when: undefined })
   }
 
+  /** What a pool has spent: what the saved character says, or for a pool it has never touched, what its `start`
+   *  leaves unfilled (death saves start empty). */
+  const spentOf = (key: string, max: unknown, start: unknown, saved = character.spent as Record<string, number> | undefined): number =>
+    saved?.[key] ?? (typeof start === 'number' && typeof max === 'number' ? Math.max(0, max - start) : 0)
+
   // Reading a field -----------------------------------------------------------------------
 
   // A field nothing else stores is read from the species, and then from the species it is a kind of.
@@ -775,7 +796,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     for (const effect of list(g.item?.effects)) {
       if (!plain(effect) || effect.type !== 'resource' || typeof effect.key !== 'string') continue
       const max = effect.max === undefined ? 'unlimited' : value(effect.max, g)
-      const spent = (g.carried?.spent as Record<string, number> | undefined)?.[effect.key] ?? 0
+      const spent = spentOf(effect.key, max, effect.start === undefined ? undefined : value(effect.start, g), (g.carried?.spent ?? {}) as Record<string, number>)
       out[effect.key] = { max, spent, current: typeof max === 'number' ? Math.max(0, max - spent) : max }
     }
     return out
@@ -1078,8 +1099,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     if (segs[0] === 'levels') return segs.length === 2 ? levels[untagged(segs[1])] ?? 0 : levels
     // What is left of a pool: its maximum less what has been spent.
     if (segs[0] === 'pools' && segs.length === 3 && (segs[2] === 'current' || segs[2] === 'spent')) {
-      const spent = (character.spent as Record<string, number> | undefined)?.[segs[1]] ?? 0
       const max = read(`pools.${segs[1]}.max`)
+      const spent = spentOf(segs[1], max, read(`pools.${segs[1]}.start`))
       return segs[2] === 'spent' ? spent : typeof max === 'number' ? Math.max(0, max - spent) : max
     }
     const mark = without ? `${key}|${markOf(without)}` : key
@@ -1505,6 +1526,39 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     return out
   }
 
+  const pools = (): Pool[] => {
+    const all = (read('pools') ?? {}) as Record<string, O>
+    const declared = new Map<string, { from: string[]; recover: O[]; group?: string }>()
+    const declare = (key: string, g: Gained, recover: unknown, group?: unknown) => {
+      const d = declared.get(key) ?? { from: [], recover: [] }
+      if (!d.from.includes(g.id)) d.from.push(g.id)
+      for (const r of list(recover)) if (plain(r) && !d.recover.some((x) => JSON.stringify(x) === JSON.stringify(r))) d.recover.push(r)
+      if (typeof group === 'string') d.group = group
+      declared.set(key, d)
+    }
+    for (const g of gained) {
+      if (g.from === 'inventory') continue
+      for (const effect of effectsOf(g)) {
+        if (effect.to !== undefined) continue
+        if (effect.type === 'resource' && typeof effect.key === 'string') declare(effect.key, g, effect.recover, effect.group)
+        if (effect.type === 'spell-access' && plain(effect.uses))
+          for (const entry of list(effect.spells)) {
+            let ids: string[] | undefined
+            try { ids = keysOf(entry, g) } catch (e) { if (!(e instanceof Unknown)) throw e }
+            for (const id of ids ?? []) if (id.startsWith('spell:')) declare(id.slice('spell:'.length), g, effect.uses.recover)
+          }
+      }
+      for (const a of list(g.entity.activities)) if (plain(a) && typeof a.key === 'string' && plain(a.uses)) declare(a.key, g, a.uses.recover)
+      if (g.from === 'classes') for (const key of Object.keys(all)) if (all[key].die !== undefined) declare(key, g, undefined)
+    }
+    return Object.entries(all).filter(([, p]) => p.max !== undefined && p.max !== 0).map(([key, p]) => {
+      const d = declared.get(key) ?? { from: [], recover: [] }
+      const max = p.max, spent = spentOf(key, max, p.start)
+      return { key, max, spent, current: typeof max === 'number' ? Math.max(0, max - spent) : max,
+        ...d.group && { group: d.group }, ...plain(p.values) && { values: p.values }, ...typeof p.die === 'string' && { die: p.die }, from: d.from, recover: d.recover }
+    })
+  }
+
   const items = () => gained.filter((g) => g.from === 'inventory').map((g) => {
     let pools = {}
     try { pools = itemPools(g) } catch (e) { if (!(e instanceof Unknown)) throw e; skip(g.id, `its pools need ${e.message}`) }
@@ -1751,6 +1805,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
 
   return {
     levels, gained, unevaluated, picks, choices, roll, attacks, saves, activities, entity: (id) => gained.find((g) => matches(id, g.id))?.entity ?? changedById(id), defenses, sight, spells, items,
+    pools: () => { try { return pools() } catch (e) { if (!(e instanceof Unknown)) throw e; skip('pools', `can't be listed: they need ${e.message}`); return [] } },
     read: (path) => {
       try { return read(path) } catch (e) {
         if (!(e instanceof Unknown)) throw e

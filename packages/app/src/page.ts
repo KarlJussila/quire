@@ -1,0 +1,211 @@
+// The sheet's markup, from what sheet.ts arranged. Every value shown comes from the view model; the
+// only state here is the page's own: which tab is open, filters, and what is expanded.
+
+import { signed, type Sheet, type RollView, type PoolView, type SpellView, type ItemView, type AttackView, type SaveView, type ActivityView, type DamageView } from './sheet.ts'
+
+export interface Ui {
+  tab: string
+  afilt: string
+  sfilt: string
+  ifilt: string
+  ffilt: string
+  sq: string
+  fq: string
+  open: Record<string, boolean>
+  condOpen: boolean
+  hpOpen: boolean
+  adv: 'normal' | 'adv' | 'dis'
+  rolls: { label: string; total: number; detail: string; crit?: boolean; fumble?: boolean }[]
+  trayOpen: boolean
+}
+
+export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+const ord = (l: number) => (l === 0 ? 'Cantrip' : `${l}${l === 1 ? 'st' : l === 2 ? 'nd' : l === 3 ? 'rd' : 'th'}`)
+const para = (t: string) => t.split(/\n+/).filter(Boolean).map((p) => `<p>${esc(p)}</p>`).join('')
+const num = (v: unknown) => (typeof v === 'number' ? v : v === undefined ? '—' : esc(v))
+
+/** A roll's button: what it adds, with a mark for each rule that gives it advantage or disadvantage, by name. */
+const rollBtn = (r: RollView, label: string, cls = '') => {
+  const marks = [r.advantage.length ? `<span class="mode adv" title="Advantage: ${esc(r.advantage.join(', '))}">Adv</span>` : '',
+    r.disadvantage.length ? `<span class="mode dis" title="Disadvantage: ${esc(r.disadvantage.join(', '))}">Dis</span>` : ''].join('')
+  return `<button class="roll ${cls}" data-act="d20" data-b="${r.total}" data-l="${esc(label)}" title="Roll ${esc(label)}${r.atTimes.length ? `. At times: ${esc(r.atTimes.join('; '))}` : ''}">${signed(r.total)}</button>${marks}`
+}
+const dmgBtn = (d: DamageView, label: string) => /\d*d\d+/.test(d.dice) ? `<button class="roll" data-act="dice" data-e="${esc(d.dice)}" data-l="${esc(label)}">${esc(d.label)}</button>` : `<span>${esc(d.label)}</span>`
+const pips = (p: PoolView, shape: 'pip' | 'dia' = 'pip') => {
+  if (p.max > 12) return `<span class="pcount"><button class="btn quiet step" data-act="pool" data-k="${esc(p.key)}" data-n="${p.current - 1}" aria-label="Spend one ${esc(p.name)}" ${p.current < 1 ? 'disabled' : ''}>−</button><b>${p.current}</b><span class="ab">/ ${p.max}</span><button class="btn quiet step" data-act="pool" data-k="${esc(p.key)}" data-n="${p.current + 1}" aria-label="Regain one ${esc(p.name)}" ${p.current >= p.max ? 'disabled' : ''}>+</button></span>`
+  let h = ''
+  for (let i = 0; i < p.max; i++) h += `<button class="${shape} ${i < p.current ? '' : 'o'}" data-act="pool" data-k="${esc(p.key)}" data-n="${i < p.current && i === p.current - 1 ? i : i + 1}" aria-label="${esc(p.name)} ${i + 1}: ${i < p.current ? 'left' : 'spent'}"></button>`
+  return `<span class="pips">${h}</span>`
+}
+const poolLine = (p: PoolView) => `${pips(p)}${p.max <= 12 ? `<span class="ab">${p.current} / ${p.max}</span>` : ''}${p.recovers.length ? `<span class="ab rec">${esc(p.recovers.join(' · '))}</span>` : ''}`
+
+// Left page ---------------------------------------------------------------------------------
+export function left(s: Sheet, ui: Ui): string {
+  const states = s.states.map((st) => `<span class="chip" title="${esc(st.text)}">${esc(st.name)}${st.level ? ` ${st.level}` : ''}<button class="x" data-act="state" data-id="${esc(st.id)}" aria-label="Remove ${esc(st.name)}">×</button></span>`).join('')
+  const condPop = ui.condOpen ? `<div class="popover" role="dialog" aria-label="Conditions"><h3>Conditions <button class="x" data-act="condOpen" aria-label="Close">×</button></h3>
+    <div class="cgrid">${s.conditions.filter((c) => !c.levels).map((c) => `<label title="${esc(c.text)}"><input type="checkbox" data-act="state" data-id="${esc(c.id)}" ${s.states.some((x) => x.id === c.id) ? 'checked' : ''}>${esc(c.name)}</label>`).join('')}</div>
+    ${s.conditions.filter((c) => c.levels).map((c) => { const at = s.states.find((x) => x.id === c.id)?.level ?? 0; return `<div class="ex"><span>${esc(c.name)}</span><button class="btn quiet" data-act="level" data-id="${esc(c.id)}" data-n="${at - 1}" ${at ? '' : 'disabled'} aria-label="Lower ${esc(c.name)}">−</button><b>${at}</b><button class="btn quiet" data-act="level" data-id="${esc(c.id)}" data-n="${at + 1}" ${at < c.levels! ? '' : 'disabled'} aria-label="Raise ${esc(c.name)}">+</button></div>` }).join('')}</div>` : ''
+  const abil = s.abilities.map((a) => `<div><span class="k">${esc(a.name)}</span>${rollBtn(a.check, `${a.name} check`, 'm')}<span class="s">${num(a.score)}</span>
+    <span class="sv ${a.saveProficient ? 'p' : ''}"><span class="pip sm static ${a.saveProficient ? 'on' : 'o'}" ${a.saveProficient ? 'style="background:var(--blue)"' : ''} title="${a.saveProficient ? 'Proficient' : 'Not proficient'}"></span>Save ${rollBtn(a.save, `${a.name} save`)}</span></div>`).join('')
+  const profMark = (n: number) => n >= 2 ? '<span class="pip sm static on" style="background:var(--blue);box-shadow:0 0 0 1.5px var(--paper),0 0 0 2.5px var(--blue)" title="Expertise"></span>'
+    : n >= 1 ? '<span class="pip sm static on" style="background:var(--blue)" title="Proficient"></span>' : n > 0 ? '<span class="pip sm static on" style="background:linear-gradient(90deg,var(--blue) 50%,transparent 50%)" title="Half proficiency"></span>' : '<span class="pip sm static" style="background:transparent" title="Not proficient"></span>'
+  const skills = s.skills.map((k) => `<tr class="${k.proficiency ? 'p' : ''}"><td class="pp">${profMark(k.proficiency)}</td><td>${esc(k.name)}</td><td class="ab">${esc(k.ability)}</td><td class="n">${rollBtn(k.roll, k.name)}</td></tr>`).join('')
+  const rows = (xs: [string, string][]) => xs.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="n">${b}</td></tr>`).join('')
+  const pools = s.pools.map((p) => `<div><span class="k">${esc(p.name)}${p.die ? ` <span class="ab">${esc(p.die)}</span>` : ''}</span><span class="v">${poolLine(p)}</span></div>`).join('')
+  const plist = pools ? `<div class="plist">${pools}</div>` : ''
+  return `<div class="lin" id="lin">
+  <div class="top"><h1>${esc(s.name)}</h1></div>
+  <p class="ident">${esc(s.ident)}</p>
+  <div class="strip">
+    <div class="${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? 'hp-low' : ''}">
+      <div class="hpl"><span><span class="k">Hit Points</span><span class="big">${s.hp.current}<small> / ${s.hp.max}</small></span></span><span class="small ${s.hp.temp ? '' : 'zero'}">Temp ${s.hp.temp}</span></div>
+      ${hpForm(s)}
+    </div>
+    <div><span class="k">Armor Class</span><span class="big">${num(s.ac)}</span></div>
+    <div><span class="k">Initiative</span>${rollBtn(s.initiative, 'Initiative', 'big')}</div>
+    <div><span class="k">Speed</span>${s.speeds.slice(0, 1).map((m) => `<span class="big">${num(m.speed)}<small> ft</small></span>`).join('')}${s.speeds.slice(1).map((m) => `<span class="small">${esc(m.name)} ${num(m.speed)} ft</span>`).join('')}</div>
+    <div><span class="k">Proficiency Bonus</span><span class="big">${typeof s.proficiencyBonus === 'number' ? signed(s.proficiencyBonus) : num(s.proficiencyBonus)}</span></div>
+  </div>
+  <div class="state">
+    <div><span class="k">Conditions</span><span class="v">${states || 'None'}<button class="btn quiet" style="padding:2px 6px 3px" data-act="condOpen" aria-expanded="${ui.condOpen}">Add</button></span></div>
+    ${condPop}
+  </div>
+  ${plist}
+  <div class="abil">${abil}</div>
+  <div class="cols">
+    <div><h2>Skills</h2><table class="rows"><tbody>${skills}</tbody></table></div>
+    <div>
+      <h2>Senses</h2><table class="rows"><tbody>${rows([...s.passives.map((p) => [p.name, num(p.value)] as [string, string]), ...s.senses.map((x) => [x.name, `${num(x.range)} ft`] as [string, string])])}</tbody></table>
+      ${s.defenses.length ? `<h2 class="sec">Defenses</h2><table class="rows"><tbody>${rows(s.defenses.map((d) => [d.label, esc(d.names.join(', '))]))}</tbody></table>` : ''}
+      <h2 class="sec">Proficiencies</h2><table class="rows pf"><tbody>${s.proficiencies.map((p) => `<tr><td>${esc(p.label)}</td><td>${esc(p.names.join(', '))}</td></tr>`).join('')}</tbody></table>
+    </div>
+  </div></div>`
+}
+
+const hpForm = (s: Sheet, id = 'hp') => `<form class="hpx" data-form="hp"><label class="hpf"><span class="ab">Current</span><input id="${id}Cur" name="current" inputmode="numeric" pattern="[0-9]*" value="${s.hp.current}" aria-label="Current hit points"></label><label class="hpf"><span class="ab">Temp</span><input id="${id}Temp" name="temp" inputmode="numeric" pattern="[0-9]*" value="${s.hp.temp}" aria-label="Temporary hit points"></label><button class="btn">Set</button></form>`
+
+// Right page --------------------------------------------------------------------------------
+const filt = (group: string, cur: string, opts: [string, string][]) =>
+  `<div class="filt" role="group" aria-label="Show">${opts.map(([v, l]) => `<button data-act="filt" data-g="${group}" data-v="${esc(v)}" aria-pressed="${cur === v}">${esc(l)}</button>`).join('')}</div>`
+
+const attackRow = (a: AttackView) => `<div class="acts row"><span><span class="nm">${esc(a.name)}${a.times ? ` ×${a.times}` : ''}</span>${a.source && a.source !== a.name ? `<span class="sub">${esc(a.source)}</span>` : ''}</span><span class="rng">${esc(a.range)}</span><span>${rollBtn(a.hit, `${a.name} attack`, 'hit')}</span><span>${a.damage.map((d) => dmgBtn(d, `${a.name} damage`)).join(' + ')}</span><span class="nts note">${esc(a.hit.atTimes.join('; '))}</span></div>`
+const saveRow = (v: SaveView) => `<div class="acts row"><span><span class="nm">${esc(v.name)}</span>${v.source && v.source !== v.name ? `<span class="sub">${esc(v.source)}</span>` : ''}</span><span class="rng"></span><span class="hit">DC ${v.dc}</span><span>${v.damage.map((d) => dmgBtn(d, `${v.name} damage`)).join(' + ')}<span class="sub">${esc(v.ability)} save${v.half ? ', half on a success' : ''}</span></span><span class="nts"></span></div>`
+const activityRow = (a: ActivityView) => `<div class="acts row"><span><span class="nm">${esc(a.name)}</span>${a.source !== a.name ? `<span class="sub">${esc(a.source)}</span>` : ''}</span><span class="rng nts span">${esc(a.costs.join(' · '))}</span><span class="use">${a.pool ? poolLine(a.pool) : ''}</span></div>`
+
+export function actions(s: Sheet, ui: Ui): string {
+  const f = ui.afilt
+  const show = (k: string) => f === 'all' || f === k
+  let h = `<div class="tabhead"><h3>Actions</h3>${filt('afilt', f, [['all', 'All'], ['attacks', 'Attacks'], ...s.turn.map((t) => [t.key, t.name] as [string, string]), ...s.other.length ? [['other', 'Other']] as [string, string][] : []])}</div>`
+  const weapons = s.attacks.filter((a) => !a.id.startsWith('spell:'))
+  if (show('attacks') && weapons.length) h += `<h2>Attacks</h2><div class="acts hd"><span>Name</span><span>Range</span><span>Hit</span><span>Damage</span><span>Notes</span></div>${weapons.map(attackRow).join('')}`
+  for (const t of s.turn) {
+    if (!show(t.key)) continue
+    const rows = [...t.attacks.map(attackRow), ...t.saves.map(saveRow), ...t.activities.map(activityRow),
+      t.spells ? `<div class="acts row"><span><span class="nm">Spells</span></span><span class="rng nts span">${t.spells} ${t.spells === 1 ? 'spell' : 'spells'} cast as ${/^[aeiou]/i.test(t.name) ? 'an' : 'a'} ${esc(t.name.toLowerCase())}</span><span class="use"><button class="btn quiet" data-act="goSpells" data-f="${esc(t.key)}">View ${esc(t.name.toLowerCase())} spells</button></span></div>` : ''].join('')
+    h += `<h2 class="sec">${esc(t.name)}</h2>${rows}${t.standard.length ? `<p class="std">${esc(t.standard.join(', '))}</p>` : ''}`
+  }
+  if (show('other') && s.other.length) h += `<h2 class="sec">Other</h2>${s.other.map(activityRow).join('')}`
+  return h
+}
+
+const spellRow = (sp: SpellView, ui: Ui) => {
+  const open = ui.open[`s:${sp.id}`]
+  const hit = sp.hit ? rollBtn(sp.hit, `${sp.name} attack`, 'hit') : sp.dc ? `<span class="hit">DC ${sp.dc.dc} ${esc(sp.dc.ability)}</span>` : ''
+  const eff = sp.damage.map((d) => dmgBtn(d, `${sp.name} damage`)).join(' + ')
+  return `<div class="srow"><div class="sp"><span><button class="sname" data-act="open" data-k="s:${esc(sp.id)}" aria-expanded="${!!open}">${esc(sp.name)}</button>${sp.pool ? `<span class="sub">${pips(sp.pool)}</span>` : ''}</span>
+   <span class="t time">${esc(sp.time)}</span><span class="t range">${esc(sp.range)}</span><span>${hit}</span><span class="c eff">${eff}</span><span class="c dur">${sp.concentration ? '<span class="tag" title="Concentration">Conc</span> ' : ''}${esc(sp.duration)}</span><span class="act"></span><span class="meta">${esc([sp.time, sp.range, sp.concentration ? `Concentration, ${sp.duration}` : sp.duration].filter(Boolean).join(' · '))}</span></div>
+   ${open ? `<div class="detail"><span class="meta">${esc([sp.level ? `${ord(sp.level)}-level ${sp.school}` : `${sp.school} cantrip`, sp.components, sp.how].filter(Boolean).join(' · '))}</span>${para(sp.text)}</div>` : ''}</div>`
+}
+
+export function spells(s: Sheet, ui: Ui): string {
+  const f = ui.sfilt, q = ui.sq.trim().toLowerCase()
+  const levels = [...new Set(s.spells.map((x) => x.level))].sort((a, b) => a - b)
+  const timeKeys = [...new Set(s.spells.flatMap((x) => x.times))]
+  const turnName = (k: string) => s.turn.find((t) => t.key === k)?.name ?? k
+  const pass = (x: SpellView) => (!q || `${x.name} ${x.text}`.toLowerCase().includes(q)) && (f === 'all' || f === `l${x.level}` || x.times.includes(f) || (f === 'conc' && x.concentration))
+  const casting = s.spellcasting.filter((c, i, all) => all.findIndex((o) => o.dc === c.dc && o.attack === c.attack && o.ability === c.ability) === i)
+  let h = `<div class="tabhead"><h3>Spells</h3>${filt('sfilt', f, [['all', 'All'], ...levels.map((l) => [`l${l}`, ord(l)] as [string, string]), ...timeKeys.map((k) => [k, turnName(k)] as [string, string]), ['conc', 'Concentration']])}</div>
+  <div class="tstrip">${casting.map((c) => `<div><span class="k">${esc(c.source)}</span><span class="mid w">${esc(c.ability)}</span> <span class="small cast">DC ${num(c.dc)} · Attack ${typeof c.attack === 'number' ? signed(c.attack) : num(c.attack)}</span></div>`).join('')}
+   ${s.spellPools.map((p) => `<div class="grow"><span class="k">${esc(p.name)}</span><span class="spl-sp">${p.max > 12 ? '' : `<span class="mid">${p.current}<small> / ${p.max}</small></span>`}${pips(p, 'dia')}</span></div>`).join('')}</div>
+  <div class="search"><label for="spellFind">Search</label><input class="line" id="spellFind" placeholder="Your spells" value="${esc(ui.sq)}" autocomplete="off"></div><div id="spellList">`
+  const hd = `<div class="sp hd"><span>Name</span><span>Time</span><span>Range</span><span>Hit / DC</span><span>Effect</span><span>Duration</span><span></span></div>`
+  let any = false
+  const slotLevels = s.slots.map((x) => x.level)
+  for (const l of [...new Set([...levels, ...slotLevels])].sort((a, b) => a - b)) {
+    const shown = s.spells.filter((x) => x.level === l && pass(x))
+    const slot = s.slots.find((x) => x.level === l)
+    if (!shown.length && !(slot && f === 'all' && !q)) continue
+    const aside = slot ? `${pips(slot.pool)}&nbsp;${slot.pool.current} / ${slot.pool.max}` : l === 0 ? 'At will' : ''
+    h += `<h2 class="${any ? 'sec' : ''}">${l ? `${ord(l)} Level` : 'Cantrips'}<span class="aside">${aside}</span></h2>${shown.length ? hd + shown.map((x) => spellRow(x, ui)).join('') : `<p class="empty" style="padding:6px 0">No ${ord(l)}-level spells. These slots can cast lower-level spells.</p>`}`
+    any = true
+  }
+  if (!any) h += `<p class="empty">No spells match${q ? ` “${esc(ui.sq)}”` : ' this filter'}.</p>`
+  return `${h}</div>`
+}
+
+const itemRow = (i: ItemView, ui: Ui) => {
+  const open = ui.open[`i:${i.index}`]
+  return `<div class="it ${open ? 'open' : ''}"><button class="chk ${i.worn || i.held ? 'on' : ''}" data-act="equip" data-i="${i.index}" role="checkbox" aria-checked="${i.worn || i.held}" aria-label="Equipped: ${esc(i.name)}" title="${i.worn ? 'Worn' : i.held ? 'Held' : 'Carried'}"></button>
+   <div class="iname"><span class="nmline"><button class="fname" data-act="open" data-k="i:${i.index}" aria-expanded="${!!open}">${esc(i.name)}</button></span><span class="meta-line">${i.attunable ? `<span class="attn ${i.attuned ? '' : 'off'}"><span class="dia static"></span>${i.attuned ? 'Attuned' : 'Requires Attunement'}</span>` : ''}<i>${esc(i.type)}</i></span></div>
+   <span class="q">${i.quantity}</span><span class="w">${i.weight !== undefined ? `${Math.round(i.weight * i.quantity * 100) / 100} lb` : '—'}</span>${i.attunable ? `<span class="arow"><button class="btn ${i.attuned ? 'quiet' : ''}" data-act="attune" data-i="${i.index}">${i.attuned ? 'End Attunement' : 'Attune'}</button></span>` : ''}</div>
+   ${open ? `<div class="ib">${para(i.text)}${i.pools.map((p) => `<p><span class="k">${esc(p.name)}</span> ${poolLine(p)}</p>`).join('')}<div class="ibc"><span class="k">Quantity</span><span class="qty"><button data-act="qty" data-i="${i.index}" data-n="${i.quantity - 1}" aria-label="One fewer" ${i.quantity <= 1 ? 'disabled' : ''}>−</button><b>${i.quantity}</b><button data-act="qty" data-i="${i.index}" data-n="${i.quantity + 1}" aria-label="One more">+</button></span>
+     <button class="btn quiet danger" data-act="remove" data-i="${i.index}">Remove</button></div></div>` : ''}`
+}
+
+export function inventory(s: Sheet, ui: Ui): string {
+  const f = ui.ifilt
+  const head = `<div class="ih"><span class="eqh">Equipped · Name</span><span>Qty</span><span>Weight</span></div>`
+  let h = `<div class="tabhead"><h3>Inventory</h3>${filt('ifilt', f, [['all', 'All'], ['equipped', 'Equipped'], ['attune', 'Attunement']])}</div>
+  <div class="tstrip"><div><span class="k">Attunement</span><span class="mid">${s.attunement.used}<small> / ${num(s.attunement.max)}</small></span></div>
+   <div><span class="k">Weight Carried</span><span class="mid">${s.carrying.weight}<small> / ${num(s.carrying.capacity)} lb</small></span></div>
+   <div class="grow"><span class="k">Currency</span><span class="cur">${s.currency.map((c) => `<label><input inputmode="numeric" value="${c.amount}" data-cur="${esc(c.id)}" aria-label="${esc(c.name)}"><span class="ab">${esc(c.name)}</span></label>`).join('')}</span></div></div>`
+  const groups: [string, ItemView[]][] = f === 'attune'
+    ? [['Attuned', s.items.filter((i) => i.attuned)], ['Requires Attunement', s.items.filter((i) => i.attunable && !i.attuned)]]
+    : [['Carried', s.items.filter((i) => f !== 'equipped' || i.worn || i.held)]]
+  groups.forEach(([name, items], n) => {
+    h += `<h2 class="${n ? 'sec' : ''}">${esc(name)}<span class="aside">${items.length} ${items.length === 1 ? 'item' : 'items'}</span></h2><div class="inv">${items.length ? head + items.map((i) => itemRow(i, ui)).join('') : '<p class="empty">None.</p>'}</div>`
+  })
+  return h
+}
+
+export function features(s: Sheet, ui: Ui): string {
+  const q = ui.fq.trim().toLowerCase()
+  const f = ui.ffilt
+  let h = `<div class="tabhead"><h3>Features</h3>${filt('ffilt', f, [['all', 'All'], ...s.features.map((g) => [g.group, g.group] as [string, string])])}</div>
+  <div class="search" style="margin-bottom:14px"><label for="findFeature">Search</label><input class="line" id="findFeature" placeholder="Feature name or text" value="${esc(ui.fq)}" autocomplete="off"></div><div id="featList">`
+  let n = 0
+  for (const g of s.features) {
+    if (f !== 'all' && g.group !== f) continue
+    const rows = g.rows.filter((r) => !q || `${r.name} ${r.text}`.toLowerCase().includes(q))
+    if (!rows.length) continue
+    h += `<h2 class="${n ? 'sec' : ''}">${esc(g.group)}</h2><div class="fe">`
+    n += rows.length
+    for (const r of rows) {
+      const open = ui.open[`f:${r.id}`] || (q && !r.name.toLowerCase().includes(q))
+      h += `<div class="fr ${open ? 'open' : ''}"><span class="lv"></span><div><button class="fname" data-act="open" data-k="f:${esc(r.id)}" aria-expanded="${!!open}">${esc(r.name)}</button>${r.source && r.source !== g.group ? `<i>${esc(r.source)}</i>` : ''}<span class="fx">${esc(r.text.split('\n')[0].slice(0, 160))}${r.text.length > 160 ? '…' : ''}</span></div><span class="u">${r.pools.map((p) => poolLine(p)).join('')}</span></div>${open ? `<div class="fb">${para(r.text)}</div>` : ''}`
+    }
+    h += '</div>'
+  }
+  return `${h}${n ? '' : `<p class="empty">No features match “${esc(ui.fq)}”.</p>`}</div>`
+}
+
+export const TABS: [string, string][] = [['character', 'Abilities'], ['actions', 'Actions'], ['spells', 'Spells'], ['inventory', 'Inventory'], ['features', 'Features']]
+
+export function right(s: Sheet, ui: Ui, narrow: boolean): string {
+  const tabs = TABS.filter((t) => t[0] !== 'character' || narrow).filter((t) => t[0] !== 'spells' || s.spells.length)
+  const vbar = `<div class="vbar"><span class="vb"><span class="k">HP</span><b class="${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? 'low' : ''}">${s.hp.current}</b>/${s.hp.max}${s.hp.temp ? ` <span class="small">+${s.hp.temp} temp</span>` : ''}</span><span class="vb"><span class="k">AC</span><b>${num(s.ac)}</b></span>${s.states.length ? `<span class="vb vcond">${esc(s.states.map((x) => x.name + (x.level ? ` ${x.level}` : '')).join(', '))}</span>` : ''}<button class="btn quiet" data-act="hpOpen" aria-expanded="${ui.hpOpen}">Hit Points</button></div>
+  ${ui.hpOpen ? `<div class="vform">${hpForm(s, 'vhp')}</div>` : ''}`
+  const ribbons = `<nav class="ribbons" role="tablist" aria-label="Sheet sections">${tabs.map(([id, l]) => `<button role="tab" id="tab-${id}" aria-controls="panel" aria-selected="${ui.tab === id}" tabindex="${ui.tab === id ? 0 : -1}" data-act="tab" data-t="${id}">${l}</button>`).join('')}</nav>`
+  const body = ({ character: () => '', actions, spells, inventory, features } as Record<string, (s: Sheet, ui: Ui) => string>)[ui.tab]?.(s, ui) ?? ''
+  return `<div class="tabbar" id="tabbar">${vbar}${ribbons}</div><div id="panel" role="tabpanel" aria-labelledby="tab-${ui.tab}">${body}</div>`
+}
+
+/** What each condition on the character does, in the content's words, beside the dice. */
+export function tray(s: Sheet, ui: Ui): string {
+  const r = ui.rolls[0]
+  const cl = s.states.map((x) => `${x.name}${x.level ? ` ${x.level}` : ''}: ${x.text.split('\n').slice(0, 3).join(' ')}`).join(' · ')
+  if (!ui.trayOpen) return `<button class="launch" data-act="tray" aria-expanded="false" aria-label="Show dice">${r ? `<b>${r.total}</b> ${esc(r.label)}` : 'Dice'}</button>`
+  return `${cl ? `<div class="cline">${esc(cl)}</div>` : ''}<header><span class="k">Dice</span><div class="adv" role="group" aria-label="Next d20 roll">${([['normal', 'Normal'], ['adv', 'Advantage'], ['dis', 'Disadvantage']] as const).map(([v, l]) => `<button data-act="adv" data-v="${v}" aria-pressed="${ui.adv === v}">${l}</button>`).join('')}</div><button class="x" data-act="tray" aria-label="Hide dice">▾</button></header>
+  ${r ? `<div class="latest"><span class="tot ${r.crit ? 'crit' : ''} ${r.fumble ? 'fumble' : ''}">${r.total}</span><span class="what"><b>${esc(r.label)}${r.crit ? ' · natural 20' : ''}${r.fumble ? ' · natural 1' : ''}</b><span>${esc(r.detail)}</span></span></div>
+  <ul class="hist">${ui.rolls.slice(1, 7).map((x) => `<li><span>${esc(x.label)}</span><b>${x.total}</b></li>`).join('')}</ul>` : '<p class="small" style="padding:8px 10px">Click any bonus or damage on the sheet to roll it.</p>'}`
+}

@@ -307,3 +307,15 @@ test("a spell's attack with any weapon of a kind is each such carried weapon's a
   assert.deepEqual(line('Longsword: Ringing Strike'), [...weapon, '1d6 damage-type:thunder'])
   assert.ok(line('Longsword: Ringing Strike (Versatile)'), 'the two-handed form too')
 })
+
+test('pools list what declares them and how they come back, and a pool with a start begins there', () => {
+  const pool = (key: string) => out.pools().find((p) => p.key === key)
+  assert.deepEqual(pool('spell-slot-1')?.group, 'spell-slots')
+  assert.deepEqual(pool('spell-slot-1')?.from, ['rule:spell-slots'])
+  assert.equal((pool('action')?.recover[0]?.on as { event?: string } | undefined)?.event, 'event:turn-start')
+  // Death saves start empty: nothing spent means none marked, not three failures.
+  assert.deepEqual([pool('death-save-failures')?.max, pool('death-save-failures')?.current], [3, 0])
+  assert.equal(out.read('pools.death-save-failures.current'), 0)
+  const failed = workOut(load(ilsa.bundles as string[]), { ...ilsa, spent: { 'death-save-failures': 2 } })
+  assert.equal(failed.read('pools.death-save-failures.current'), 1)
+})
