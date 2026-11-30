@@ -91,6 +91,8 @@
 .tabbar.stuck.vitals .vbar .btn[data-act="hpOpen"]{display:inline-flex;border-color:#d8c6ae;color:#f3ecdf;margin-left:6px}
 .tabbar.stuck.vitals .vbar .vbtns{display:inline-flex}
 .tabbar.stuck.vitals .vbar .rests{display:none}
+/* On the phone the rests are on the bar itself, so the opened form is for hit points alone. */
+@media (max-width:1180px){ .vform .rests{display:none} }
 
 @media (max-width:1180px){
   .vbar .vbtns .btn{margin-left:0}
@@ -111,3 +113,25 @@
   .filt button{padding:4px 7px;font-size:14px;letter-spacing:.02em}
   .page.l .roll.big{margin:0;padding:0 6px}
 }
+/* The spell filters: levels on one row and when they're cast on another; the phone shortens the labels. */
+.filts{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:flex-end}
+.filt .sf{display:none}
+@media (max-width:640px){
+  .filts{justify-content:flex-start;gap:4px}
+  .filt .lf{display:none}
+  .filt .sf{display:inline}
+  .filts .filt{width:100%}
+  .filt.lv{flex-wrap:nowrap;justify-content:space-between}
+  .filt.lv button{padding:4px 5px;min-width:14px;text-align:center}
+}
+/* A weapon's mastery beside its name, and the attacks anyone can make, folded away on the phone. */
+.mast{font-variant-caps:all-small-caps;letter-spacing:.08em;font-size:13px;color:var(--blue);border:1px solid currentColor;border-radius:2px;padding:0 4px;margin-left:4px;white-space:nowrap}
+.basictog{display:none}
+@media (max-width:640px){
+  .basictog{all:unset;display:block;cursor:pointer;padding:8px 0;font-variant-caps:all-small-caps;letter-spacing:.1em;font-size:14px;color:var(--blue);border-bottom:1px solid var(--rule-soft)}
+  .basic:not(.open){display:none}
+}
+/* A feature's trackers, each named when it isn't the feature's own */
+.fe .u{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.fe .pl{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.fe .pl .k{font-variant-caps:all-small-caps;letter-spacing:.06em;font-size:13px;color:var(--muted)}

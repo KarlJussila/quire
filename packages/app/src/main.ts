@@ -277,8 +277,9 @@ function onScroll() {
   if (l) l.style.top = NARROW.matches ? '' : `${Math.min(16, innerHeight - l.offsetHeight - 16)}px`
   const tb = document.getElementById('tabbar')
   if (!tb) return
-  const hp = document.querySelector('.strip .hpx')
-  tb.classList.toggle('vitals', !!hp && hp.getBoundingClientRect().bottom < (NARROW.matches ? 60 : 4))
+  // The bar's vitals come in once the page's own rests and hit points start to leave view.
+  const top = document.querySelector(NARROW.matches ? '.strip .hpx' : '.page.l .top')
+  tb.classList.toggle('vitals', !!top && top.getBoundingClientRect().bottom < (NARROW.matches ? 60 : 4))
   tb.classList.toggle('stuck', !NARROW.matches && tb.getBoundingClientRect().top <= 0.5 && scrollY > 60)
 }
 addEventListener('scroll', onScroll, { passive: true })

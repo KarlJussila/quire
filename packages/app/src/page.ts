@@ -121,12 +121,14 @@ export function restDialog(s: Sheet, ui: Ui): string {
 }
 
 // Right page --------------------------------------------------------------------------------
-const filt = (group: string, cur: string, opts: [string, string][]) =>
-  `<div class="filt" role="group" aria-label="Show">${opts.map(([v, l]) => `<button data-act="filt" data-g="${group}" data-v="${esc(v)}" aria-pressed="${cur === v}">${esc(l)}</button>`).join('')}</div>`
+/** A row of filters, each with a shorter label for the phone where it has one. */
+const filt = (group: string, cur: string, opts: ([string, string] | [string, string, string])[], cls = '') =>
+  `<div class="filt ${cls}" role="group" aria-label="Show">${opts.map(([v, l, short]) => `<button data-act="filt" data-g="${group}" data-v="${esc(v)}" aria-pressed="${cur === v}"${short ? ` aria-label="${esc(l)}"` : ''}>${short ? `<span class="lf">${esc(l)}</span><span class="sf" aria-hidden="true">${esc(short)}</span>` : esc(l)}</button>`).join('')}</div>`
 
 const attackRow = (a: AttackView, ui: Ui) => {
   const k = `a:${a.id}:${a.key}:${a.name}`, label = a.variant ? `${a.name}, ${a.variant}` : a.name
-  return `<div class="acts row"><span>${nameBtn(k, a.name, a.text, ui)}${a.variant && a.variant.toLowerCase() !== a.range.toLowerCase() ? ` <span class="var">${esc(a.variant)}</span>` : ''}${a.times ? ` ×${a.times}` : ''}${a.source && a.source !== a.name ? `<span class="sub">${esc(a.source)}</span>` : ''}</span><span class="rng">${esc(a.range)}</span><span>${rollBtn(a.hit, `${label} attack`, 'hit')}</span><span>${a.damage.map((d) => dmgBtn(d, `${label} damage`)).join(' + ')}</span><span class="nts note">${esc(a.hit.atTimes.join('; '))}</span></div>${textBelow(k, a.text, ui)}`
+  const text = a.mastery ? `${a.text}\n\nMastery: ${a.mastery.name}. ${a.mastery.text}` : a.text
+  return `<div class="acts row"><span>${nameBtn(k, a.name, text, ui)}${a.variant && a.variant.toLowerCase() !== a.range.toLowerCase() ? ` <span class="var">${esc(a.variant)}</span>` : ''}${a.mastery ? ` <span class="mast" title="Mastery: ${esc(a.mastery.text)}">${esc(a.mastery.name)}</span>` : ''}${a.times ? ` ×${a.times}` : ''}${a.source && a.source !== a.name ? `<span class="sub">${esc(a.source)}</span>` : ''}</span><span class="rng">${esc(a.range)}</span><span>${rollBtn(a.hit, `${label} attack`, 'hit')}</span><span>${a.damage.map((d) => dmgBtn(d, `${label} damage`)).join(' + ')}</span><span class="nts note">${esc(a.hit.atTimes.join('; '))}</span></div>${textBelow(k, text, ui)}`
 }
 const saveRow = (v: SaveView, ui: Ui) => {
   const k = `v:${v.id}:${v.key}`
@@ -135,7 +137,7 @@ const saveRow = (v: SaveView, ui: Ui) => {
 const activityRow = (a: ActivityView, ui: Ui) => {
   const k = `x:${a.id}:${a.key}`
   const left = a.pool ? a.pool.current : 1
-  const when = [...a.costs, ...a.pool?.recovers.map((r) => `Back on ${r}`) ?? []]
+  const when = [...a.costs, ...a.pool?.recovers.map((r) => `Back ${r.startsWith('after ') ? r : `on ${r}`}`) ?? []]
   return `<div class="acts row"><span>${nameBtn(k, a.name, a.text ?? '', ui)}${a.source !== a.name ? `<span class="sub">${esc(a.source)}</span>` : ''}</span><span class="rng nts span">${esc(when.join(' · '))}</span><span class="use">${a.pool ? pips(a.pool) : ''}<button class="btn quiet usebtn" data-act="use" data-from="${esc(a.id)}" data-a="${esc(a.key)}" ${left ? '' : 'disabled'}>Use</button></span></div>${textBelow(k, a.text ?? '', ui)}`
 }
 
@@ -144,7 +146,11 @@ export function actions(s: Sheet, ui: Ui): string {
   const show = (k: string) => f === 'all' || f === k
   let h = `<div class="tabhead"><h3>Actions</h3>${filt('afilt', f, [['all', 'All'], ['attacks', 'Attacks'], ...s.turn.map((t) => [t.key, t.name] as [string, string]), ...s.other.length ? [['other', 'Other']] as [string, string][] : []])}</div>`
   const weapons = s.attacks.filter((a) => !a.id.startsWith('spell:'))
-  if (show('attacks') && weapons.length) h += `<h2>Attacks</h2><div class="acts hd"><span>Name</span><span>Range</span><span>Hit</span><span>Damage</span><span>Notes</span></div>${weapons.map((a) => attackRow(a, ui)).join('')}`
+  // The attacks anyone can make go after the character's own, and the phone folds them away.
+  const mine = weapons.filter((a) => !a.basic), basic = weapons.filter((a) => a.basic)
+  const per = s.attacksPer.map((x) => `${x.times} attacks per ${x.action} action`).join(' · ')
+  if (show('attacks') && weapons.length) h += `<h2>Attacks${per ? `<span class="aside">${esc(per)}</span>` : ''}</h2><div class="acts hd"><span>Name</span><span>Range</span><span>Hit</span><span>Damage</span><span>Notes</span></div>${mine.map((a) => attackRow(a, ui)).join('')}${
+    basic.length && mine.length ? `<button class="basictog" data-act="open" data-k="basicAtk" aria-expanded="${!!ui.open.basicAtk}">${ui.open.basicAtk ? 'Fewer attacks' : `${basic.length} more attacks`}</button>` : ''}<div class="basic ${ui.open.basicAtk || !mine.length ? 'open' : ''}">${basic.map((a) => attackRow(a, ui)).join('')}</div>`
   for (const t of s.turn) {
     if (!show(t.key)) continue
     const rows = [...t.attacks.map((a) => attackRow(a, ui)), ...t.saves.map((v) => saveRow(v, ui)), ...t.activities.map((a) => activityRow(a, ui)),
@@ -189,17 +195,22 @@ export function spells(s: Sheet, ui: Ui): string {
   const turnName = (k: string) => s.turn.find((t) => t.key === k)?.name ?? k
   const pass = (x: SpellView) => (!q || `${x.name} ${x.text}`.toLowerCase().includes(q)) && (f === 'all' || f === `l${x.level}` || x.times.includes(f) || (f === 'conc' && x.concentration))
   const casting = s.spellcasting.filter((c, i, all) => all.findIndex((o) => o.dc === c.dc && o.attack === c.attack && o.ability === c.ability) === i)
-  let h = `<div class="tabhead"><h3>Spells</h3>${filt('sfilt', f, [['all', 'All'], ...levels.map((l) => [`l${l}`, ord(l)] as [string, string]), ...timeKeys.map((k) => [k, turnName(k)] as [string, string]), ['conc', 'Concentration']])}</div>
+  // The levels on one row, which the phone shortens to numbers, and when they're cast on another.
+  const levelFilt = filt('sfilt', f, [['all', 'All'], ...levels.map((l) => [`l${l}`, ord(l), l ? String(l) : ord(l)] as [string, string, string])], 'lv')
+  const whenFilt = filt('sfilt', f, [...timeKeys.map((k) => [k, turnName(k), turnName(k).split(' ')[0]] as [string, string, string]), ['conc', 'Concentration', 'Conc.']], 'wh')
+  let h = `<div class="tabhead"><h3>Spells</h3><div class="filts">${levelFilt}${whenFilt}</div></div>
+  <div class="search"><label for="spellFind">Search</label><input class="line" id="spellFind" placeholder="Your spells" value="${esc(ui.sq)}" autocomplete="off"></div>
   <div class="tstrip">${casting.map((c) => `<div><span class="k">${esc(c.source)}</span><span class="mid w">${esc(c.ability)}</span> <span class="small cast">DC ${num(c.dc)} · Attack ${typeof c.attack === 'number' ? signed(c.attack) : num(c.attack)}</span></div>`).join('')}
    ${s.spellPools.map((p) => `<div class="grow"><span class="k">${esc(p.name)}</span><span class="spl-sp">${p.max > 12 ? '' : `<span class="mid">${p.current}<small> / ${p.max}</small></span>`}${pips(p, 'dia')}</span></div>`).join('')}</div>
-  <div class="search"><label for="spellFind">Search</label><input class="line" id="spellFind" placeholder="Your spells" value="${esc(ui.sq)}" autocomplete="off"></div><div id="spellList">`
+  <div id="spellList">`
   const hd = `<div class="sp hd"><span>Name</span><span>Time</span><span>Range</span><span>Hit / DC</span><span>Effect</span><span>Duration</span><span></span></div>`
   let any = false
   const slotLevels = s.slots.map((x) => x.level)
   for (const l of [...new Set([...levels, ...slotLevels])].sort((a, b) => a - b)) {
     const shown = s.spells.filter((x) => x.level === l && pass(x))
     const slot = s.slots.find((x) => x.level === l)
-    if (!shown.length && !(slot && (f === 'all' || f === `l${l}` || !f.startsWith('l')))) continue
+    // A level with no spells is shown, for its slots, only in the whole list.
+    if (!shown.length && !(slot && (f === 'all' || f === `l${l}`) && !q)) continue
     const aside = slot ? `${pips(slot.pool)}&nbsp;${slot.pool.current} / ${slot.pool.max}` : l === 0 ? 'At will' : ''
     h += `<h2 class="${any ? 'sec' : ''}">${l ? `${ord(l)} Level` : 'Cantrips'}<span class="aside">${aside}</span></h2>${shown.length ? hd + shown.map((x) => spellRow(s, x, ui)).join('') : f === 'all' && !q ? `<p class="empty" style="padding:6px 0">No ${ord(l)}-level spells. These slots can cast lower-level spells.</p>` : ''}`
     any = true
@@ -239,18 +250,21 @@ export function inventory(s: Sheet, ui: Ui): string {
 export function features(s: Sheet, ui: Ui): string {
   const q = ui.fq.trim().toLowerCase()
   const f = ui.ffilt
-  let h = `<div class="tabhead"><h3>Features</h3>${filt('ffilt', f, [['all', 'All'], ...s.features.map((g) => [g.group, g.group] as [string, string])])}</div>
+  const kinds = [...new Set(s.features.map((g) => g.kind))]
+  let h = `<div class="tabhead"><h3>Features</h3>${filt('ffilt', f, [['all', 'All'], ...kinds.map((k) => [k, k] as [string, string])])}</div>
   <div class="search" style="margin-bottom:14px"><label for="findFeature">Search</label><input class="line" id="findFeature" placeholder="Feature name or text" value="${esc(ui.fq)}" autocomplete="off"></div><div id="featList">`
+  // A tracker the left page keeps, such as Hit Dice, isn't repeated on the feature that gives it.
+  const onLeft = new Set(s.pools.map((p) => p.key))
   let n = 0
   for (const g of s.features) {
-    if (f !== 'all' && g.group !== f) continue
+    if (f !== 'all' && g.kind !== f) continue
     const rows = g.rows.filter((r) => !q || `${r.name} ${r.text}`.toLowerCase().includes(q))
     if (!rows.length) continue
-    h += `<h2 class="${n ? 'sec' : ''}">${esc(g.group)}</h2><div class="fe">`
+    h += `<h2 class="${n ? 'sec' : ''}">${esc(g.group)}${g.kind !== g.group ? `<span class="aside">${esc(g.kind)}</span>` : ''}</h2><div class="fe">`
     n += rows.length
     for (const r of rows) {
       const open = ui.open[`f:${r.id}`] || (q && !r.name.toLowerCase().includes(q))
-      h += `<div class="fr ${open ? 'open' : ''}"><span class="lv"></span><div><button class="fname" data-act="open" data-k="f:${esc(r.id)}" aria-expanded="${!!open}">${esc(r.name)}</button>${r.source && r.source !== g.group ? `<i>${esc(r.source)}</i>` : ''}<span class="fx">${esc(r.text.split('\n')[0].slice(0, 160))}${r.text.length > 160 ? '…' : ''}</span></div><span class="u">${r.pools.map((p) => poolLine(p)).join('')}</span></div>${open ? `<div class="fb">${para(r.text)}</div>` : ''}`
+      h += `<div class="fr ${open ? 'open' : ''}"><span class="lv" title="${r.levels.length ? `Gained at level ${r.levels.join(', ')}` : ''}">${r.levels.join(', ')}</span><div><button class="fname" data-act="open" data-k="f:${esc(r.id)}" aria-expanded="${!!open}">${esc(r.name)}</button>${r.source && r.source !== g.group ? `<i>${esc(r.source)}</i>` : ''}<span class="fx">${esc(r.text.split('\n')[0].replace(/^[-*•]\s*/, '').slice(0, 160))}${r.text.length > 160 ? '…' : ''}</span></div><span class="u">${r.pools.filter((p) => !onLeft.has(p.key)).map((p) => `<span class="pl">${p.name !== r.name ? `<span class="k">${esc(p.name)}</span>` : ''}${poolLine(p)}</span>`).join('')}</span></div>${open ? `<div class="fb">${para(r.text)}</div>` : ''}`
     }
     h += '</div>'
   }

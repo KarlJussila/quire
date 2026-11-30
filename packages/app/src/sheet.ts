@@ -21,6 +21,10 @@ export interface PoolView { key: string; name: string; max: number; current: num
   shown?: boolean }
 export interface DamageView { dice: string; type: string; label: string }
 export interface AttackView { id: string; key: string; name: string; source: string; range: string; hit: RollView; damage: DamageView[]; times?: number
+  /** The weapon's mastery property, where the character has mastered the weapon. */
+  mastery?: { name: string; text: string }
+  /** An attack every creature can make, with no item of its own: an unarmed strike, an improvised weapon. */
+  basic: boolean
   /** The activity's own name, where what makes it makes more than one attack. */
   variant?: string; text: string }
 export interface SaveView { id: string; key: string; name: string; source: string; dc: number; ability: string; damage: DamageView[]; half: boolean; text: string }
@@ -34,7 +38,9 @@ export interface SpellView {
    *  activity's key, with the ability it is cast with where it has several, and whether it spends a spell slot. */
   casts: { key: string; label: string; ability?: string; slotted: boolean }[]
 }
-export interface FeatureView { id: string; name: string; source: string; text: string; pools: PoolView[] }
+export interface FeatureView { id: string; name: string; source: string; text: string; pools: PoolView[]
+  /** The class levels it was gained at. */
+  levels: number[] }
 export interface ItemView { index: number; id: string; name: string; quantity: number; weight?: number; type: string; worn: boolean; held: boolean; attuned: boolean; attunable: boolean; text: string; pools: PoolView[]
   /** The item's printed statistics: its damage, properties, armor class, cost, rarity. */
   facts: [string, string][] }
@@ -63,6 +69,8 @@ export interface Sheet {
   /** Pools of the turn (action, bonus action, reaction), each with the activities that spend it. */
   turn: { key: string; name: string; attacks: AttackView[]; saves: SaveView[]; activities: ActivityView[]; standard: string[]; spells: number }[]
   attacks: AttackView[]
+  /** The named actions that make more than one attack: the Attack action with Extra Attack. */
+  attacksPer: { action: string; times: number }[]
   /** Activities that spend no pool of the turn. */
   other: ActivityView[]
   spellcasting: { source: string; ability: string; dc: unknown; attack: unknown }[]
@@ -72,7 +80,9 @@ export interface Sheet {
   spellPools: PoolView[]
   /** The rest of the character's pools: the rules' own (hit dice, inspiration, death saves). */
   pools: PoolView[]
-  features: { group: string; rows: FeatureView[] }[]
+  /** Features under what they came from (a species, a background, a class), feats on their own; `kind` names the
+   *  kind of that root, for finding them by it. */
+  features: { group: string; kind: string; rows: FeatureView[] }[]
   items: ItemView[]
   attunement: { used: number; max: unknown }
   carrying: { weight: number; capacity: unknown }
@@ -82,7 +92,10 @@ export interface Sheet {
 
 export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut): Sheet {
   const entity = (id: string): Entity | undefined => out.entity(id) ?? resolve(catalog, id)?.entity
-  const nameOf = (id: unknown): string => typeof id !== 'string' ? '' : (entity(id)?.name as string | undefined) ?? titled(id)
+  // The books head a class's features with the level they come at ("Level 2: Action Surge"); the sheet names the
+  // feature and shows the level where it lists the features.
+  const unheaded = (name: string) => name.replace(/^Level \d+: /, '')
+  const nameOf = (id: unknown): string => typeof id !== 'string' ? '' : unheaded((entity(id)?.name as string | undefined) ?? titled(id))
   const textOf = (e: Entity | undefined): string => plain(e?.text) ? String(e.text.plain ?? '') : ''
   // One loaded version of each entity of a kind, the edition in use where both are loaded.
   const ofKind = (kind: string): Entity[] => {
@@ -103,8 +116,11 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   const allPools = out.pools()
   const recoverWords = (p: Pool): string[] => p.recover.map((r) => {
     const on = plain(r.on) ? r.on : undefined
-    const m = plain(on?.match) ? Object.values(on.match).filter((v) => typeof v === 'string').map(nameOf) : []
-    return on ? (m.length ? m.join(', ') : nameOf(on.event)) : plain(r.after) ? `after ${r.after.amount} ${r.after.unit}` : ''
+    const match = plain(on?.match) ? on.match : {}
+    const m = Object.values(match).filter((v) => typeof v === 'string').map(nameOf)
+    // A match on a field being there at all (an activity that casts a spell) reads as each one.
+    const any = Object.entries(match).filter(([, v]) => v === true).map(([k]) => titled(k))
+    return on ? (m.length ? m.join(', ') : any.length ? `after each ${any.join(' and ')}` : nameOf(on.event)) : plain(r.after) ? `after ${r.after.amount} ${r.after.unit}` : ''
   }).filter(Boolean)
   // A pool of one size of die is named without it: the die is shown beside the name.
   const poolView = (p: Pool): PoolView => ({ key: p.key, name: titled(p.die && p.key.endsWith(`-${p.die}`) ? p.key.slice(0, -p.die.length - 1) : p.key),
@@ -121,12 +137,13 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     if (!plain(c) || typeof c.resource !== 'string' || turnKeys.includes(c.resource)) return []
     const p = poolBy.get(c.resource)
     const n = c.amount === undefined ? 1 : c.amount
-    return [`${typeof n === 'number' ? n : '?'} ${p ? poolView(p).name : titled(c.resource)}`]
+    const name = p ? poolView(p).name : titled(c.resource)
+    return [`${typeof n === 'number' ? n : '?'} ${n === 1 ? name.replace(/s$/, '') : name}`]
   })
   const activities = out.activities()
   const damageOf = (ds: { amount: unknown; bonus: Roll; type: unknown }[]): DamageView[] => ds.map((d) => {
     const dice = `${d.amount}${d.bonus.total ? signed(d.bonus.total).replace('−', '-') : ''}`
-    const type = typeof d.type === 'string' ? nameOf(d.type) : Array.isArray(d.type) ? d.type.map(nameOf).join(' or ') : 'a type picked when used'
+    const type = typeof d.type === 'string' ? nameOf(d.type) : Array.isArray(d.type) ? d.type.map(nameOf).join(' or ') : 'of a chosen type'
     return { dice, type, label: `${dice.replace('-', '−')} ${type}` }
   })
   const rangeOf = (a: O | undefined): string => {
@@ -154,11 +171,26 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     const rest = ownName(a).split(' ').slice(shared).join(' ').replace(/^[(:\s]+|[)\s]+$/g, '')
     return rest || undefined
   }
+  const mastered = (out.read('masteries') ?? {}) as Record<string, unknown>
+  const masteryOf = (item: string | undefined) => {
+    const w = item ? entity(item)?.weapon : undefined
+    if (!item || !plain(w) || typeof w.mastery !== 'string') return undefined
+    if (!Object.entries(mastered).some(([k, v]) => v === true && k.replace(/@\d{4}$/, '') === item.replace(/@\d{4}$/, ''))) return undefined
+    return { name: nameOf(w.mastery), text: textOf(entity(w.mastery)) }
+  }
   const attacks: AttackView[] = rawAttacks.map((a) => {
     const variant = variantOf(a)
+    const mastery = masteryOf(a.item)
     return { id: a.id, key: a.key, name: nameOf(madeBy(a)), ...variant && { variant }, source: a.item ? '' : sourceOf(a.id), range: titled(a.range),
-      hit: rollView(a.toHit), damage: damageOf(a.damage), ...a.times && { times: a.times }, text: textOf(entity(madeBy(a))) }
+      hit: rollView(a.toHit), damage: damageOf(a.damage), ...a.times && { times: a.times }, text: textOf(entity(madeBy(a))), ...mastery && { mastery },
+      basic: !a.item && kindOf(a.id) === 'rule' }
   })
+  // How many attacks a named action makes when it runs other activities several times: Extra Attack's.
+  const attacksPer = activities.flatMap(({ from, activity }) => typeof activity.action !== 'string' ? [] : list(activity.outcomes).flatMap((o) =>
+    plain(o) ? list(o.runs).flatMap((r) => {
+      const n = plain(r) ? out.evaluate(r.times, from.id) : undefined
+      return typeof n === 'number' && n > 1 ? [{ action: nameOf(activity.action), times: n }] : []
+    }) : []))
   const abbr = (id: string) => { const e = entity(id); return typeof e?.abbreviation === 'string' ? e.abbreviation : nameOf(id) }
   const saves: SaveView[] = out.saves().map((s) => ({ id: s.id, key: s.key, name: s.name, source: sourceOf(s.id), dc: s.dc, ability: s.ability.map(abbr).join(' or '),
     damage: damageOf(s.damage), half: s.otherwise === 'half', text: textOf(entity(s.id)) }))
@@ -169,7 +201,7 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   }
   const activityView = (from: { id: string; entity: Entity }, a: O): ActivityView => {
     const pool = typeof a.key === 'string' ? poolBy.get(a.key) : undefined
-    return { id: from.id, key: String(a.key), name: typeof a.name === 'string' ? a.name : String(from.entity.name), source: String(from.entity.name),
+    return { id: from.id, key: String(a.key), name: typeof a.name === 'string' ? a.name : unheaded(String(from.entity.name)), source: unheaded(String(from.entity.name)),
       costs: costWords(a), ...pool && { pool: poolView(pool) }, text: textOf(from.entity) }
   }
   // What the character itself does: a rule every creature has is one of the standard actions, listed by name.
@@ -241,15 +273,31 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   // Features ---------------------------------------------------------------------------
   // Each gained entity a player reads, under what it came from at the root: the species, the background, a class.
   const roots = new Map(out.gained.map((g) => [g.id, g.from]))
-  const rootOf = (id: string): string => { let at = id; for (let i = 0; i < 20; i++) { const up = roots.get(at); if (!up || !roots.has(up.split(' ')[0])) return up?.split(' ')[0] ?? at; at = up.split(' ')[0] } return at }
+  // Up through what each was gained from, to the highest one gained; a slot such as "species" is not a root.
+  const rootOf = (id: string): string => {
+    let at = id
+    for (let i = 0; i < 20; i++) {
+      const up = roots.get(at)?.split(' ')[0]
+      if (!up || !up.includes(':')) return at
+      if (!roots.has(up)) return up
+      at = up
+    }
+    return at
+  }
   const readable = out.gained.filter((g) => !g.from.startsWith('rules') && g.from !== 'inventory' && !isSpell(g.id) && textOf(g.entity))
-  const groups = new Map<string, FeatureView[]>()
+  const groups = new Map<string, { kind: string; rows: FeatureView[] }>()
   for (const g of readable) {
-    const root = ['species', 'background', 'classes'].includes(g.from) ? g.id : rootOf(g.id)
-    const label = nameOf(root)
-    const rows = groups.get(label) ?? groups.set(label, []).get(label)!
-    rows.push({ id: g.id, name: String(g.entity.name), source: g.from.includes(':') ? nameOf(g.from.split(' ')[0]) : '', text: textOf(g.entity),
-      pools: allPools.filter((p) => p.from.includes(g.id)).map(poolView) })
+    const root = rootOf(g.id)
+    const feat = kindOf(g.id) === 'feat'
+    const label = feat ? titled(`${kindOf(g.id)}s`) : nameOf(root)
+    const group = groups.get(label) ?? groups.set(label, { kind: feat ? label : titled(kindOf(root)), rows: [] }).get(label)!
+    // A feature gained at several levels is one row, with each level; its name leaves out the level the book heads it with.
+    const level = Number(/ level (\d+)$/.exec(g.from)?.[1]) || undefined
+    const had = group.rows.find((r) => r.id === g.id)
+    if (had) { if (level && !had.levels.includes(level)) had.levels.push(level); continue }
+    const name = String(g.entity.name)
+    group.rows.push({ id: g.id, name: unheaded(name), source: g.from.includes(':') ? nameOf(g.from.split(' ')[0]) : '', text: textOf(g.entity),
+      pools: allPools.filter((p) => p.from.includes(g.id)).map(poolView), levels: level ? [level] : [] })
   }
 
   // Items ------------------------------------------------------------------------------
@@ -341,7 +389,8 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     slots: slotPools.map((p) => ({ level: p.values!.level as number, pool: poolView(p) })).sort((a, b) => a.level - b.level),
     spells, spellPools,
     pools: ruled.map(ruledView),
-    features: [...groups].map(([group, rows]) => ({ group, rows })),
+    attacksPer,
+    features: [...groups].map(([group, { kind, rows }]) => ({ group, kind, rows })),
     items,
     attunement: { used: items.filter((i) => i.attuned).length, max: out.read('attunementSlots') },
     carrying: { weight, capacity: out.read('carryingCapacity') },
