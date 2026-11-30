@@ -331,7 +331,10 @@ function onScroll() {
   // On a wide window the stuck vitals sit over the left page, where the vitals are kept.
   const l = document.querySelector('.page.l')?.getBoundingClientRect(), at = tb.getBoundingClientRect()
   if (l) { tb.style.setProperty('--vl', `${l.left - at.left}px`); tb.style.setProperty('--vw', `${l.width}px`) }
-  document.querySelector('.book')?.classList.toggle('banded', tb.classList.contains('stuck') && tb.classList.contains('vitals'))
+  const lin = document.getElementById('lin')
+  if (lin) lin.style.setProperty('--lt', `${Math.min(16, innerHeight - lin.offsetHeight - 16)}px`)
+  const th = document.querySelector<HTMLElement>('#panel > .tabhead')
+  th?.classList.toggle('stuck', !NARROW.matches && th.getBoundingClientRect().top <= 36.5 && scrollY > 60)
 }
 addEventListener('scroll', onScroll, { passive: true })
 addEventListener('resize', onScroll)

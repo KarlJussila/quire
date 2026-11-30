@@ -4,9 +4,16 @@
 .roll{border:1px solid var(--rule);background:rgba(251,246,236,.6);padding:0 5px;margin:0;line-height:1.35}
 .roll:hover{border-color:var(--blue);box-shadow:none}
 .roll.big{padding:0 8px}
-.mode{font-variant-caps:all-small-caps;letter-spacing:.06em;font-size:12px;margin-left:3px;padding:0 3px;border-radius:2px;color:var(--paper);vertical-align:1px;cursor:help}
-.mode.adv{background:var(--ok)}
-.mode.dis{background:var(--rubric)}
+/* Advantage or disadvantage on a roll: a word in its colour beside the number, set before it in a column of
+   numbers so the numbers keep their line. */
+.mode{font-variant-caps:all-small-caps;letter-spacing:.08em;font-size:13px;font-weight:600;margin-left:5px;cursor:help}
+.mode.adv{color:var(--ok)}
+.mode.dis{color:var(--rubric)}
+.rb{white-space:nowrap}
+td.n .rb{position:relative}
+td.n .rb .mode{position:absolute;right:100%;margin:0 6px 0 0;top:50%;transform:translateY(-50%)}
+.tabbar.stuck.vitals .vbar .mode.adv{color:#b9e3c6}
+.tabbar.stuck.vitals .vbar .mode.dis{color:#ffb4a3}
 .sv{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 
 /* Pools */
@@ -67,8 +74,6 @@
 .usebtn{padding:3px 7px 4px}
 
 /* Trackers that matter only at times */
-.plist .more{grid-column:1/-1;border-bottom:0;padding-top:4px}
-.plist .more .btn{white-space:normal;text-align:left;line-height:1.25}
 
 /* An item's printed statistics */
 .facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 18px;margin:2px 0 8px}
@@ -87,7 +92,6 @@
 .dialog .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 
 /* Desktop: the stuck bar carries the hit points over the left page; the form opens beneath it */
-@media (min-width:1181px){.book.banded .lin{top:36px;max-height:calc(100vh - 36px)}}
 .tabbar.stuck.vitals .vform{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;position:absolute;top:36px;left:var(--vl,-44px);width:var(--vw,auto);box-sizing:border-box;padding:8px 40px 10px;background:var(--paper);box-shadow:0 8px 14px -10px rgba(0,0,0,.45)}
 .tabbar.stuck.vitals .vbar .btn[data-act="hpOpen"]{display:inline-flex;border-color:#d8c6ae;color:#f3ecdf;margin-left:6px}
 .tabbar.stuck.vitals .vbar .vbtns{display:inline-flex}
@@ -108,9 +112,7 @@
   .vbar .vbtns,.vbar .rests{gap:4px}
 }
 .rb{display:inline-flex;align-items:center;white-space:nowrap}
-.plist .more .ab{font-variant-caps:normal;letter-spacing:0;font-style:italic;margin-left:4px}
 @media (max-width:640px){
-  .plist .more .ab{display:none}
   .book:not([data-tab="character"]) .plist{display:none}
   .filt{gap:2px}
   .filt button{padding:7px 7px;font-size:14px;letter-spacing:.02em}
@@ -128,7 +130,7 @@
   .filt.lv button{padding:4px 5px;min-width:14px;text-align:center}
 }
 /* A weapon's mastery beside its name, and the attacks anyone can make, folded away on the phone. */
-.mast{font-variant-caps:all-small-caps;letter-spacing:.08em;font-size:13px;color:var(--blue);border:1px solid currentColor;border-radius:2px;padding:0 4px;margin-left:4px;white-space:nowrap}
+.mast{display:block;font-size:13.5px;font-style:italic;color:var(--muted);cursor:help}
 .basictog{display:none}
 @media (max-width:640px){
   .basictog{all:unset;display:block;cursor:pointer;padding:8px 0;font-variant-caps:all-small-caps;letter-spacing:.1em;font-size:14px;color:var(--blue);border-bottom:1px solid var(--rule-soft)}
@@ -223,8 +225,11 @@
 .tray .find .ab{font-variant-caps:normal;letter-spacing:0;font-style:italic;opacity:.8}
 /* Desktop: a tab's heading and filters stay in view under the bar as its list scrolls. */
 @media (min-width:1181px){
-  /* The left page keeps its top in view, with its own scroll, while the right page's list scrolls: hit points,
-     conditions, and rests stay in reach in play. */
-  .lin{top:0;max-height:100vh;overflow-y:auto;box-sizing:border-box;padding:28px 12px 24px 0;margin:-28px -16px 0 0;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
-  #panel>.tabhead{position:sticky;top:36px;z-index:5;background:var(--paper);padding:10px 0 8px;margin-bottom:6px;box-shadow:0 1px 0 var(--rule-soft)}
+  /* The left page scrolls with the window until its foot is in view, then stays while the right page's list
+     goes on; the stuck bar carries its vitals. The script sets where it stops (--lt). */
+  .lin{top:var(--lt,16px)}
+  /* The open tab's heading sticks under the bar; it takes the page's colour only once stuck. */
+  #panel>.tabhead{position:sticky;top:36px;z-index:5;padding:10px 0 8px;margin-bottom:6px}
+  #panel>.tabhead.stuck{margin-left:-44px;margin-right:-40px;padding-left:44px;padding-right:40px;box-shadow:0 1px 0 var(--rule-soft);
+    background:linear-gradient(90deg,var(--paper-deep) 0%,#e8dfcf 3%,var(--paper) 10%,var(--paper) 94%,#efe7d8 100%)}
 }

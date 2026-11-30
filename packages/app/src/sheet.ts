@@ -159,7 +159,8 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   })
   const activities = out.activities()
   const damageOf = (ds: { amount: unknown; bonus: Roll; type: unknown }[]): DamageView[] => ds.map((d) => {
-    const dice = `${d.amount}${d.bonus.total ? signed(d.bonus.total).replace('−', '-') : ''}`
+    // A flat amount and its bonus are one number (an unarmed strike's 1 and the Strength modifier).
+    const dice = typeof d.amount === 'number' ? String(d.amount + d.bonus.total) : `${d.amount}${d.bonus.total ? signed(d.bonus.total).replace('−', '-') : ''}`
     const type = typeof d.type === 'string' ? nameOf(d.type) : Array.isArray(d.type) ? d.type.map(nameOf).join(' or ') : 'of a chosen type'
     return { dice, type, label: `${dice.replace('-', '−')} ${type}` }
   })

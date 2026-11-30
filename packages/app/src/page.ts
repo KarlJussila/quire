@@ -71,8 +71,9 @@ export function left(s: Sheet, ui: Ui): string {
   const skills = s.skills.map((k) => `<tr class="${k.proficiency ? 'p' : ''}"><td class="pp">${profMark(k.proficiency)}</td><td>${esc(k.name)}</td><td class="ab">${esc(k.ability)}</td><td class="n">${rollBtn(k.roll, k.name)}</td></tr>`).join('')
   const rows = (xs: [string, string][]) => xs.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="n">${b}</td></tr>`).join('')
   const poolRow = (p: PoolView) => `<div><span class="k">${esc(p.name)}${p.die ? ` <span class="ab">${esc(p.die)}</span>` : ''}</span><span class="v">${poolLine(p)}</span></div>`
-  const shown = s.pools.filter((p) => p.shown), more = s.pools.filter((p) => !p.shown)
-  const plist = s.pools.length ? `<div class="plist">${shown.map(poolRow).join('')}${ui.open.trackers ? more.map(poolRow).join('') : ''}${more.length ? `<div class="more"><button class="btn quiet" data-act="open" data-k="trackers" aria-expanded="${!!ui.open.trackers}">${ui.open.trackers ? 'Fewer trackers' : `More trackers <span class="ab">${esc(more.map((p) => p.name).join(', '))}</span>`}</button></div>` : ''}</div>` : ''
+  // A rule's tracker is in view while it applies or holds something (death saves at 0 hit points); else it waits.
+  const shown = s.pools.filter((p) => p.shown)
+  const plist = shown.length ? `<div class="plist">${shown.map(poolRow).join('')}</div>` : ''
   return `<div class="lin" id="lin">
   <div class="top"><h1>${esc(s.name)}</h1>${restBtns(s)}</div>
   <p class="ident">${esc(s.ident)}</p>
@@ -86,6 +87,7 @@ export function left(s: Sheet, ui: Ui): string {
     <div><span class="k">Speed</span>${s.speeds.slice(0, 1).map((m) => `<span class="big">${num(m.speed)}<small> ft</small></span>`).join('')}${s.speeds.slice(1).map((m) => `<span class="small">${esc(m.name)} ${num(m.speed)} ft</span>`).join('')}</div>
     <div><span class="k">Proficiency Bonus</span><span class="big">${typeof s.proficiencyBonus === 'number' ? signed(s.proficiencyBonus) : num(s.proficiencyBonus)}</span></div>
   </div>
+  <div class="hprow">${hpForm(s, 'hpr')}</div>
   <div class="state">
     <div><span class="k">Conditions</span><span class="v">${states || 'None'}<button class="btn quiet" style="padding:2px 6px 3px" data-act="condOpen" aria-expanded="${ui.condOpen}">Add</button></span></div>
     ${condPop}
@@ -130,7 +132,7 @@ const filt = (group: string, cur: string, opts: ([string, string] | [string, str
 const attackRow = (a: AttackView, ui: Ui) => {
   const k = `a:${a.id}:${a.key}:${a.name}`, label = a.variant ? `${a.name}, ${a.variant}` : a.name
   const text = a.mastery ? `${a.text}\n\nMastery: ${a.mastery.name}. ${a.mastery.text}` : a.text
-  return `<div class="acts row"><span>${nameBtn(k, a.name, text, ui)}${a.variant && a.variant.toLowerCase() !== a.range.toLowerCase() ? ` <span class="var">${esc(a.variant)}</span>` : ''}${a.mastery ? ` <span class="mast" title="Mastery: ${esc(a.mastery.text)}">${esc(a.mastery.name)}</span>` : ''}${a.times ? ` ×${a.times}` : ''}${a.source && a.source !== a.name ? `<span class="sub">${esc(a.source)}</span>` : ''}</span><span class="rng">${esc(a.range)}</span><span>${rollBtn(a.hit, `${label} attack`, 'hit')}</span><span>${a.damage.map((d) => dmgBtn(d, `${label} damage`)).join(' + ')}</span><span class="nts note">${esc(a.hit.atTimes.join('; '))}</span></div>${textBelow(k, text, ui)}`
+  return `<div class="acts row"><span>${nameBtn(k, a.name, text, ui)}${a.variant && a.variant.toLowerCase() !== a.range.toLowerCase() ? ` <span class="var">${esc(a.variant)}</span>` : ''}${a.mastery ? `<span class="mast" title="${esc(a.mastery.text)}">Mastery: ${esc(a.mastery.name)}</span>` : ''}${a.times ? ` ×${a.times}` : ''}${a.source && a.source !== a.name ? `<span class="sub">${esc(a.source)}</span>` : ''}</span><span class="rng">${esc(a.range)}</span><span>${rollBtn(a.hit, `${label} attack`, 'hit')}</span><span>${a.damage.map((d) => dmgBtn(d, `${label} damage`)).join(' + ')}</span><span class="nts note">${esc(a.hit.atTimes.join('; '))}</span></div>${textBelow(k, text, ui)}`
 }
 const saveRow = (v: SaveView, ui: Ui) => {
   const k = `v:${v.id}:${v.key}`

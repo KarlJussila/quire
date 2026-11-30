@@ -22,7 +22,7 @@ a{color:var(--blue)}
 .page{position:relative;padding:28px 40px 40px;min-width:0}
 .page.l{border-radius:3px 0 0 3px;background:linear-gradient(90deg,#efe7d8 0%,var(--paper) 6%,var(--paper) 90%,var(--paper-edge) 97%,var(--paper-deep) 100%)}
 .page.r{border-radius:0 3px 3px 0;padding-left:44px;background:linear-gradient(90deg,var(--paper-deep) 0%,#e8dfcf 3%,var(--paper) 10%,var(--paper) 94%,#efe7d8 100%)}
-.page::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.3;mix-blend-mode:multiply;
+.page::after,#panel>.tabhead.stuck::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.3;mix-blend-mode:multiply;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .3  0 0 0 .18 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
 
 /* shared type */
@@ -93,6 +93,11 @@ h1{font-family:var(--display);font-weight:600;font-style:italic;font-size:38px;l
 .hpl{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
 .hp-low .big:first-child{color:var(--rubric)}
 .hpx{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px}
+/* The hit point controls: one line under the vitals, or in the hit points cell where it spans a phone. */
+.strip .hpx{display:none}
+.hprow{border-bottom:1px solid var(--rule);padding:4px 0 8px}
+.hprow .hpx{margin-top:0}
+@media (max-width:640px){ .strip .hpx{display:flex} .hprow{display:none} }
 .hpx input{all:unset;width:40px;height:26px;border-bottom:1.5px solid var(--ink);text-align:center;font-size:16px;font-family:var(--body)}
 .hpx input::placeholder{color:var(--faint)}
 .state{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) repeat(3,max-content);border-bottom:1px solid var(--ink);position:relative}
@@ -105,11 +110,12 @@ h1{font-family:var(--display);font-weight:600;font-style:italic;font-size:38px;l
 .notice.warn{background:rgba(163,50,29,.08);border-left-color:var(--rubric)}
 .notice .grow{flex:1;min-width:180px}
 .abil{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-bottom:1px solid var(--ink);margin:0 0 20px}
-.abil>div{padding-right:8px}
-.abil .k{overflow:hidden;text-overflow:ellipsis;letter-spacing:.02em}
-.abil .m{font-family:var(--display);font-weight:600;font-size:32px;line-height:1.05}
-.abil .s{font-size:14px;color:var(--muted);margin-left:6px}
-.abil .sv{display:flex;align-items:center;gap:5px;font-size:13.5px;color:var(--ink-2);white-space:nowrap}
+/* Each ability as a column on its own centre: its name, the modifier to roll, the score beneath it, and the save. */
+.abil>div,.abil>div:first-child{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px 10px}
+.abil .k{font-size:11.5px;letter-spacing:.03em;white-space:nowrap;margin-bottom:2px}
+.abil .m{font-family:var(--display);font-weight:600;font-size:30px;line-height:1.05;min-width:2.2ch;text-align:center}
+.abil .s{font-size:13.5px;color:var(--muted);border:1px solid var(--rule);border-radius:999px;padding:0 9px;line-height:1.45;margin-top:-1px}
+.abil .sv{display:flex;align-items:center;gap:5px;font-size:13.5px;color:var(--ink-2);white-space:nowrap;margin-top:3px}
 .abil .sv.p{color:var(--blue);font-weight:600}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px}
 table{border-collapse:collapse;width:100%}
@@ -119,7 +125,7 @@ td:last-child,th:last-child{padding-right:0}
 .n{text-align:right}
 .rows td{padding:3px 0;font-size:15px;line-height:1.3}
 .rows td.n{text-align:right;white-space:nowrap}
-.rows td.pp{width:16px}
+.rows td.pp{width:16px;padding-left:3px}
 .rows td.ab{width:34px}
 .rows tr.p td{color:var(--blue);font-weight:600}
 .rows tr.p td.ab{font-weight:400}
@@ -199,6 +205,7 @@ button.vcond:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .acts{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.75fr) 54px minmax(0,1.05fr) minmax(0,1.35fr);column-gap:12px;align-items:start}
 .acts>span{line-height:1.35}
 .acts.row{padding:6px 0;border-bottom:1px solid var(--rule-soft)}
+.acts .roll{white-space:normal;text-align:left;max-width:100%;box-sizing:border-box}
 .acts .span{grid-column:2/5}
 .opt{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.7fr) minmax(0,2fr) auto;column-gap:12px;align-items:start;padding:6px 0;border-bottom:1px solid var(--rule-soft)}
 .opt>span{line-height:1.35}
@@ -414,6 +421,8 @@ dialog li{margin:3px 0}
   .dia{width:13px;height:13px;margin:0 4px}
   .pips{gap:7px}
   .page.r .roll,.page.l .roll{padding:6px 4px;margin:-6px -4px}
+  .page.l .abil .roll{margin:0}
+  .page.l .abil .sv .roll{min-height:32px;min-width:40px;padding:3px 6px}
   .chk{width:26px;height:26px}
   .chk.on::after{left:8px;top:3px;width:6px;height:12px;border-width:0 2px 2px 0}
   .spbtn{margin-left:0}
@@ -421,7 +430,7 @@ dialog li{margin:3px 0}
   .opt{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"nm cost use" "nt nt nt";row-gap:2px}
   .opt>:nth-child(1){grid-area:nm}.opt>:nth-child(2){grid-area:cost}.opt>:nth-child(3){grid-area:nt}.opt>:nth-child(4){grid-area:use}
   .abil{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .abil>div:nth-child(4){border-left:0;padding-left:0}
+  .abil>div:nth-child(4){border-left:0}
   .abil>div:nth-child(-n+3){border-bottom:1px solid var(--rule-soft)}
   .cols{grid-template-columns:minmax(0,1fr)}
   .cols>div+div{margin-top:18px}
