@@ -1,6 +1,6 @@
 {
   "id": "feature:cleric/life-domain/life-domain-spells@2024",
-  "name": "Level 3: Life Domain Spells",
+  "name": "Life Domain Spells",
   "source": {
     "book": "srd24"
   },

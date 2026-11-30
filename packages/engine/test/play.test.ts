@@ -112,5 +112,5 @@ test("a move an activity gives is the player's, said with how far: Tactical Shif
   const kara = JSON.parse(readFileSync(new URL('./characters/fighter-5.json', import.meta.url), 'utf8')) as Character
   const books = loadDirs((kara.bundles as string[]).map(bundleDir))
   const used = use(books, kara, { from: 'feature:fighter/second-wind@2024', activity: 'second-wind' }, () => 1)
-  assert.deepEqual(used.left, ['Level 1: Second Wind: move up to 15 ft without provoking Opportunity Attacks'])
+  assert.deepEqual(used.left, ['Second Wind: move up to 15 ft without provoking Opportunity Attacks'])
 })

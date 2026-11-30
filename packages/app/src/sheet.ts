@@ -9,10 +9,8 @@ const plain = (v: unknown): v is O => !!v && typeof v === 'object' && !Array.isA
 const list = (v: unknown): unknown[] => (v === undefined ? [] : Array.isArray(v) ? v : [v])
 const kindOf = (id: string) => id.slice(0, id.indexOf(':'))
 
-/** A key's words, for a field or pool that has no entity to name it: "bonus-action" is "Bonus Action". */
 const SMALL = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with'])
-/** A name without the heading a book gives it in a list by level: "Level 1: Innate Sorcery". */
-export const unheaded = (name: string) => name.replace(/(^|\()Level \d+: /g, '$1')
+/** A key's words, for a field or pool that has no entity to name it: "bonus-action" is "Bonus Action". */
 export const titled = (key: string) => key.replace(/^[a-z-]+:/, '').replace(/@\d{4}$/, '').split(/[-/]/).filter(Boolean)
   .map((w, i) => (i && SMALL.has(w) ? w : w[0].toUpperCase() + w.slice(1))).join(' ')
 export const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)
@@ -111,9 +109,7 @@ export interface Sheet {
 
 export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut): Sheet {
   const entity = (id: string): Entity | undefined => out.entity(id) ?? resolve(catalog, id)?.entity
-  // The books head a class's features with the level they come at ("Level 2: Action Surge"); the sheet names the
-  // feature and shows the level where it lists the features.
-  const nameOf = (id: unknown): string => typeof id !== 'string' ? '' : unheaded((entity(id)?.name as string | undefined) ?? titled(id))
+  const nameOf = (id: unknown): string => typeof id !== 'string' ? '' : (entity(id)?.name as string | undefined) ?? titled(id)
   const textOf = (e: Entity | undefined): string => plain(e?.text) ? String(e.text.plain ?? '') : ''
   // One loaded version of each entity of a kind, the edition in use where both are loaded.
   const ofKind = (kind: string): Entity[] => {
@@ -235,11 +231,11 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   const activityView = (from: { id: string; entity: Entity }, a: O): ActivityView => {
     const pool = typeof a.key === 'string' ? poolBy.get(a.key) : undefined
     const t = costKeys(a).find((k) => turnKeys.includes(k))
-    const source = unheaded(String(from.entity.name))
+    const source = String(from.entity.name)
     // A way of using a feature that only runs another activity (Cunning Action's Dash) is named by what it runs.
     const runs = (Array.isArray(a.outcomes) ? a.outcomes : []).flatMap((o) => plain(o) && Array.isArray(o.runs) ? o.runs : [])
     const ran = runs.length === 1 && plain(runs[0]) ? nameOf(runs[0].activity) : ''
-    const named = typeof a.name === 'string' ? unheaded(a.name) : source
+    const named = typeof a.name === 'string' ? a.name : source
     return { id: from.id, key: String(a.key), name: ran && named === source ? ran : named, source,
       costs: costWords(a), ...pool && { pool: poolView(pool) }, text: textOf(from.entity), ...t && { time: titled(t) }, ...doesOf(from.id, a) && { does: doesOf(from.id, a) } }
   }
@@ -368,7 +364,7 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     const had = group.rows.find((r) => r.id === g.id)
     if (had) { if (level && !had.levels.includes(level)) had.levels.push(level); continue }
     const name = String(g.entity.name)
-    group.rows.push({ id: g.id, name: unheaded(name), source: g.from.includes(':') ? nameOf(g.from.split(' ')[0]) : '', text: textOf(g.entity),
+    group.rows.push({ id: g.id, name, source: g.from.includes(':') ? nameOf(g.from.split(' ')[0]) : '', text: textOf(g.entity),
       pools: allPools.filter((p) => p.from.includes(g.id)).map(poolView), levels: level ? [level] : [] })
   }
 

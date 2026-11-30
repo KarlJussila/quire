@@ -3,7 +3,7 @@
 // states, inventory, currency) and the engine works it out again; nothing here decides a rule.
 
 import { assemble, workOut, changeItem, use, applyOutcome, type Catalog, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
-import { sheetOf, titled, unheaded, type Sheet, type PoolView } from './sheet.ts'
+import { sheetOf, titled, type Sheet, type PoolView } from './sheet.ts'
 import { left, right, tray, restDialog, esc, type Ui, type RestUi } from './page.ts'
 
 const $ = (id: string) => document.getElementById(id)!
@@ -169,7 +169,7 @@ function play(run: (c: Character) => Played, message: string): Played | undefine
     edit((c) => withoutTurn((played = run(c)).character))
   } catch (e) { toast(esc((e as Error).message)); return undefined }
   const said = changes(before, sheet)
-  toast(esc([`${message}${said.length ? `: ${said.join(', ')}` : ''}.`, ...played!.left.length ? [`To do by hand: ${played!.left.map(unheaded).join('; ')}`] : []].join(' ')), true)
+  toast(esc([`${message}${said.length ? `: ${said.join(', ')}` : ''}.`, ...played!.left.length ? [`To do by hand: ${played!.left.join('; ')}`] : []].join(' ')), true)
   return played
 }
 function openRest(id: string, key: string) {
@@ -202,7 +202,7 @@ function offer(from: string, activity: string, pool?: string) {
   try {
     edit((c) => withoutTurn((played = use(catalog, c, { from, activity, ...pool && { pools: Object.fromEntries((out.activities().find((x) => x.from.id === from && x.activity.key === activity)?.activity.cost as { resource?: string }[] | undefined ?? []).flatMap((c) => typeof c.resource === 'string' ? [[c.resource, pool]] : [])) } }, roller(o?.name ?? activity))).character))
   } catch (e) { toast(esc((e as Error).message)); return }
-  ui.rest = { ...r, changes: [...r.changes, ...changes(before, sheet)], left: [...r.left, ...played!.left.map(unheaded)], offered: offersOf({ ...played!, offered: r.offered.map(({ from, activity, name }) => ({ from, activity, name })) }) }
+  ui.rest = { ...r, changes: [...r.changes, ...changes(before, sheet)], left: [...r.left, ...played!.left], offered: offersOf({ ...played!, offered: r.offered.map(({ from, activity, name }) => ({ from, activity, name })) }) }
   render()
 }
 

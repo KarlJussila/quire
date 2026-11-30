@@ -1,6 +1,6 @@
 {
   "id": "feature:warlock/contact-patron@2024",
-  "name": "Level 9: Contact Patron",
+  "name": "Contact Patron",
   "source": {
     "book": "srd24"
   },

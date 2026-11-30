@@ -69,6 +69,10 @@ A feature's key sits under the one entity that offers it:
 
 The id is only a name: the engine never reads a class from it (see below).
 
+An entity's `name` is the thing's own name, without the heading a book sets
+it under: "Fast Hands", not "Level 3: Fast Hands". The level it comes at is in
+the class's `levels`.
+
 A later book's rewrite of something shares its id and wins ("Loading"
 below), and the reprint-override warnings for it are expected. Only the
 2014/2024 split gets `@2024` ids. A subrace that a later book makes a full
