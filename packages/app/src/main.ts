@@ -211,6 +211,11 @@ document.addEventListener('click', (e) => {
   const el = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')
   if (!el || (el as HTMLButtonElement).disabled) return
   const d = el.dataset
+  // A row opened or cast from stays where it was, clear of the bars stuck at the top.
+  const anchor = d.act === 'open' && d.k ? `[data-act="open"][data-k="${CSS.escape(d.k)}"]`
+    : d.act === 'cast' && d.from ? (document.querySelector(`[data-act="open"][data-k="s:${CSS.escape(d.from)}"]`) ? `[data-act="open"][data-k="s:${CSS.escape(d.from)}"]` : undefined) : undefined
+  const was = anchor ? document.querySelector(anchor)?.getBoundingClientRect().top : undefined
+  queueMicrotask(() => { if (anchor && was !== undefined) keepInView(anchor, was) })
   switch (d.act) {
     case 'tab': goTab(d.t!); break
     case 'filt': (ui as unknown as Record<string, string>)[d.g!] = d.v!; render(); break
@@ -278,6 +283,25 @@ NARROW.addEventListener('change', () => { if (sheet) render() })
 // hit points scroll away the tab bar carries them, with the ribbons, along the top.
 // Each tab keeps where it was scrolled to. A tab not yet seen opens at its heading, just under the bar that stays in view.
 const tabScroll: Record<string, number> = {}
+// The bottom edge of whatever is stuck to the top of the window: the tab bar, and on a wide
+// window the open tab's heading.
+function stuckBottom() {
+  let b = 0
+  for (const el of document.querySelectorAll<HTMLElement>('#tabbar, #panel > .tabhead')) {
+    const r = el.getBoundingClientRect(), pos = getComputedStyle(el).position
+    if ((pos === 'sticky' || pos === 'fixed') && r.top <= parseFloat(getComputedStyle(el).top || '0') + 1) b = Math.max(b, r.bottom)
+  }
+  return b
+}
+function keepInView(sel: string, was: number) {
+  const el = document.querySelector(sel)
+  if (!el) return
+  const now = el.getBoundingClientRect().top
+  if (Math.abs(now - was) > 1) scrollBy({ top: now - was })
+  const under = stuckBottom() + 8 - el.getBoundingClientRect().top
+  if (under > 0) scrollBy({ top: -under })
+}
+
 function goTab(t: string) {
   const below = () => (document.getElementById('tabbar')?.getBoundingClientRect().bottom ?? 0) + 8
   // The tab already open goes back to its top: its heading, filters, and search.
