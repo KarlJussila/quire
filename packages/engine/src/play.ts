@@ -167,6 +167,12 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
       if (!endState(o.endState.state, levels, id)) say('the state it ends')
       return
     }
+    // Moving is the player's to do: how far, and whether it provokes, said plainly. Tactical Shift's half speed.
+    if (plain(o.move)) {
+      const n = o.move.distance === undefined ? undefined : number(o.move.distance, id, event)
+      const how = o.move.kind === 'move' || typeof o.move.kind !== 'string' ? 'move' : o.move.kind
+      return say(`${how}${n !== undefined ? ` up to ${n} ft` : ''}${o.move.provokes === false ? ' without provoking Opportunity Attacks' : ''}`)
+    }
     // An activity it lets the character take, which the player takes: Adrenaline Rush's Dash.
     if (Array.isArray(o.runs)) return say(`take ${o.runs.map((r) => plain(r) && typeof r.activity === 'string'
       ? (r.activity.includes(':') ? nameOf(r.activity) : r.activity.replace(/-/g, ' ')) : 'the activity').join(' and ')}`)

@@ -276,12 +276,18 @@ NARROW.addEventListener('change', () => { if (sheet) render() })
 // Each tab keeps where it was scrolled to. A tab not yet seen opens at its heading, just under the bar that stays in view.
 const tabScroll: Record<string, number> = {}
 function goTab(t: string) {
+  const below = () => (document.getElementById('tabbar')?.getBoundingClientRect().bottom ?? 0) + 8
+  // The tab already open goes back to its top: its heading, filters, and search.
+  if (t === ui.tab) {
+    const panel = document.getElementById('panel')
+    if (panel) scrollTo({ top: Math.max(0, scrollY + panel.getBoundingClientRect().top - below()), behavior: 'smooth' })
+    return
+  }
   tabScroll[ui.tab] = scrollY
   ui.tab = t
   render()
   if (tabScroll[t] !== undefined) { scrollTo({ top: tabScroll[t] }); return }
   const head = document.querySelector('#panel .tabhead') ?? document.getElementById('panel')
-  const below = () => (document.getElementById('tabbar')?.getBoundingClientRect().bottom ?? 0) + 8
   // The tabs open the top of their page, with the ribbons and the heading in view.
   if (head && head.getBoundingClientRect().top < below()) scrollTo({ top: 0 })
 }

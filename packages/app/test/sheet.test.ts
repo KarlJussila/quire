@@ -31,5 +31,5 @@ test('pools that start empty are empty until play fills them', () => {
 })
 
 test('the turn\'s pools come from the rules, named from their keys', () => {
-  assert.deepEqual(sheet.turn.map((t) => t.name), ['Action', 'Bonus Action', 'Reaction'])
+  assert.deepEqual(sheet.turn.map((t) => t.name), ['Action', 'Bonus Action', 'Reaction', 'Movement'])
 })

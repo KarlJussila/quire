@@ -208,6 +208,10 @@ test("a spell's attacks and saves use the numbers of what it is cast through, an
   assert.equal(got.attacks().filter((a) => a.id === 'spell:fire-bolt@2024').length, 1)
   const fireball = got.saves().find((s) => s.id === 'spell:fireball@2024')!
   assert.deepEqual([fireball.dc, fireball.ability, fireball.damage[0].amount, fireball.otherwise], [19, ['ability:dex'], '8d6', 'half'])
+  // Worked out with a higher slot: a 5th-level Fireball's 10d6 and six rays; a spell above the slot can't be cast with it
+  assert.equal(got.saves(5).find((s) => s.id === 'spell:fireball@2024')!.damage[0].amount, '10d6')
+  assert.equal(got.attacks(5).find((a) => a.id === 'spell:scorching-ray@2024')!.times, 6)
+  assert.equal(got.saves(2).some((s) => s.id === 'spell:fireball@2024'), false)
   // Sacred Flame from Magic Initiate, with Wisdom picked as its spellcasting ability
   assert.equal(got.saves().find((s) => s.id === 'spell:sacred-flame@2024')!.dc, 15)
 })

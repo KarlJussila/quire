@@ -129,7 +129,8 @@ type Value =
              | "against" | "spent" | "amount" | "excess" | "remaining" } // in an emits entry: what the engine settled
   | { stored: string }                        // in an emits entry: a stored field of what it covers, by path: "delivery.save.kind"
   | { result: string }                        // what an earlier outcome (by key) rolled or dealt
-  | { speed: "in-use"; of?: Role }            // the speed the creature is moving with
+  | { speed: "in-use"; of?: Role }            // the speed the creature is moving with: the engine knows it only
+                                            // for a creature with one speed, which can only be moving with that one
   | { sum: Value[] } | { max: Value[] } | { min: Value[] }
   | { times: Value; by: Value }
   | { divide: Value; by: number; round: "down" | "up" }

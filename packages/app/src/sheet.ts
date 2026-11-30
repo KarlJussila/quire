@@ -19,6 +19,8 @@ export const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)
 
 export interface RollView { total: number; advantage: string[]; disadvantage: string[]; atTimes: string[] }
 export interface PoolView { key: string; name: string; max: number; current: number; die?: string; recovers: string[]; from: string[]
+  /** For a pool that holds things (a spellbook): their names, and what they are, as "17 Spells". */
+  holds?: { ids: string[]; names: string[]; count: string }
   /** For the rules' own pools: whether it belongs in view now (marked, spent by an activity, or a rule of it applies now). */
   shown?: boolean }
 export interface DamageView { dice: string; type: string; label: string }
@@ -30,7 +32,9 @@ export interface AttackView { id: string; key: string; name: string; source: str
   /** The activity's own name, where what makes it makes more than one attack. */
   variant?: string; text: string }
 export interface SaveView { id: string; key: string; name: string; source: string; dc: number; ability: string; damage: DamageView[]; half: boolean; text: string }
-export interface ActivityView { id: string; key: string; name: string; source: string; costs: string[]; pool?: PoolView; text?: string; time?: string }
+export interface ActivityView { id: string; key: string; name: string; source: string; costs: string[]; pool?: PoolView; text?: string; time?: string
+  /** What it gives the one using it, as the engine works it out: Second Wind's "Regain 1d10+5 Hit Points". */
+  does?: string }
 export interface SpellView {
   id: string; name: string; level: number; school: string; time: string; range: string; duration: string; concentration: boolean
   components: string; ritual: boolean; hit?: RollView; dc?: { dc: number; ability: string }; damage: DamageView[]; text: string; how: string; pool?: PoolView
@@ -39,6 +43,9 @@ export interface SpellView {
   /** The ways to cast it: its own casting first, then the variants rules add (a ritual, Metamagic), each by its
    *  activity's key, with the ability it is cast with where it has several, and whether it spends a spell slot. */
   casts: { key: string; label: string; ability?: string; slotted: boolean; costs: string[]; time?: string; range: string; duration: string }[]
+  /** What it does cast with a higher slot, at each level where that differs from its lowest: Lightning Bolt's 10d6 with a 5th.
+   *  Worked out when first read, since it works out every spell again at each slot level. */
+  readonly bySlot: { level: number; damage: DamageView[]; times?: number }[]
 }
 export interface FeatureView { id: string; name: string; source: string; text: string; pools: PoolView[]
   /** The class levels it was gained at. */
@@ -79,6 +86,9 @@ export interface Sheet {
   other: ActivityView[]
   spellcasting: { source: string; ability: string; dc: unknown; attack: unknown }[]
   slots: { level: number; pool: PoolView }[]
+  /** The character's picks of spells (those prepared, a feat's), and what its items hold of them (a spellbook's):
+   *  each with how many are picked of how many it may pick, and their names. */
+  spellPicks: { name: string; count: number; of?: number; names: string[] }[]
   spells: SpellView[]
   /** Pools shown beside the spells: those a spell's casting can spend that aren't slots or the turn's. */
   spellPools: PoolView[]
@@ -205,11 +215,18 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     const a = activityOf(id, key)
     return a ? costKeys(a.activity).find((k) => turnKeys.includes(k)) : undefined
   }
+  // The hit points an activity's outcomes give its user, with the amounts the engine works out.
+  const doesOf = (id: string, a: O): string => list(a.outcomes).flatMap((o) => {
+    if (!plain(o) || o.to !== 'self' || o.when !== undefined) return []
+    const amount = (v: unknown) => { const n = out.evaluate(v, id); return typeof n === 'number' || typeof n === 'string' ? String(n) : undefined }
+    const heal = plain(o.heal) ? amount(o.heal.amount) : undefined, temp = plain(o.tempHp) ? amount(o.tempHp.amount) : undefined
+    return [...heal ? [`Regain ${heal} Hit Points`] : [], ...temp ? [`${temp} Temporary Hit Points`] : []]
+  }).join(' · ')
   const activityView = (from: { id: string; entity: Entity }, a: O): ActivityView => {
     const pool = typeof a.key === 'string' ? poolBy.get(a.key) : undefined
     const t = costKeys(a).find((k) => turnKeys.includes(k))
     return { id: from.id, key: String(a.key), name: typeof a.name === 'string' ? a.name : unheaded(String(from.entity.name)), source: unheaded(String(from.entity.name)),
-      costs: costWords(a), ...pool && { pool: poolView(pool) }, text: textOf(from.entity), ...t && { time: titled(t) } }
+      costs: costWords(a), ...pool && { pool: poolView(pool) }, text: textOf(from.entity), ...t && { time: titled(t) }, ...doesOf(from.id, a) && { does: doesOf(from.id, a) } }
   }
   // What the character itself does: a rule every creature has is one of the standard actions, listed by name.
   const own = activities.filter(({ from, activity }) => !isSpell(from.id) && (activity.cost !== undefined || activity.uses !== undefined) && !attacks.some((x) => x.id === from.id && x.key === activity.key) && !saves.some((x) => x.id === from.id && x.key === activity.key))
@@ -248,6 +265,21 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     return t ? titled(t) : ''
   }
   const componentsOf = (c: unknown): string => !plain(c) ? '' : [c.verbal && 'V', c.somatic && 'S', c.material && `M (${plain(c.material) ? c.material.text : ''})`].filter(Boolean).join(', ')
+  // Each spell's casting worked out at each slot level the character has, where the engine shows it doing more.
+  const slotLevelsHeld = [...new Set(allPools.filter((p) => p.group === 'spell-slots' && typeof p.values?.level === 'number').map((p) => p.values!.level as number))].sort((a, b) => a - b)
+  let atSlotMap: Map<string, SpellView['bySlot']> | undefined
+  const atSlot = () => atSlotMap ??= workAtSlots()
+  const workAtSlots = () => { const atSlot = new Map<string, SpellView['bySlot']>()
+  for (const level of slotLevelsHeld) {
+    const done = new Set<string>()
+    for (const x of [...out.attacks(level), ...out.saves(level)]) {
+      if (!isSpell(x.id) || x.key !== 'cast' || done.has(x.id)) continue
+      done.add(x.id)
+      const times = 'times' in x ? x.times : undefined
+      atSlot.set(x.id, [...atSlot.get(x.id) ?? [], { level, damage: damageOf(x.damage), ...times && { times } }])
+    }
+  }
+  return atSlot }
   const held = out.spells()
   const seenSpell = new Set<string>()
   const spells: SpellView[] = []
@@ -271,7 +303,9 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     spells.push({ id: e.id, name: String(e.name), level: typeof e.level === 'number' ? e.level : 0, school: nameOf(e.school), time: timeWords(cast), range: rangeOf(cast),
       duration: durationOf(cast?.duration), concentration: !!cast?.concentration, components: componentsOf(e.components), ritual: !!e.ritual,
       ...atk && { hit: atk.hit }, ...sv && { dc: { dc: sv.dc, ability: sv.ability } }, damage: atk?.damage ?? sv?.damage ?? [], text: textOf(e), how: titled(h.how),
-      ...pool && { pool: poolView(pool) }, times: [...spellTimes.get(e.id) ?? []], casts })
+      ...pool && { pool: poolView(pool) }, times: [...spellTimes.get(e.id) ?? []], casts,
+      get bySlot() { return (atSlot().get(e.id) ?? []).filter((x) => x.level > (typeof e.level === 'number' ? e.level : 0)
+        && JSON.stringify([x.damage, x.times]) !== JSON.stringify([atk?.damage ?? sv?.damage ?? [], atk?.times])) } })
   }
   spells.sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
   // A class's spellcasting first, then what a species or feat gives.
@@ -343,24 +377,44 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     ] as [string, string][]).filter(([, v]) => v)
   }
 
+  // What a pool holds, as names in order of level where they have one, and how many of what kind.
+  const heldOf = (ids: string[]): NonNullable<PoolView['holds']> => {
+    const level = (id: string) => { const l = entity(id)?.level; return typeof l === 'number' ? l : 0 }
+    const names = [...ids].sort((a, b) => level(a) - level(b) || nameOf(a).localeCompare(nameOf(b))).map(nameOf)
+    const kinds = [...new Set(ids.map(kindOf))]
+    return { ids, names, count: `${ids.length}${kinds.length === 1 ? ` ${titled(kinds[0])}${ids.length === 1 ? '' : 's'}` : ''}` }
+  }
   const inventory = (character.inventory ?? []) as O[]
   const items: ItemView[] = out.items().map((i, index) => {
     const e = entity(i.id)
     return { index, id: i.id, name: i.name, quantity: typeof i.carried.quantity === 'number' ? i.carried.quantity : 1, ...typeof e?.weight === 'number' && { weight: e.weight },
       type: nameOf(list(e?.group)[0]) || titled(kindOf(i.id)), worn: !!i.carried.worn, held: !!i.carried.held, attuned: !!i.carried.attuned,
       attunable: e?.attunement !== undefined && e.attunement !== false, text: textOf(e),
-      pools: Object.entries(i.pools).map(([key, p]) => ({ key, name: titled(key), max: typeof p.max === 'number' ? p.max : 0, current: typeof p.current === 'number' ? p.current : 0, recovers: [], from: [i.id] })),
+      pools: Object.entries(i.pools).map(([key, p]) => ({ key, name: titled(key), max: typeof p.max === 'number' ? p.max : 0, current: typeof p.current === 'number' ? p.current : 0, recovers: [], from: [i.id],
+        ...p.holds && { holds: heldOf(p.holds) } })),
       facts: factsOf(e) }
   }).map((v) => {
     // A line to read without opening the row: what it deals, its armor class, its charges.
     const fact = (k: string) => v.facts.find(([n]) => n === k)?.[1]
     const ac = fact('Armor Class')
-    const stats = [fact('Damage'), fact('Properties'), ac && `AC ${ac}`, ...v.pools.map((p) => `${p.name} ${p.current}/${p.max}`)].filter(Boolean).join(' · ')
+    const stats = [fact('Damage'), fact('Properties'), ac && `AC ${ac}`, ...v.pools.map((p) => p.holds ? `${p.name}: ${p.holds.count}` : `${p.name} ${p.current}/${p.max}`)].filter(Boolean).join(' · ')
     // Without statistics to show, the first sentence of its text.
     const brief = stats || (/^[^.\n]{1,120}[.]/.exec(v.text.trim())?.[0] ?? '')
     return { ...v, brief, type: v.type === v.name ? '' : v.type }
   })
   void inventory
+
+  const pickedIds = (p: unknown): string[] => (Array.isArray(p) ? p : typeof p === 'string' ? [p] : plain(p) ? Object.keys(p) : []).filter((x): x is string => typeof x === 'string')
+  const spellPicks: Sheet['spellPicks'] = [
+    // A class's picks first, as the spellcasting strip has them.
+    ...out.choices().filter((c) => !(c.at && 'holds' in c.at) && pickedIds(c.picked).some(isSpell))
+      .sort((a, b) => Number(kindOf(b.from) === 'class') - Number(kindOf(a.from) === 'class')).map((c) => {
+      const ids = pickedIds(c.picked), source = nameOf(c.from.split(' ')[0])
+      return { name: c.name.includes(source) ? c.name : `${c.name} (${source})`, count: ids.length, ...c.count?.atMost !== undefined && { of: c.count.atMost }, names: heldOf(ids).names }
+    }),
+    ...items.flatMap((i) => i.pools.filter((p) => p.holds?.ids.some(isSpell))
+      .map((p) => ({ name: p.name === i.name ? i.name : `${i.name}: ${p.name}`, count: p.holds!.names.length, names: p.holds!.names }))),
+  ]
 
   // The rest -----------------------------------------------------------------------------
   const abilities = ofKind('ability').map((a) => {
@@ -417,6 +471,7 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     conditions: ofKind('condition').map((c) => ({ id: c.id, name: String(c.name), text: textOf(c), ...typeof c.maxLevel === 'number' && { levels: c.maxLevel } })),
     rests, turn, attacks, other,
     spellcasting,
+    spellPicks,
     slots: slotPools.map((p) => ({ level: p.values!.level as number, pool: poolView(p) })).sort((a, b) => a.level - b.level),
     spells, spellPools, poolUses,
     pools: ruled.map(ruledView),

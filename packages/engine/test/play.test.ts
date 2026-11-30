@@ -107,3 +107,10 @@ test('a quickened spell takes a bonus action and sorcery points in place of its 
   assert.equal(left(cast, 'bonus-action'), 0)
   assert.equal(left(cast, 'action'), 1)
 })
+
+test("a move an activity gives is the player's, said with how far: Tactical Shift's half speed", () => {
+  const kara = JSON.parse(readFileSync(new URL('./characters/fighter-5.json', import.meta.url), 'utf8')) as Character
+  const books = loadDirs((kara.bundles as string[]).map(bundleDir))
+  const used = use(books, kara, { from: 'feature:fighter/second-wind@2024', activity: 'second-wind' }, () => 1)
+  assert.deepEqual(used.left, ['Level 1: Second Wind: move up to 15 ft without provoking Opportunity Attacks'])
+})

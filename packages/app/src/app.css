@@ -142,6 +142,12 @@
 .putog::before{content:"▸ ";font-style:normal;color:var(--blue)}
 .putog[aria-expanded="true"]::before{content:"▾ "}
 .putog:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.acts .does{display:block;font-size:14px;color:var(--ink-2);line-height:1.3}
+.picked{margin:0 0 10px}
+.picked div{padding:4px 0;border-top:1px solid var(--rule-soft)}
+.picked dt{font-weight:600}
+.picked dt .ab{font-weight:400;margin-left:4px}
+.picked dd{margin:2px 0 0;color:var(--ink-2)}
 /* Casting: the slot on the row's button, and the open row's picks of a way and a slot, then what it spends */
 .usebtn .lvl{font-variant-caps:normal;font-size:12px;letter-spacing:0}
 .castp{margin:6px 0 8px;padding:2px 0 10px;border-bottom:1px dashed var(--rule)}
@@ -153,6 +159,7 @@
 .seg:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .castp .go{margin-top:8px}
 .castp .castgo{padding:4px 12px 5px;border-color:var(--blue);color:var(--blue)}
+.castp .go .eff{margin-right:2px}
 .castp .go .ab{font-variant-caps:normal;letter-spacing:0;font-style:italic;font-size:15px}
 @media (max-width:640px){
   /* Fingers, not pointers: every control in a row is at least 36px tall. */
@@ -177,7 +184,19 @@
   .filt.lv button{min-width:40px;min-height:36px;padding:4px 6px}
   .tray.min{padding-top:2px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 2px)}
   .tray.min .launch{min-height:30px;padding:3px 4px}
+  .tray.min .find{display:inline-flex;align-items:center;min-height:30px;order:1}
+  /* A row's name opens it from a finger-sized target, and the pips that mend a count stand apart from Use. */
+  .acts .sname,.acts .pip{position:relative}
+  .acts .sname::before{content:"";position:absolute;inset:-8px -4px}
+  .acts .pip::before{content:"";position:absolute;inset:-4px}
+  .acts .use .pips{margin-right:12px;padding-right:12px;border-right:1px solid var(--rule)}
+  /* Six to a row, Cantrip two wide: every level in two rows. */
+  .filt.lv{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
+  .filt.lv button{min-width:0;text-align:center}
+  .filt.lv button:nth-child(2){grid-column:span 2}
 }
+.tray .find{all:unset;display:none;cursor:pointer;color:var(--paper);font-variant-caps:all-small-caps;letter-spacing:.1em;font-size:15px;padding:3px 4px}
+.tray .find .ab{font-variant-caps:normal;letter-spacing:0;font-style:italic;opacity:.8}
 /* Desktop: a tab's heading and filters stay in view under the bar as its list scrolls. */
 @media (min-width:1181px){
   #panel>.tabhead{position:sticky;top:36px;z-index:5;background:var(--paper);padding:10px 0 8px;margin-bottom:6px;box-shadow:0 1px 0 var(--rule-soft)}

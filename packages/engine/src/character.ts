@@ -173,7 +173,9 @@ export interface Pool {
 }
 
 /** A pool an item carried has, such as a wand's charges: what it spent is kept with the item. */
-export interface ItemPool { max: unknown; spent: number; current: unknown; recover: O[] }
+export interface ItemPool { max: unknown; spent: number; current: unknown; recover: O[]
+  /** What the carried item keeps in it, by id, for a pool that holds things: a spellbook's spells. */
+  holds?: string[] }
 
 export interface WorkedOut {
   /** Levels per class, under the class's id with and without its edition, and `total`. */
@@ -184,10 +186,11 @@ export interface WorkedOut {
   /** What a roll adds to its die: `roll({roll: "roll:save", ability: "ability:wis"})`. The fields are the
    *  roll event's (`roll`, `ability`, `skill`), and every loaded rule that changes such a roll's total applies. */
   roll(fields: O): Roll
-  /** Every attack the character's items, rules, features, and spells give it. */
-  attacks(): Attack[]
-  /** Every activity of the character's that forces a save. */
-  saves(): Save[]
+  /** Every attack the character's items, rules, features, and spells give it. With `slot`, each spell cast with a
+   *  spell slot is worked out as cast with a slot of that level, and one of a higher level is left out. */
+  attacks(slot?: number): Attack[]
+  /** Every activity of the character's that forces a save; `slot` as for `attacks`. */
+  saves(slot?: number): Save[]
   /** Every activity the character has, its spells' among them, each as its other rules change it. */
   activities(): { from: Gained; activity: O }[]
   /** Each carried item, with how it is carried and its own pools (charges). */
@@ -823,7 +826,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       if (!plain(effect) || effect.type !== 'resource' || typeof effect.key !== 'string') continue
       const max = effect.max === undefined ? 'unlimited' : value(effect.max, g)
       const spent = spentOf(effect.key, max, effect.start === undefined ? undefined : value(effect.start, g), (g.carried?.spent ?? {}) as Record<string, number>)
-      out[effect.key] = { max, spent, current: typeof max === 'number' ? Math.max(0, max - spent) : max, recover: list(effect.recover).filter(plain) }
+      const holds = list(plain(g.carried?.holds) ? g.carried.holds[effect.key] : undefined).map((h) => (plain(h) ? h.id : h)).filter((h): h is string => typeof h === 'string')
+      out[effect.key] = { max, spent, current: typeof max === 'number' ? Math.max(0, max - spent) : max, recover: list(effect.recover).filter(plain), ...holds.length && { holds } }
     }
     return out
   }
@@ -860,6 +864,12 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     if (typeof v === 'string') return DICE.test(v) || v === 'unlimited' || !PATH.test(v) ? v : read(v)
     if (!plain(v)) throw new Unknown(`the value ${JSON.stringify(v)}`)
     if (typeof v.kind === 'string') return v // a filter, kept as written: the spells a class prepares from
+    // The speed being moved with: a creature with one speed can only be moving with that one.
+    if (v.speed === 'in-use' && (v.of === undefined || v.of === 'self')) {
+      const speeds = Object.values((read('speeds') ?? {}) as Record<string, O>).map((x) => x.speed).filter((x) => typeof x === 'number' && x > 0)
+      if (speeds.length !== 1) throw new Unknown('the speed being moved with, which only play knows')
+      return speeds[0]
+    }
     if ('sum' in v && Array.isArray(v.sum)) {
       // Dice stay dice, with the numbers added up after them: "1d6+3"
       const parts = v.sum.map((x) => value(x, holder) ?? 0)
@@ -1330,7 +1340,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       || Object.entries(v).some(([k, x]) => k !== 'damage' && deals(x, types)))
   /** Every activity the character has, with the changes its other rules make to it. A change with a `variant`
    *  adds the changed activity beside the original, as another way to use it; variants don't combine with each other. */
-  const activities = (): { from: Gained; activity: O }[] => {
+  const activities = (slot?: number): { from: Gained; activity: O }[] => {
     const changes = gained.flatMap((h) => effectsOf(h).filter((e): e is O => plain(e) && e.type === 'change' && e.to === undefined
       && plain(e.of) && e.of.kind === 'activity').map((effect) => ({ h, effect })))
     const out: { from: Gained; activity: O }[] = []
@@ -1346,7 +1356,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       const rules = list(o.zone.on).filter((r): r is O => plain(r) && plain(r.step))
       return rules.map((r, i) => part(r.step, `zone${rules.length > 1 ? `-${i + 1}` : ''}`))
     })
-    for (const g of [...gained, ...castings()])
+    for (const g of [...gained, ...castings(slot)])
       for (const a of list(g.entity.activities).flatMap((x) => [x, ...given(x)])) {
         if (!plain(a)) continue
         // The activity with every plain change, then one more form for each change that adds a variant of it.
@@ -1382,11 +1392,11 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     return out
   }
 
-  const attacks = (): Attack[] => {
+  const attacks = (slot?: number): Attack[] => {
     const out: Attack[] = []
     // Each carried weapon's attacks, for a spell made with one of them.
     const madeWith = new Map<Attack, Gained>()
-    for (const { from: g, activity: a } of activities()) {
+    for (const { from: g, activity: a } of activities(slot)) {
         const atk = plain(a.delivery) ? a.delivery.attack : undefined
         if (!plain(atk)) continue
         try {
@@ -1477,9 +1487,9 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   }
   const castingDc = (g: Gained): number => casting(g, 'dc')
 
-  const saves = (): Save[] => {
+  const saves = (slot?: number): Save[] => {
     const out: Save[] = []
-    for (const { from: g, activity: a } of activities()) {
+    for (const { from: g, activity: a } of activities(slot)) {
       const save = plain(a.delivery) ? a.delivery.save : undefined
       if (!plain(save) || save.by === 'self') continue
       try {
@@ -1497,7 +1507,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   }
 
   /** Each spell the character has, once for each spellcasting ability it is cast with, as something its activities come from. */
-  const castings = (): Gained[] => {
+  const castings = (at?: number): Gained[] => {
     const entries = (read('spellcasting') ?? {}) as Record<string, O>
     const out: Gained[] = []
     // A spell cast with a slot is cast with the lowest the character has of its level or higher: a Warlock's are all one level.
@@ -1520,11 +1530,14 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       if (typeof entity.level === 'number' && entity.level > 0 && h.how !== 'innate')
         entity = { ...entity, activities: list(entity.activities).map((a) => plain(a) && a.key === 'cast'
           && !list(a.cost).some((c) => plain(c) && c.resource === slotCost.resource) ? { ...a, cost: [...list(a.cost), slotCost] } : a) }
+      // Worked out at a slot level: a spell cast with a slot is cast at it, and one above it can't be.
+      const slotted = typeof entity.level === 'number' && entity.level > 0 && h.how !== 'innate' && h.castAt === undefined
+      if (at !== undefined && slotted && (entity.level as number) > at) continue
       const cls = h.countsAs ?? gained.find((x) => x.id === h.from)?.class
       const ability = h.ability ?? (cls ? entries[untagged(cls)]?.ability as string | undefined : undefined)
       if (out.some((c) => c.id === entity.id && c.ability === ability)) continue
       out.push({ id: entity.id, from: h.from, entity, picks: {}, how: h.how, ...cls && { class: cls }, ...ability && { ability },
-        ...typeof entity.level === 'number' && { slot: h.castAt ?? (entity.level > 0 && h.how !== 'innate' ? slotFor(entity.level) : entity.level) } })
+        ...typeof entity.level === 'number' && { slot: h.castAt ?? (slotted ? at ?? slotFor(entity.level as number) : entity.level) } })
     }
     return out
   }
@@ -1851,7 +1864,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   }
 
   return {
-    levels, gained, unevaluated, picks, choices, roll, attacks, saves, activities, entity: (id) => gained.find((g) => matches(id, g.id))?.entity ?? changedById(id), defenses, sight, spells, items,
+    levels, gained, unevaluated, picks, choices, roll, attacks, saves, activities: () => activities(), entity: (id) => gained.find((g) => matches(id, g.id))?.entity ?? changedById(id), defenses, sight, spells, items,
     evaluate: (v, id, event) => {
       const g = holderIn(id, event)
       if (!g) return undefined
