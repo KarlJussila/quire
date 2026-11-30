@@ -178,3 +178,7 @@
   .tray.min{padding-top:2px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 2px)}
   .tray.min .launch{min-height:30px;padding:3px 4px}
 }
+/* Desktop: a tab's heading and filters stay in view under the bar as its list scrolls. */
+@media (min-width:1181px){
+  #panel>.tabhead{position:sticky;top:36px;z-index:5;background:var(--paper);padding:10px 0 8px;margin-bottom:6px;box-shadow:0 1px 0 var(--rule-soft)}
+}
