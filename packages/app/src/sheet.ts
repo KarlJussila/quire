@@ -28,7 +28,7 @@ export interface AttackView { id: string; key: string; name: string; source: str
   /** The activity's own name, where what makes it makes more than one attack. */
   variant?: string; text: string }
 export interface SaveView { id: string; key: string; name: string; source: string; dc: number; ability: string; damage: DamageView[]; half: boolean; text: string }
-export interface ActivityView { id: string; key: string; name: string; source: string; costs: string[]; pool?: PoolView; text?: string }
+export interface ActivityView { id: string; key: string; name: string; source: string; costs: string[]; pool?: PoolView; text?: string; time?: string }
 export interface SpellView {
   id: string; name: string; level: number; school: string; time: string; range: string; duration: string; concentration: boolean
   components: string; ritual: boolean; hit?: RollView; dc?: { dc: number; ability: string }; damage: DamageView[]; text: string; how: string; pool?: PoolView
@@ -78,6 +78,8 @@ export interface Sheet {
   spells: SpellView[]
   /** Pools shown beside the spells: those a spell's casting can spend that aren't slots or the turn's. */
   spellPools: PoolView[]
+  /** What a character does with what its spells spend, such as converting sorcery points, by the pool. */
+  poolUses: { key: string; name: string; uses: ActivityView[] }[]
   /** The rest of the character's pools: the rules' own (hit dice, inspiration, death saves). */
   pools: PoolView[]
   /** Features under what they came from (a species, a background, a class), feats on their own; `kind` names the
@@ -201,8 +203,9 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   }
   const activityView = (from: { id: string; entity: Entity }, a: O): ActivityView => {
     const pool = typeof a.key === 'string' ? poolBy.get(a.key) : undefined
+    const t = costKeys(a).find((k) => turnKeys.includes(k))
     return { id: from.id, key: String(a.key), name: typeof a.name === 'string' ? a.name : unheaded(String(from.entity.name)), source: unheaded(String(from.entity.name)),
-      costs: costWords(a), ...pool && { pool: poolView(pool) }, text: textOf(from.entity) }
+      costs: costWords(a), ...pool && { pool: poolView(pool) }, text: textOf(from.entity), ...t && { time: titled(t) } }
   }
   // What the character itself does: a rule every creature has is one of the standard actions, listed by name.
   const own = activities.filter(({ from, activity }) => !isSpell(from.id) && (activity.cost !== undefined || activity.uses !== undefined) && !attacks.some((x) => x.id === from.id && x.key === activity.key) && !saves.some((x) => x.id === from.id && x.key === activity.key))
@@ -269,6 +272,18 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     .map(([id, s]) => ({ source: nameOf(id), ability: nameOf(s.ability), dc: s.dc, attack: s.attack }))
   const spellCostKeys = new Set(activities.filter(({ from }) => isSpell(from.id)).flatMap(({ activity }) => costKeys(activity)))
   const spellPools = allPools.filter((p) => spellCostKeys.has(p.key) && !turnKeys.includes(p.key) && p.group !== 'spell-slots').map(poolView)
+  // What else spends what spells spend, gathered by that pool on the Spells tab: with it, what the same features do
+  // with spell slots; spell slots' own last, for what spends a slot and nothing a spell spends.
+  const ownMoves = own.filter(({ from }) => !from.id.startsWith('rule:'))
+  const byPool = spellPools.map((p) => {
+    const spending = ownMoves.filter(({ activity }) => costKeys(activity).includes(p.key))
+    const sources = new Set(spending.map(({ from }) => from.id))
+    return { key: p.key, name: p.name, moves: ownMoves.filter(({ from, activity }) => costKeys(activity).includes(p.key) || (sources.has(from.id) && costKeys(activity).includes('spell-slots'))) }
+  })
+  const placed = new Set(byPool.flatMap((g) => g.moves))
+  const slotMoves = ownMoves.filter((m) => !placed.has(m) && costKeys(m.activity).includes('spell-slots'))
+  const poolUses = [...byPool, ...slotMoves.length ? [{ key: 'spell-slots', name: 'Spell Slots', moves: slotMoves }] : []]
+    .filter((g) => g.moves.length).map((g) => ({ key: g.key, name: g.name, uses: g.moves.map(({ from, activity }) => activityView(from, activity)) }))
 
   // Features ---------------------------------------------------------------------------
   // Each gained entity a player reads, under what it came from at the root: the species, the background, a class.
@@ -387,7 +402,7 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     rests, turn, attacks, other,
     spellcasting,
     slots: slotPools.map((p) => ({ level: p.values!.level as number, pool: poolView(p) })).sort((a, b) => a.level - b.level),
-    spells, spellPools,
+    spells, spellPools, poolUses,
     pools: ruled.map(ruledView),
     attacksPer,
     features: [...groups].map(([group, { kind, rows }]) => ({ group, kind, rows })),

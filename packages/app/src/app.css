@@ -135,3 +135,10 @@
 .fe .u{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
 .fe .pl{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .fe .pl .k{font-variant-caps:all-small-caps;letter-spacing:.06em;font-size:13px;color:var(--muted)}
+/* What spends the spells' pools, folded under the pools on the Spells tab */
+.puses{border-bottom:1px solid var(--rule-soft);margin-bottom:10px}
+.putog{all:unset;cursor:pointer;display:block;padding:6px 0 8px;font-style:italic;color:var(--muted)}
+.putog .k{font-style:normal;font-variant-caps:all-small-caps;letter-spacing:.1em;font-size:14px;color:var(--blue);margin-right:6px}
+.putog::before{content:"▸ ";font-style:normal;color:var(--blue)}
+.putog[aria-expanded="true"]::before{content:"▾ "}
+.putog:focus-visible{outline:2px solid var(--blue);outline-offset:2px}

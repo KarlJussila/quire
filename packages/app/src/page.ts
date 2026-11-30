@@ -134,10 +134,10 @@ const saveRow = (v: SaveView, ui: Ui) => {
   const k = `v:${v.id}:${v.key}`
   return `<div class="acts row"><span>${nameBtn(k, v.name, v.text, ui)}${v.source && v.source !== v.name ? `<span class="sub">${esc(v.source)}</span>` : ''}</span><span class="rng"></span><span class="hit">DC ${v.dc}</span><span>${v.damage.map((d) => dmgBtn(d, `${v.name} damage`)).join(' + ')}<span class="sub">${esc(v.ability)} save${v.half ? ', half on a success' : ''}</span></span><span class="nts"></span></div>${textBelow(k, v.text, ui)}`
 }
-const activityRow = (a: ActivityView, ui: Ui) => {
+const activityRow = (a: ActivityView, ui: Ui, timed = false) => {
   const k = `x:${a.id}:${a.key}`
   const left = a.pool ? a.pool.current : 1
-  const when = [...a.costs, ...a.pool?.recovers.map((r) => `Back ${r.startsWith('after ') ? r : `on ${r}`}`) ?? []]
+  const when = [...timed && a.time ? [a.time] : [], ...a.costs, ...a.pool?.recovers.map((r) => `Back ${r.startsWith('after ') ? r : `on ${r}`}`) ?? []]
   return `<div class="acts row"><span>${nameBtn(k, a.name, a.text ?? '', ui)}${a.source !== a.name ? `<span class="sub">${esc(a.source)}</span>` : ''}</span><span class="rng nts span">${esc(when.join(' · '))}</span><span class="use">${a.pool ? pips(a.pool) : ''}<button class="btn quiet usebtn" data-act="use" data-from="${esc(a.id)}" data-a="${esc(a.key)}" ${left ? '' : 'disabled'}>Use</button></span></div>${textBelow(k, a.text ?? '', ui)}`
 }
 
@@ -202,6 +202,8 @@ export function spells(s: Sheet, ui: Ui): string {
   <div class="search"><label for="spellFind">Search</label><input class="line" id="spellFind" placeholder="Your spells" value="${esc(ui.sq)}" autocomplete="off"></div>
   <div class="tstrip">${casting.map((c) => `<div><span class="k">${esc(c.source)}</span><span class="mid w">${esc(c.ability)}</span> <span class="small cast">DC ${num(c.dc)} · Attack ${typeof c.attack === 'number' ? signed(c.attack) : num(c.attack)}</span></div>`).join('')}
    ${s.spellPools.map((p) => `<div class="grow"><span class="k">${esc(p.name)}</span><span class="spl-sp">${p.max > 12 ? '' : `<span class="mid">${p.current}<small> / ${p.max}</small></span>`}${pips(p, 'dia')}</span></div>`).join('')}</div>
+  ${f === 'all' && !q ? s.poolUses.map((g) => { const k = `pu:${g.key}`, open = !!ui.open[k], names = [...new Set(g.uses.map((a) => a.source))]
+    return `<div class="puses"><button class="putog" data-act="open" data-k="${esc(k)}" aria-expanded="${open}"><span class="k">${esc(g.name)}</span> ${esc(names.join(', '))}</button>${open ? g.uses.map((a) => activityRow(a, ui, true)).join('') : ''}</div>` }).join('') : ''}
   <div id="spellList">`
   const hd = `<div class="sp hd"><span>Name</span><span>Time</span><span>Range</span><span>Hit / DC</span><span>Effect</span><span>Duration</span><span></span></div>`
   let any = false
