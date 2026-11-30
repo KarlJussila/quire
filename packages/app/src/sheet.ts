@@ -127,8 +127,13 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     const rank = (e: Entity) => typeof e.order === 'number' ? e.order : typeof e.cp === 'number' ? e.cp : 0
     return [...seen].sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)))
   }
-  const rollView = (r: Roll): RollView => ({ total: r.total, advantage: r.advantage.map(nameOf), disadvantage: r.disadvantage.map(nameOf),
-    atTimes: r.conditional.filter((c) => !c.id.startsWith('rule:')).map((c) => `${nameOf(c.id)}: ${c.message}`) })
+  const rolls: RollView[] = []
+  const rollView = (r: Roll): RollView => {
+    const v = { total: r.total, advantage: r.advantage.map(nameOf), disadvantage: r.disadvantage.map(nameOf),
+      atTimes: r.conditional.filter((c) => !c.id.startsWith('rule:')).map((c) => `${nameOf(c.id)}: ${c.message}`) }
+    rolls.push(v)
+    return v
+  }
 
   // Pools ------------------------------------------------------------------------------
   const allPools = out.pools()
@@ -471,7 +476,7 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   const items$ = out.items()
   const weight = Math.round(items$.reduce((n, i) => { const e = entity(i.id); const q = typeof i.carried.quantity === 'number' ? i.carried.quantity : 1; return n + (typeof e?.weight === 'number' ? e.weight * q : 0) }, 0) * 100) / 100
 
-  return {
+  const sheet: Sheet = {
     name: String(character.name ?? ''),
     ident: [`Level ${levels.total}`, character.species && nameOf(character.species.species), ...classes, character.background && nameOf(character.background.background)].filter(Boolean).join(' · '),
     level: levels.total,
@@ -501,4 +506,9 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     currency: currencies.map((c) => ({ id: c.id, name: String(c.symbol ?? c.name), amount: held$[c.id] ?? held$[c.id.replace(/@\d{4}$/, '')] ?? 0 })),
     unevaluated: out.unevaluated.length,
   }
+  // A note every roll on the sheet carries (a halfling's Luck on every d20) says nothing about any one roll; the
+  // feature that gives it says it once.
+  const everywhere = rolls[0]?.atTimes.filter((n) => rolls.every((r) => r.atTimes.includes(n))) ?? []
+  for (const r of rolls) r.atTimes = r.atTimes.filter((n) => !everywhere.includes(n))
+  return sheet
 }

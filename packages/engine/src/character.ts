@@ -19,6 +19,22 @@ type Picked = string | number | (string | number)[] | Record<string, number>
 type Picks = Record<string, Record<string, Picked>>
 interface Place { chosen?: Picks }
 
+
+/** A die-mod in words, for the note a roll carries: Luck's `reroll: {below: 2, mustUse: true}` is "reroll a 1, using
+ *  the new roll". */
+function diceSaid(how: Record<string, unknown>): string {
+  const parts: string[] = []
+  const r = how.reroll as { below?: number; mustUse?: boolean } | undefined
+  if (r && typeof r.below === 'number') {
+    const faces = Array.from({ length: r.below - 1 }, (_, k) => k + 1)
+    parts.push(`reroll ${faces.length <= 2 ? `a ${faces.join(' or ')}` : `a die below ${r.below}`}${r.mustUse ? ', using the new roll' : ''}`)
+  }
+  if (how.maximize) parts.push('the dice count as their highest')
+  if (how.extraDie) parts.push('roll one more die')
+  if (typeof how.times === 'number') parts.push(`roll each die ${how.times} times and add them`)
+  return parts.join('; ') || 'changes the dice'
+}
+
 export interface Character extends O, Place {
   abilities: Record<string, number>
   species?: { species: string } & Place
@@ -1241,7 +1257,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
           }
         } else if (effect.type === 'die-mod') {
           const { type, when, key, ...how } = effect
-          say = `changes the dice (${Object.keys(how).join(', ')})`; apply = () => out.dice.push({ id: g.id, ...how })
+          say = diceSaid(how); apply = () => out.dice.push({ id: g.id, ...how })
         } else if (effect.type === 'change' && effect.of === 'event' && plain(effect.set)) {
           const { total, die, criticalMinimum: crit } = effect.set
           if (plain(total) && ('$add' in total || '$subtract' in total)) {
