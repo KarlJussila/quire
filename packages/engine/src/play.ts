@@ -59,7 +59,7 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
 
   /** A number a rule gives, its dice rolled. */
   const number = (v: unknown, id: string, event?: O): number | undefined => {
-    const x = out().evaluate(v, id, event)
+    const x = typeof v === 'number' || (typeof v === 'string' && /^[\dd+\s-]+$/.test(v)) ? v : out().evaluate(v, id, event)
     if (typeof x === 'number') return x
     if (typeof x === 'string' && /^[\dd+\s-]+$/.test(x)) return roll(x)
     return undefined
@@ -130,6 +130,22 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
       const n = number(o.setHp, id, event)
       return n === undefined ? say('the hit points it sets') : setHp(n)
     }
+    if (plain(o.damage)) {
+      let n = number(o.damage.amount, id, event)
+      if (n === undefined) return say('the damage it deals')
+      // What the character resists, is immune to, or is vulnerable to changes damage of that type.
+      const type = o.damage.type
+      if (typeof type === 'string') {
+        const d = out().defenses()
+        const has = (ids: string[]) => ids.some((x) => x === 'all' || matches(x, type) || matches(type, x))
+        if (has(d.immune)) n = 0
+        else { if (has(d.resist)) n = Math.floor(n / 2); if (has(d.vulnerable)) n *= 2 }
+      }
+      // Temporary hit points are lost first.
+      const { current, temp } = hp()
+      const absorbed = Math.min(temp, n)
+      return setHp(current - (n - absorbed), temp - absorbed)
+    }
     if (plain(o.heal)) {
       const n = number(o.heal.amount, id, event)
       return n === undefined ? say('the hit points it restores') : setHp(hp().current + n)
@@ -151,7 +167,10 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
       if (!endState(o.endState.state, levels, id)) say('the state it ends')
       return
     }
-    say(`${Object.keys(o).filter((k) => !['to', 'key', 'when', 'otherwise'].includes(k)).join(', ')}, which play doesn't apply yet`)
+    // An activity it lets the character take, which the player takes: Adrenaline Rush's Dash.
+    if (Array.isArray(o.runs)) return say(`take ${o.runs.map((r) => plain(r) && typeof r.activity === 'string'
+      ? (r.activity.includes(':') ? nameOf(r.activity) : r.activity.replace(/-/g, ' ')) : 'the activity').join(' and ')}`)
+    say(`its ${Object.keys(o).filter((k) => !['to', 'key', 'when', 'otherwise', 'after'].includes(k)).join(', ')}`)
   }
 
   /** Recovers the pools that answer an event and runs the triggered rules that do. */
@@ -194,6 +213,14 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
   return { c, left, out, number, apply, happen, named: (name: string) => named(out(), name), hp, setHp, pool }
 }
 
+/** Applies one outcome to the character, as if a rule on the entity `from` gave it: the damage or healing a
+ *  player enters, `{damage: {amount: 7, type: "damage-type:fire"}}` or `{heal: {amount: 5}}`. */
+export function applyOutcome(catalog: Catalog, character: Character, outcome: O, from?: string, roll: Roller = rollDice): Played {
+  const s = session(catalog, character, roll)
+  s.apply({ ...outcome, to: 'self' }, from ?? s.out().gained[0]?.id ?? '')
+  return { character: s.c, offered: [], left: s.left }
+}
+
 /** What happens to a character when an event it answers happens: the pools its rules recover and its triggered rules. */
 export function happen(catalog: Catalog, character: Character, event: Happening, roll: Roller = rollDice): Played {
   const s = session(catalog, character, roll)
@@ -227,6 +254,12 @@ export function use(catalog: Catalog, character: Character, at: { from: string; 
       if (n === undefined) s.left.push(`${activity.name ?? at.activity}: the hit points it costs`)
       else s.setHp(s.hp().current - n)
     } else s.left.push(`${activity.name ?? at.activity}: a cost of ${Object.keys(cost).join(', ')}, which play doesn't pay yet`)
+  }
+  // Its own uses: an activity with `uses` spends one from the pool named after it.
+  if (plain(activity.uses)) {
+    const own = s.named(at.activity).find((p) => p.key === at.activity)
+    if (own && typeof own.current === 'number' && own.current < 1) throw new Error(`no uses of ${activity.name ?? at.activity} left`)
+    if (own) s.pool(own.key, 0, 1)
   }
   const event = { activity: at.activity, spent }
   for (const o of list(activity.outcomes)) s.apply(o, at.from, event)

@@ -2,9 +2,9 @@
 // engine, and draws it. A player's edit changes the saved character (hit points, spent pools,
 // states, inventory, currency) and the engine works it out again; nothing here decides a rule.
 
-import { assemble, workOut, changeItem, type Catalog, type Character, type Bundle, type Finding } from '@quire/engine'
-import { sheetOf, type Sheet } from './sheet.ts'
-import { left, right, tray, esc, type Ui } from './page.ts'
+import { assemble, workOut, changeItem, use, applyOutcome, type Catalog, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
+import { sheetOf, titled, type Sheet, type PoolView } from './sheet.ts'
+import { left, right, tray, restDialog, esc, type Ui, type RestUi } from './page.ts'
 
 const $ = (id: string) => document.getElementById(id)!
 const NARROW = matchMedia('(max-width:1180px)')
@@ -14,8 +14,10 @@ let file = ''
 let catalog: Catalog
 let character: Character
 let sheet: Sheet
-const ui: Ui = { tab: 'actions', afilt: 'all', sfilt: 'all', ifilt: 'all', ffilt: 'all', sq: '', fq: '', open: {}, condOpen: false, hpOpen: false, adv: 'normal', rolls: [], trayOpen: false }
-try { Object.assign(ui, JSON.parse(localStorage.getItem(UI_KEY) ?? '{}'), { rolls: [], open: {} }) } catch { /* the defaults */ }
+let out: WorkedOut
+const ui: Ui = { tab: 'actions', afilt: 'all', sfilt: 'all', ifilt: 'all', ffilt: 'all', sq: '', fq: '', iq: '', open: {}, condOpen: false, hpOpen: false, adv: 'normal', rolls: [], trayOpen: false }
+const kept = (u: Ui) => ({ ...u, rolls: [], open: {}, rest: undefined })
+try { Object.assign(ui, JSON.parse(localStorage.getItem(UI_KEY) ?? '{}'), kept(ui)) } catch { /* the defaults */ }
 
 const json = async <T>(url: string, init?: RequestInit): Promise<T> => {
   const r = await fetch(url, init)
@@ -45,7 +47,8 @@ const edit = (change: (c: Character) => Character, message?: string) => {
 }
 
 function work() {
-  sheet = sheetOf(catalog, character, workOut(catalog, character))
+  out = workOut(catalog, character)
+  sheet = sheetOf(catalog, character, out)
   render()
 }
 
@@ -58,9 +61,11 @@ function render() {
   $('right').innerHTML = right(sheet, ui, NARROW.matches)
   ;(document.querySelector('.book') as HTMLElement).dataset.tab = ui.tab
   renderTray()
+  $('dialogHost').innerHTML = restDialog(sheet, ui)
+  onScroll()
   if (focus) { const el = document.getElementById(focus) as HTMLInputElement | null; if (el) { el.focus(); if (caret != null && 'setSelectionRange' in el) try { el.setSelectionRange(caret, caret) } catch { /* not text */ } } }
   $('foot').innerHTML = sheet.unevaluated ? `${sheet.unevaluated} ${sheet.unevaluated === 1 ? 'rule' : 'rules'} the engine can't work out yet ${sheet.unevaluated === 1 ? 'is' : 'are'} left out of this sheet.` : ''
-  try { localStorage.setItem(UI_KEY, JSON.stringify({ ...ui, rolls: [], open: {} })) } catch { /* not kept */ }
+  try { localStorage.setItem(UI_KEY, JSON.stringify(kept(ui))) } catch { /* not kept */ }
 }
 const renderTray = () => { const t = $('tray'); t.className = `tray${ui.trayOpen ? '' : ' min'}`; t.innerHTML = tray(sheet, ui) }
 
@@ -73,7 +78,7 @@ function d20(bonus: number, label: string) {
   push({ label, total: nat + bonus, detail: `${detail} ${bonus < 0 ? '−' : '+'} ${Math.abs(bonus)}`, crit: nat === 20, fumble: nat === 1 })
   ui.adv = 'normal'
 }
-function dice(expr: string, label: string) {
+function dice(expr: string, label: string): number {
   let total = 0
   const detail: string[] = []
   for (const part of expr.replace(/\s/g, '').match(/[+-]?[^+-]+/g) ?? []) {
@@ -83,7 +88,10 @@ function dice(expr: string, label: string) {
     else { total += sign * Number(part.replace(/^[+-]/, '')); detail.push(`${sign < 0 ? '−' : '+'} ${part.replace(/^[+-]/, '')}`) }
   }
   push({ label, total, detail: `${expr}: ${detail.join(' ')}` })
+  return total
 }
+/** The engine's dice, rolled where the player sees them. */
+const roller = (label: string) => (expr: string) => dice(expr, label)
 function push(r: Ui['rolls'][number]) { ui.rolls.unshift(r); ui.rolls = ui.rolls.slice(0, 12); ui.trayOpen = true; renderTray() }
 
 let toastTimer = 0
@@ -114,6 +122,88 @@ const setLevel = (id: string, n: number) => edit((c) => {
   if (!c.states.length) delete c.states
   return c
 })
+
+// Play: the engine applies what the rules say; the sheet says what changed ------------------------
+const ORD = (l: number) => `${l}${l === 1 ? 'st' : l === 2 ? 'nd' : l === 3 ? 'rd' : 'th'}`
+/** Every pool on the sheet, by key, with the name the player knows it by. */
+const poolsOn = (s: Sheet): Map<string, { name: string; current: number }> => {
+  const m = new Map<string, { name: string; current: number }>()
+  const add = (p: PoolView, name = p.name) => { if (!m.has(p.key)) m.set(p.key, { name: p.die ? `${name} (${p.die})` : name, current: p.current }) }
+  for (const x of s.slots) add(x.pool, `${ORD(x.level)}-Level Spell Slots`)
+  for (const p of [...s.pools, ...s.spellPools, ...s.features.flatMap((g) => g.rows.flatMap((r) => r.pools)), ...s.turn.flatMap((t) => t.activities.flatMap((a) => a.pool ?? [])), ...s.other.flatMap((a) => a.pool ?? [])]) add(p)
+  for (const i of s.items) for (const p of i.pools) m.set(`${i.index}:${p.key}`, { name: `${i.name}: ${p.name}`, current: p.current })
+  return m
+}
+const changes = (a: Sheet, b: Sheet): string[] => {
+  const said: string[] = []
+  if (a.hp.current !== b.hp.current) said.push(`Hit Points ${a.hp.current} → ${b.hp.current}`)
+  if (a.hp.temp !== b.hp.temp) said.push(`Temporary Hit Points ${a.hp.temp} → ${b.hp.temp}`)
+  const pa = poolsOn(a), pb = poolsOn(b)
+  for (const [k, x] of pb) { const was = pa.get(k)?.current; if (was !== undefined && was !== x.current) said.push(`${x.name} ${was} → ${x.current}`) }
+  const st = (s: Sheet) => new Map(s.states.map((x) => [x.id, x]))
+  const sa = st(a), sb = st(b)
+  for (const [id, x] of sa) { const now = sb.get(id); if (!now) said.push(`${x.name} ended`); else if (now.level !== x.level) said.push(`${x.name} ${x.level ?? 1} → ${now.level ?? 1}`) }
+  for (const [id, x] of sb) if (!sa.has(id)) said.push(`${x.name}${x.level ? ` ${x.level}` : ''}`)
+  return said
+}
+/** What the turn's pools spent is the table's, not the saved character's: the sheet keeps no turns. */
+const withoutTurn = (c: Character) => {
+  const spent = { ...(c.spent as Record<string, number> | undefined) }
+  for (const t of sheet.turn) delete spent[t.key]
+  if (Object.keys(spent).length) c.spent = spent; else delete c.spent
+  return c
+}
+/** The activities an event made available, with the pools each can be paid from. */
+const offersOf = (played: Played): RestUi['offered'] => played.offered.map((o) => {
+  const a = out.activities().find((x) => x.from.id === o.from && x.activity.key === o.activity)?.activity
+  const names = (Array.isArray(a?.cost) ? a.cost : []).flatMap((c) => (c && typeof c === 'object' && typeof (c as { resource?: unknown }).resource === 'string' ? [(c as { resource: string }).resource] : []))
+  const pools = out.pools().filter((p) => names.some((n) => p.key === n || p.group === n)).map((p) => ({ key: p.key, ...p.die && { die: p.die }, current: typeof p.current === 'number' ? p.current : 0 }))
+  return { from: o.from, activity: o.activity, name: o.name ?? titled(o.activity), pools }
+})
+
+/** Plays something through the engine: the new character is saved, and what changed is said. */
+function play(run: (c: Character) => Played, message: string): Played | undefined {
+  const before = sheet
+  let played: Played | undefined
+  try {
+    edit((c) => withoutTurn((played = run(c)).character))
+  } catch (e) { toast(esc((e as Error).message)); return undefined }
+  const said = changes(before, sheet)
+  toast(esc([`${message}${said.length ? `: ${said.join(', ')}` : ''}.`, ...played!.left.length ? [`To do by hand: ${played!.left.join('; ')}.`] : []].join(' ')), true)
+  return played
+}
+function openRest(id: string, key: string) {
+  const r = sheet.rests.find((x) => x.id === id && x.key === key)
+  if (!r) return
+  // What it will change: the engine takes the rest on a copy, and the sheets are compared.
+  let preview: Played
+  try { preview = use(catalog, character, { from: id, activity: key }, () => 0) } catch (e) { toast(esc((e as Error).message)); return }
+  const after = sheetOf(catalog, withoutTurn(preview.character), workOut(catalog, preview.character))
+  ui.rest = { id, key, label: r.label, name: r.name, done: false, changes: changes(sheet, after), left: preview.left, offered: [] }
+  render()
+  ;(document.querySelector('.dialog .foot .btn:last-child') as HTMLElement | null)?.focus()
+}
+function takeRest() {
+  const r = ui.rest
+  if (!r) return
+  const before = sheet
+  let played: Played | undefined
+  try { edit((c) => withoutTurn((played = use(catalog, c, { from: r.id, activity: r.key }, roller(r.label))).character)) } catch (e) { toast(esc((e as Error).message)); return }
+  ui.rest = { ...r, done: true, changes: changes(before, sheet), left: played!.left, offered: offersOf(played!) }
+  render()
+}
+function offer(from: string, activity: string, pool?: string) {
+  const r = ui.rest
+  if (!r) return
+  const o = r.offered.find((x) => x.from === from && x.activity === activity)
+  const before = sheet
+  let played: Played | undefined
+  try {
+    edit((c) => withoutTurn((played = use(catalog, c, { from, activity, ...pool && { pools: Object.fromEntries((out.activities().find((x) => x.from.id === from && x.activity.key === activity)?.activity.cost as { resource?: string }[] | undefined ?? []).flatMap((c) => typeof c.resource === 'string' ? [[c.resource, pool]] : [])) } }, roller(o?.name ?? activity))).character))
+  } catch (e) { toast(esc((e as Error).message)); return }
+  ui.rest = { ...r, changes: [...r.changes, ...changes(before, sheet)], left: [...r.left, ...played!.left], offered: offersOf({ ...played!, offered: r.offered.map(({ from, activity, name }) => ({ from, activity, name })) }) }
+  render()
+}
 
 // Events --------------------------------------------------------------------------------------
 document.addEventListener('click', (e) => {
@@ -147,6 +237,11 @@ document.addEventListener('click', (e) => {
     }
     case 'qty': edit((c) => changeItem(c, Number(d.i), { quantity: Number(d.n) })); break
     case 'remove': { const i = sheet.items[Number(d.i)]; edit((c) => changeItem(c, Number(d.i), undefined), `Removed ${i.name}`); break }
+    case 'rest': openRest(d.id!, d.k!); break
+    case 'restTake': takeRest(); break
+    case 'restClose': ui.rest = undefined; render(); break
+    case 'offer': offer(d.from!, d.a!, d.pool); break
+    case 'use': { const a = [...sheet.turn.flatMap((t) => t.activities), ...sheet.other].find((x) => x.id === d.from && x.key === d.a); play((c) => use(catalog, c, { from: d.from!, activity: d.a! }, roller(a?.name ?? d.a!)), a?.name ?? 'Used'); break }
     case 'undo': { const was = undo.pop(); if (was) { character = was; work(); save(); $('toastHost').innerHTML = '' } break }
   }
 })
@@ -160,16 +255,33 @@ document.addEventListener('submit', (e) => {
   if (form.dataset.form !== 'hp') return
   e.preventDefault()
   const data = new FormData(form)
-  const current = Math.max(0, Math.min(sheet.hp.max, Math.floor(Number(data.get('current')) || 0)))
-  const temp = Math.max(0, Math.floor(Number(data.get('temp')) || 0))
-  edit((c) => { c.hp = { current, ...temp && { temp } }; return c }, `Hit points ${current}${temp ? `, ${temp} temporary` : ''}`)
+  const how = ((e as SubmitEvent).submitter as HTMLButtonElement | null)?.value ?? 'damage'
+  const n = Math.max(0, Math.floor(Number(data.get(how === 'temp' ? 'temp' : 'amount')) || 0))
+  if (how === 'temp') play((c) => applyOutcome(catalog, { ...c, hp: { ...(c.hp as object), temp: 0 } }, { tempHp: { amount: n } }), n ? `${n} temporary hit points` : 'No temporary hit points')
+  else if (n) play((c) => applyOutcome(catalog, c, how === 'heal' ? { heal: { amount: n } } : { damage: { amount: n } }), how === 'heal' ? `Healed ${n}` : `Took ${n} damage`)
 })
 document.addEventListener('input', (e) => {
   const t = e.target as HTMLInputElement
   if (t.id === 'spellFind') { ui.sq = t.value; render() }
   if (t.id === 'findFeature') { ui.fq = t.value; render() }
+  if (t.id === 'itemFind') { ui.iq = t.value; render() }
 })
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.rest) { ui.rest = undefined; render() } })
 NARROW.addEventListener('change', render)
+
+// What stays in view: the left page sticks at its foot when it is taller than the window, and once the
+// hit points scroll away the tab bar carries them, with the ribbons, along the top.
+function onScroll() {
+  const l = document.getElementById('lin')
+  if (l) l.style.top = NARROW.matches ? '' : `${Math.min(16, innerHeight - l.offsetHeight - 16)}px`
+  const tb = document.getElementById('tabbar')
+  if (!tb) return
+  const hp = document.querySelector('.strip .hpx')
+  tb.classList.toggle('vitals', !!hp && hp.getBoundingClientRect().bottom < (NARROW.matches ? 60 : 4))
+  tb.classList.toggle('stuck', !NARROW.matches && tb.getBoundingClientRect().top <= 0.5 && scrollY > 60)
+}
+addEventListener('scroll', onScroll, { passive: true })
+addEventListener('resize', onScroll)
 
 // Start -----------------------------------------------------------------------------------------
 async function start() {

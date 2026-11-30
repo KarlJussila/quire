@@ -46,3 +46,68 @@
 .pcount b{font-family:var(--display);font-size:24px}
 .plist .ab{white-space:nowrap}
 @media (max-width:640px){.plist .pips{flex-wrap:wrap;justify-content:flex-end}}
+
+/* The rests, by the name, and in the bar that stays in view */
+.rests{display:inline-flex;gap:6px;flex-wrap:wrap}
+.vbtns{display:inline-flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+
+/* Hit points: an amount healed or lost, and temporary hit points */
+.hpx .amt{width:3.5ch}
+.hpx .btn.heal{border-color:var(--ok);color:var(--ok)}
+.hpx .btn.heal:hover{background:var(--ok);color:var(--paper)}
+.hpx .btn.harm{border-color:var(--rubric);color:var(--rubric)}
+.hpx .btn.harm:hover{background:var(--rubric);color:var(--paper)}
+.hpx .hpf{margin-left:6px}
+
+/* A row's rules text, opened under it */
+.acts .sname{font-size:inherit}
+.acts .var{color:var(--muted);font-style:italic}
+.rowtext{padding:4px 0 10px;border-bottom:1px solid var(--rule-soft)}
+.acts .use{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.usebtn{padding:3px 7px 4px}
+
+/* Trackers that matter only at times */
+.plist .more{grid-column:1/-1;border-bottom:0;padding-top:4px}
+.plist .more .btn{white-space:normal;text-align:left;line-height:1.25}
+
+/* An item's printed statistics */
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 18px;margin:2px 0 8px}
+.facts div{display:flex;flex-direction:column}
+.facts dt{font-variant-caps:all-small-caps;letter-spacing:.08em;font-size:13px;color:var(--muted)}
+.facts dd{margin:0}
+
+/* A rest: a dialog over the sheet */
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(22,17,14,.5)}
+.dialog{position:fixed;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 32px));max-height:calc(100% - 48px);overflow:auto;background:var(--card);border:1px solid var(--ink);box-shadow:0 18px 40px -12px rgba(0,0,0,.6);padding:14px 18px 16px}
+.dialog h3{margin:0 0 8px;font-family:var(--display);font-style:italic;font-size:26px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.dialog .chg{margin:4px 0 10px;padding-left:18px}
+.dialog .chg li{padding:2px 0}
+.dialog .offer{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 0;border-top:1px solid var(--rule-soft)}
+.dialog .offer .k{flex:1 1 100%}
+.dialog .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+
+/* Desktop: the stuck bar carries the hit points; the form opens beneath it */
+.tabbar.stuck.vitals .vform{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;position:absolute;top:36px;left:-44px;right:-40px;padding:8px 40px 10px 44px;background:var(--paper);box-shadow:0 8px 14px -10px rgba(0,0,0,.45)}
+.tabbar.stuck.vitals .vbar .btn[data-act="hpOpen"]{display:inline-flex;border-color:#d8c6ae;color:#f3ecdf;margin-left:6px}
+.tabbar.stuck.vitals .vbar .vbtns{display:inline-flex}
+.tabbar.stuck.vitals .vbar .rests{display:none}
+
+@media (max-width:1180px){
+  .vbar .vbtns .btn{margin-left:0}
+}
+@media (max-width:640px){
+  /* Every filter in view: they wrap rather than scroll out of sight */
+  .filt{flex-wrap:wrap;overflow-x:visible;margin:0;padding:0}
+  .strip .k{white-space:normal;line-height:1.1}
+  .top .rests{width:100%}
+  .vbar .rests .btn,.vbar .btn{padding:6px 8px 7px}
+}
+.rb{display:inline-flex;align-items:center;white-space:nowrap}
+.plist .more .ab{font-variant-caps:normal;letter-spacing:0;font-style:italic;margin-left:4px}
+@media (max-width:640px){
+  .plist .more .ab{display:none}
+  .book:not([data-tab="character"]) .plist{display:none}
+  .filt{gap:2px}
+  .filt button{padding:4px 7px;font-size:14px;letter-spacing:.02em}
+  .page.l .roll.big{margin:0;padding:0 6px}
+}

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { load as loadDirs } from '../src/files.ts'
-import { workOut, happen, use, withEntity, type Character } from '../src/index.ts'
+import { workOut, happen, use, applyOutcome, withEntity, type Character } from '../src/index.ts'
 import { bundleDir } from '../scripts/bundles.ts'
 
 // Play changes a saved character as the rules' data says: a rest's recoveries and its triggered rules.
@@ -45,4 +45,19 @@ test('a long rest restores hit points, pools, and Hit Dice, ends what lowers the
   assert.equal(c.spent, undefined)
   assert.equal(pool(c, 'hit-dice-d6'), 4)
   assert.deepEqual(rest.left, [])
+})
+
+test('damage a player enters is taken from temporary hit points first, and healing stops at the maximum', () => {
+  const hit = applyOutcome(catalog, { ...ilsa, hp: { current: 20, temp: 5 } }, { damage: { amount: 8 } })
+  assert.deepEqual(hit.character.hp, { current: 17 })
+  assert.deepEqual(applyOutcome(catalog, hit.character, { heal: { amount: 50 } }).character.hp, { current: 34 })
+  assert.deepEqual(applyOutcome(catalog, hit.character, { damage: { amount: 40 } }).character.hp, { current: 0 })
+})
+
+test('using an activity with uses of its own spends one, and applies what it does to the character', () => {
+  const rolled: string[] = []
+  const used = use(catalog, { ...ilsa, hp: { current: 10 } }, { from: 'feature:fighter/second-wind@2024', activity: 'second-wind' }, (dice) => { rolled.push(dice); return 7 })
+  assert.deepEqual(rolled, ['1d10+1']) // the die and the Fighter level
+  assert.equal(pool(used.character, 'second-wind'), 1)
+  assert.deepEqual(used.character.hp, { current: 17 })
 })

@@ -307,9 +307,9 @@ textarea:focus{outline:none;border-top-color:var(--blue)}
 .tray{position:fixed;z-index:40;right:max(16px,calc(env(safe-area-inset-right,0px) + 16px));bottom:calc(env(safe-area-inset-bottom,0px) + 16px);width:330px;background:var(--card);border:1px solid var(--ink);box-shadow:0 16px 36px -12px rgba(0,0,0,.6);font-size:14px}
 .tray header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 10px;border-bottom:1px solid var(--rule)}
 .tray header .k{font-size:13px}
-.adv{display:flex;gap:2px}
-.adv button{all:unset;cursor:pointer;font-variant-caps:all-small-caps;letter-spacing:.06em;font-size:13px;padding:1px 6px;border-radius:2px;color:var(--ink-2)}
-.adv button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.tray .adv{display:flex;gap:2px}
+.tray .adv button{all:unset;cursor:pointer;font-variant-caps:all-small-caps;letter-spacing:.06em;font-size:13px;padding:1px 6px;border-radius:2px;color:var(--ink-2)}
+.tray .adv button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .latest{padding:8px 10px 6px;display:flex;align-items:baseline;gap:10px}
 .latest .tot{font-family:var(--display);font-weight:700;font-size:40px;line-height:.9;min-width:44px}
 .latest .tot.crit{color:var(--ok)}
