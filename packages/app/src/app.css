@@ -148,6 +148,11 @@
 .picked dt{font-weight:600}
 .picked dt .ab{font-weight:400;margin-left:4px}
 .picked dd{margin:2px 0 0;color:var(--ink-2)}
+.picked ul{list-style:none;margin:0;padding:0;columns:2 220px;column-gap:24px}
+.picked li{display:flex;justify-content:space-between;gap:8px;padding:2px 0;break-inside:avoid;border-bottom:1px dotted var(--rule-soft)}
+.picked li .ab{white-space:nowrap}
+.picked li.off{color:var(--muted)}
+.picked.elsewhere{list-style:none;margin:6px 0 0;padding:0;columns:1}
 /* Casting: the slot on the row's button, and the open row's picks of a way and a slot, then what it spends */
 .usebtn .lvl{font-variant-caps:normal;font-size:12px;letter-spacing:0}
 .castp{margin:6px 0 8px;padding:2px 0 10px;border-bottom:1px dashed var(--rule)}
@@ -186,9 +191,9 @@
   .tray.min .launch{min-height:30px;padding:3px 4px}
   .tray.min .find{display:inline-flex;align-items:center;min-height:30px;order:1}
   /* A row's name opens it from a finger-sized target, and the pips that mend a count stand apart from Use. */
-  .acts .sname,.acts .pip{position:relative}
-  .acts .sname::before{content:"";position:absolute;inset:-8px -4px}
-  .acts .pip::before{content:"";position:absolute;inset:-4px}
+  .sname,.pip,button.vcond{position:relative}
+  .sname::before,button.vcond::before{content:"";position:absolute;inset:-8px -4px}
+  .pip::before{content:"";position:absolute;inset:-4px}
   .acts .use .pips{margin-right:12px;padding-right:12px;border-right:1px solid var(--rule)}
   /* Six to a row, Cantrip two wide: every level in two rows. */
   .filt.lv{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
@@ -199,5 +204,8 @@
 .tray .find .ab{font-variant-caps:normal;letter-spacing:0;font-style:italic;opacity:.8}
 /* Desktop: a tab's heading and filters stay in view under the bar as its list scrolls. */
 @media (min-width:1181px){
+  /* The left page keeps its top in view, with its own scroll, while the right page's list scrolls: hit points,
+     conditions, and rests stay in reach in play. */
+  .lin{top:0;max-height:100vh;overflow-y:auto;box-sizing:border-box;padding:28px 12px 24px 0;margin:-28px -16px 0 0;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
   #panel>.tabhead{position:sticky;top:36px;z-index:5;background:var(--paper);padding:10px 0 8px;margin-bottom:6px;box-shadow:0 1px 0 var(--rule-soft)}
 }

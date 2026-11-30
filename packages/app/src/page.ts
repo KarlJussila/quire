@@ -116,8 +116,8 @@ export function restDialog(s: Sheet, ui: Ui): string {
   return `<div class="scrim" data-act="restClose"></div><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="restTitle">
   <h3 id="restTitle">${esc(r.done ? `${r.label} finished` : r.label)}<button class="x" data-act="restClose" aria-label="Close">×</button></h3>
   ${r.done ? '' : `<p class="small">When it finishes:</p>`}
-  ${list(r.changes) || `<p class="small">${r.done ? 'Nothing needed restoring.' : 'Nothing needs restoring.'}</p>`}
-  ${offers}
+  ${list(r.changes) || `<p class="small">Nothing comes back on its own.</p>`}
+  ${r.done ? offers : r.offered.length ? `<p class="small">Then you can spend:</p><ul class="chg">${r.offered.map((o) => `<li>${esc(o.name)}${o.pools.length ? ` <span class="ab">${esc(o.pools.map((p) => `${p.die ? `${p.die}, ` : ''}${p.current} left`).join(' · '))}</span>` : ''}</li>`).join('')}</ul>` : ''}
   ${r.left.length ? `<p class="small">To do by hand:</p>${list(r.left)}` : ''}
   <div class="foot">${r.done ? '<button class="btn" data-act="restClose">Done</button>' : `<button class="btn quiet" data-act="restClose">Cancel</button><button class="btn" data-act="restTake">${esc(r.name)}</button>`}</div></div>`
 }
@@ -183,6 +183,8 @@ const castBtn = (sp: SpellView, c: SpellView['casts'][number], label: string, po
   `<button class="btn quiet usebtn ${cls}" data-act="cast" data-from="${esc(sp.id)}" data-a="${esc(c.key)}" data-n="${esc(sp.name)}"${c.ability ? ` data-ab="${esc(c.ability)}"` : ''}${pool ? ` data-pool="${esc(pool)}"` : ''} ${disabled ? 'disabled' : ''}>${label}</button>`
 const seg = (k: string, v: string, label: string, on: boolean) =>
   `<button class="seg ${on ? 'on' : ''}" data-act="pick" data-k="${esc(k)}" data-v="${esc(v)}" aria-pressed="${on}">${label}</button>`
+const pickedRow = (x: Sheet['spellPicks'][number]['spells'][number], mark: boolean) =>
+  `<li class="${mark && !x.onSheet ? 'off' : ''}"><span>${esc(x.name)}</span><span class="ab">${x.level ? ord(x.level) : 'Cantrip'}${mark && x.onSheet ? ' · Prepared' : ''}</span></li>`
 const castWays = (s: Sheet, sp: SpellView, ui: Ui) => {
   const [main, ...variants] = sp.casts
   if (!main) return { row: '', more: '' }
@@ -206,8 +208,9 @@ const castWays = (s: Sheet, sp: SpellView, ui: Ui) => {
     way.range ? `Range ${way.range}` : '', way.duration].filter(Boolean).join(' · ')
   const more = `<div class="castp">${variants.length ? `<div class="ways"><span class="k">Cast as</span>${[main, ...variants].map((c) => seg(`w:${sp.id}`, c.key, c === main ? 'Plain' : esc(c.label), c === way)).join('')}</div>` : ''}${
     pays && pays.length > 1 ? `<div class="ways"><span class="k">${way.slotted ? 'Slot' : 'With'}</span>${pays.map((o) => seg(`s:${sp.id}`, o.key, `${esc(o.label)} <span class="ab">${o.left} left</span>`, o === pay)).join('')}</div>` : ''}${
-    `<div class="ways go">${castBtn(sp, way, `Cast ${esc(sp.name)}`, pay?.key, !!pays && !pay, 'castgo')}${effect ? `<span class="eff">${times}${effect}</span>` : ''}<span class="ab">${esc(spend)}</span></div>`}</div>`
-  return { row, more }
+    `<div class="ways go">${castBtn(sp, way, `Cast ${esc(sp.name)}${pay && way.slotted && pay.key !== own?.key ? ` <span class="lvl">${pay.label}</span>` : ''}`, pay?.key, !!pays && !pay, 'castgo')}${effect ? `<span class="eff">${times}${effect}</span>` : ''}<span class="ab">${esc(spend)}</span></div>`}</div>`
+  // Open, its one Cast button is the chooser's, which casts what is picked.
+  return { row: ui.open[`s:${sp.id}`] ? '' : row, more }
 }
 
 const spellRow = (s: Sheet, sp: SpellView, ui: Ui) => {
@@ -236,7 +239,8 @@ export function spells(s: Sheet, ui: Ui): string {
    ${s.spellPools.map((p) => `<div class="grow"><span class="k">${esc(p.name)}</span><span class="spl-sp">${p.max > 12 ? '' : `<span class="mid">${p.current}<small> / ${p.max}</small></span>`}${pips(p, 'dia')}</span></div>`).join('')}</div>
   ${f === 'all' && !q && s.spellPicks.length ? (() => { const open = !!ui.open.picks
     return `<div class="puses picks"><button class="putog" data-act="open" data-k="picks" aria-expanded="${open}"><span class="k">Spell Choices</span> ${esc(s.spellPicks.map((p) => `${p.name} ${p.count}${p.of !== undefined ? ` / ${p.of}` : ''}`).join(' · '))}</button>${open
-      ? `<dl class="picked">${s.spellPicks.map((p) => `<div><dt>${esc(p.name)} <span class="ab">${p.count}${p.of !== undefined ? ` / ${p.of}` : ''}</span></dt><dd>${esc(p.names.join(', '))}</dd></div>`).join('')}</dl>` : ''}</div>` })() : ''}
+      ? `<dl class="picked">${s.spellPicks.map((p) => { const some = p.spells.some((x) => !x.onSheet)
+        return `<div><dt>${esc(p.name)} <span class="ab">${p.count}${p.of !== undefined ? ` / ${p.of}` : ''}${some ? ` · ${p.spells.filter((x) => x.onSheet).length} prepared` : ''}</span></dt><dd><ul>${p.spells.map((x) => pickedRow(x, some)).join('')}</ul></dd></div>` }).join('')}</dl>` : ''}</div>` })() : ''}
   ${f === 'all' && !q ? s.poolUses.map((g) => { const k = `pu:${g.key}`, open = !!ui.open[k], names = [...new Set(g.uses.map((a) => a.source))]
     return `<div class="puses"><button class="putog" data-act="open" data-k="${esc(k)}" aria-expanded="${open}"><span class="k">${esc(g.name)}</span> ${esc(names.join(', '))}</button>${open ? activityRows(g.uses, ui, true) : ''}</div>` }).join('') : ''}
   <div id="spellList">`
@@ -252,7 +256,11 @@ export function spells(s: Sheet, ui: Ui): string {
     h += `<h2 class="${any ? 'sec' : ''}">${l ? `${ord(l)} Level` : 'Cantrips'}<span class="aside">${aside}</span></h2>${shown.length ? hd + shown.map((x) => spellRow(s, x, ui)).join('') : f === 'all' && !q ? `<p class="empty" style="padding:6px 0">No ${ord(l)}-level spells. These slots can cast lower-level spells.</p>` : ''}`
     any = true
   }
-  if (!s.spells.some(pass)) h += `<p class="empty">No spells match${q ? ` “${esc(ui.sq)}”` : ' this filter'}.</p>`
+  // A search also finds what is picked but not on the sheet: a spellbook's spells that aren't prepared.
+  const elsewhere = q ? s.spellPicks.flatMap((p) => p.spells.filter((x) => !x.onSheet && x.name.toLowerCase().includes(q)).map((x) => ({ ...x, where: p.name })))
+    .filter((x, i, all) => all.findIndex((y) => y.id === x.id) === i) : []
+  if (!s.spells.some(pass)) h += `<p class="empty">No spells ready to cast match${q ? ` “${esc(ui.sq)}”` : ' this filter'}.</p>`
+  if (elsewhere.length) h += `<h2 class="sec">Not Prepared<span class="aside">${elsewhere.length}</span></h2><ul class="picked elsewhere">${elsewhere.map((x) => `<li><span>${esc(x.name)}</span><span class="ab">${x.level ? `${ord(x.level)} level` : 'Cantrip'} · in ${esc(x.where)}</span></li>`).join('')}</ul>`
   return `${h}</div>`
 }
 
@@ -312,7 +320,7 @@ export const TABS: [string, string][] = [['character', 'Abilities'], ['actions',
 
 export function right(s: Sheet, ui: Ui, narrow: boolean): string {
   const tabs = TABS.filter((t) => t[0] !== 'character' || narrow).filter((t) => t[0] !== 'spells' || s.spells.length)
-  const vbar = `<div class="vbar"><span class="vb"><span class="k">HP</span><b class="${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? 'low' : ''}">${s.hp.current}</b>/${s.hp.max}${s.hp.temp ? ` <span class="small">+${s.hp.temp} temp</span>` : ''}</span><span class="vb"><span class="k">AC</span><b>${num(s.ac)}</b></span>${s.states.length ? `<span class="vb vcond">${esc(s.states.map((x) => x.name + (x.level ? ` ${x.level}` : '')).join(', '))}</span>` : ''}<span class="vbtns">${restBtns(s)}<button class="btn quiet" data-act="hpOpen" aria-expanded="${ui.hpOpen}">Hit Points</button></span></div>
+  const vbar = `<div class="vbar"><span class="vb"><span class="k">HP</span><b class="${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? 'low' : ''}">${s.hp.current}</b>/${s.hp.max}${s.hp.temp ? ` <span class="small">+${s.hp.temp} temp</span>` : ''}</span><span class="vb"><span class="k">AC</span><b>${num(s.ac)}</b></span>${s.states.length ? `<button class="vb vcond" data-act="condGo" aria-label="Conditions: ${esc(s.states.map((x) => x.name).join(', '))}">${esc(s.states.map((x) => x.name + (x.level ? ` ${x.level}` : '')).join(', '))}</button>` : ''}<span class="vbtns">${restBtns(s)}<button class="btn quiet" data-act="hpOpen" aria-expanded="${ui.hpOpen}">Hit Points</button></span></div>
   ${ui.hpOpen ? `<div class="vform">${hpForm(s, 'vhp')}${restBtns(s)}</div>` : ''}`
   const ribbons = `<nav class="ribbons" role="tablist" aria-label="Sheet sections">${tabs.map(([id, l]) => `<button role="tab" id="tab-${id}" aria-controls="panel" aria-selected="${ui.tab === id}" tabindex="${ui.tab === id ? 0 : -1}" data-act="tab" data-t="${id}">${l}</button>`).join('')}</nav>`
   const body = ({ character: () => '', actions, spells, inventory, features } as Record<string, (s: Sheet, ui: Ui) => string>)[ui.tab]?.(s, ui) ?? ''

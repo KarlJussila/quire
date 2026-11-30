@@ -88,7 +88,7 @@ export interface Sheet {
   slots: { level: number; pool: PoolView }[]
   /** The character's picks of spells (those prepared, a feat's), and what its items hold of them (a spellbook's):
    *  each with how many are picked of how many it may pick, and their names. */
-  spellPicks: { name: string; count: number; of?: number; names: string[] }[]
+  spellPicks: { name: string; count: number; of?: number; spells: { id: string; name: string; level: number; onSheet: boolean }[] }[]
   spells: SpellView[]
   /** Pools shown beside the spells: those a spell's casting can spend that aren't slots or the turn's. */
   spellPools: PoolView[]
@@ -404,16 +404,21 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   })
   void inventory
 
+  // Each spell picked, in order of level, and whether the sheet has it to cast: a spellbook's prepared ones.
+  const bare = (id: string) => id.replace(/@\d{4}$/, '')
+  const onSheet = new Set(spells.map((x) => bare(x.id)))
+  const picked = (ids: string[]) => ids.map((id) => { const l = entity(id)?.level; return { id, name: nameOf(id), level: typeof l === 'number' ? l : 0, onSheet: onSheet.has(bare(id)) } })
+    .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
   const pickedIds = (p: unknown): string[] => (Array.isArray(p) ? p : typeof p === 'string' ? [p] : plain(p) ? Object.keys(p) : []).filter((x): x is string => typeof x === 'string')
   const spellPicks: Sheet['spellPicks'] = [
     // A class's picks first, as the spellcasting strip has them.
     ...out.choices().filter((c) => !(c.at && 'holds' in c.at) && pickedIds(c.picked).some(isSpell))
       .sort((a, b) => Number(kindOf(b.from) === 'class') - Number(kindOf(a.from) === 'class')).map((c) => {
       const ids = pickedIds(c.picked), source = nameOf(c.from.split(' ')[0])
-      return { name: c.name.includes(source) ? c.name : `${c.name} (${source})`, count: ids.length, ...c.count?.atMost !== undefined && { of: c.count.atMost }, names: heldOf(ids).names }
+      return { name: c.name.includes(source) ? c.name : `${c.name} (${source})`, count: ids.length, ...c.count?.atMost !== undefined && { of: c.count.atMost }, spells: picked(ids) }
     }),
     ...items.flatMap((i) => i.pools.filter((p) => p.holds?.ids.some(isSpell))
-      .map((p) => ({ name: p.name === i.name ? i.name : `${i.name}: ${p.name}`, count: p.holds!.names.length, names: p.holds!.names }))),
+      .map((p) => ({ name: p.name === i.name ? i.name : `${i.name}: ${p.name}`, count: p.holds!.ids.length, spells: picked(p.holds!.ids) }))),
   ]
 
   // The rest -----------------------------------------------------------------------------
@@ -431,7 +436,10 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   const profGroups = new Map<string, string[]>()
   for (const id of Object.keys(prof)) {
     if (shownElsewhere.has(kindOf(id)) || !prof[id]) continue
-    const label = titled(kindOf(id) === 'group' ? 'equipment' : kindOf(id))
+    // Under the broadest group it belongs to, by the groups' own `isA`: Simple Weapon and a Longsword under Weapon.
+    let g: string | undefined = kindOf(id) === 'group' ? id : list(entity(id)?.group).find((x): x is string => typeof x === 'string')
+    for (let i = 0; g && i < 10; i++) { const up = list(entity(g)?.isA)[0]; if (typeof up !== 'string') break; g = up }
+    const label = g ? nameOf(g) : titled(kindOf(id))
     ;(profGroups.get(label) ?? profGroups.set(label, []).get(label)!).push(nameOf(id))
   }
   const d = out.defenses()

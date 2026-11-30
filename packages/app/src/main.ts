@@ -179,7 +179,8 @@ function openRest(id: string, key: string) {
   let preview: Played
   try { preview = use(catalog, character, { from: id, activity: key }, () => 0) } catch (e) { toast(esc((e as Error).message)); return }
   const after = sheetOf(catalog, withoutTurn(preview.character), workOut(catalog, preview.character))
-  ui.rest = { id, key, label: r.label, name: r.name, done: false, changes: changes(sheet, after), left: preview.left, offered: [] }
+  // What the rest then offers to spend (a short rest's Hit Dice) is shown before it is taken, to be spent after.
+  ui.rest = { id, key, label: r.label, name: r.name, done: false, changes: changes(sheet, after), left: preview.left, offered: offersOf(preview) }
   render()
   ;(document.querySelector('.dialog .foot .btn:last-child') as HTMLElement | null)?.focus()
 }
@@ -217,6 +218,8 @@ document.addEventListener('click', (e) => {
     case 'open': ui.open[d.k!] = !ui.open[d.k!]; render(); break
     case 'pick': ui.pick[d.k!] = d.v!; render(); break
     case 'condOpen': ui.condOpen = !ui.condOpen; render(); break
+    // From the bar: the conditions on the character, opened where they are kept.
+    case 'condGo': ui.condOpen = true; render(); document.querySelector('#left [data-act="condOpen"]')?.scrollIntoView({ block: 'center' }); break
     case 'hpOpen': ui.hpOpen = !ui.hpOpen; render(); break
     case 'tray': ui.trayOpen = !ui.trayOpen; renderTray(); break
     case 'adv': ui.adv = d.v as Ui['adv']; renderTray(); break
@@ -293,8 +296,6 @@ function goTab(t: string) {
 }
 
 function onScroll() {
-  const l = document.getElementById('lin')
-  if (l) l.style.top = NARROW.matches ? '' : `${Math.min(16, innerHeight - l.offsetHeight - 16)}px`
   const tb = document.getElementById('tabbar')
   if (!tb) return
   // The bar's vitals come in once the page's own rests and hit points start to leave view.
