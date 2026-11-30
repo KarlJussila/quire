@@ -79,10 +79,10 @@ export function left(s: Sheet, ui: Ui): string {
   <p class="ident">${esc(s.ident)}</p>
   <div class="strip">
     <div class="${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? 'hp-low' : ''}">
-      <span class="k">Hit Points</span>
       <div class="hpu">
         <form class="hpx stack" data-form="hp"><button class="btn heal" name="do" value="heal" aria-label="Heal" title="Heal">+</button><input class="amt" id="hpAmt" name="amount" inputmode="numeric" pattern="[0-9]*" aria-label="Hit points to heal or lose"><button class="btn harm" name="do" value="damage" aria-label="Take damage" title="Take damage">−</button></form>
-        <div class="hpn"><span class="big" aria-label="${s.hp.current} of ${s.hp.max} hit points">${s.hp.current}</span><span class="hps">/</span><span class="big" aria-hidden="true">${s.hp.max}</span>
+        <div class="hpr"><span class="k">Hit Points</span>
+        <div class="hpn"><span class="big" aria-label="${s.hp.current} of ${s.hp.max} hit points">${s.hp.current}</span><span class="hps">/</span><span class="big" aria-hidden="true">${s.hp.max}</span></div>
         <form class="tmp" data-form="temp"><label class="lb" for="hpTemp">Temp</label><input id="hpTemp" name="temp" inputmode="numeric" pattern="[0-9]*" value="${s.hp.temp || ''}" placeholder="0" aria-label="Temporary hit points"></form></div>
       </div>
     </div>
