@@ -81,9 +81,9 @@ export function left(s: Sheet, ui: Ui): string {
     <div class="${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? 'hp-low' : ''}">
       <span class="k">Hit Points</span>
       <div class="hpu">
-        <form class="hpx stack" data-form="hp"><button class="btn heal" name="do" value="heal">Heal</button><input class="amt" id="hpAmt" name="amount" inputmode="numeric" pattern="[0-9]*" placeholder="0" aria-label="Hit points to heal or lose"><button class="btn harm" name="do" value="damage">Damage</button></form>
-        <span class="hpv"><span class="big">${s.hp.current}</span><span class="lb">Current</span></span><span class="hps">/</span><span class="hpv"><span class="big">${s.hp.max}</span><span class="lb">Max</span></span>
-        <form class="hpv tmp" data-form="temp"><input class="big" id="hpTemp" name="temp" inputmode="numeric" pattern="[0-9]*" value="${s.hp.temp || ''}" placeholder="—" aria-label="Temporary hit points"><label class="lb" for="hpTemp">Temp</label></form>
+        <form class="hpx stack" data-form="hp"><button class="btn heal" name="do" value="heal" aria-label="Heal" title="Heal">+</button><input class="amt" id="hpAmt" name="amount" inputmode="numeric" pattern="[0-9]*" aria-label="Hit points to heal or lose"><button class="btn harm" name="do" value="damage" aria-label="Take damage" title="Take damage">−</button></form>
+        <div class="hpn"><span class="big" aria-label="${s.hp.current} of ${s.hp.max} hit points">${s.hp.current}</span><span class="hps">/</span><span class="big" aria-hidden="true">${s.hp.max}</span>
+        <form class="tmp" data-form="temp"><input class="big" id="hpTemp" name="temp" inputmode="numeric" pattern="[0-9]*" value="${s.hp.temp || ''}" placeholder="—" aria-label="Temporary hit points"><label class="lb" for="hpTemp">Temp</label></form></div>
       </div>
     </div>
     <div><span class="k">Armor Class</span><span class="big">${num(s.ac)}</span></div>

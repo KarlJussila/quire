@@ -90,20 +90,20 @@ h1{font-family:var(--display);font-weight:600;font-style:italic;font-size:38px;l
 .big{display:block;font-family:var(--display);font-weight:600;font-size:34px;line-height:1.05;white-space:nowrap}
 .big small{font-size:20px;color:var(--muted)}
 .small{font-size:13px;color:var(--muted);white-space:nowrap}
-.hp-low .hpu>.hpv:nth-child(2) .big{color:var(--rubric)}
+.hp-low .hpn .big:first-child{color:var(--rubric)}
 .hpx{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px}
-/* Hit points as one unit: heal, the amount, and damage stacked beside current, max, and temporary. */
-.hpu{display:flex;align-items:center;gap:10px;margin-top:4px}
-.hpx.stack{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:3px;margin:0;width:68px;flex:none}
-.hpx.stack .btn{justify-content:center;padding:3px 0 4px;font-size:12.5px}
-.hpx.stack input{width:auto;height:22px;border:1px solid var(--rule);border-radius:2px;font-size:15px}
-.hpv{display:flex;flex-direction:column;align-items:center;min-width:0}
-.hpv .lb{font-variant-caps:all-small-caps;letter-spacing:.08em;font-size:12px;color:var(--muted);margin-top:2px}
-.hps{font-family:var(--display);font-size:28px;color:var(--faint);align-self:flex-start;margin-top:2px}
-.hpv.tmp{margin-left:6px}
-.hpv.tmp input{all:unset;width:2.4ch;text-align:center;font-family:var(--display);font-weight:600;font-size:28px;line-height:1.2;border-bottom:1px dotted var(--faint);cursor:text}
-.hpv.tmp input:focus{border-bottom:1.5px solid var(--ink)}
-.hpv.tmp input::placeholder{color:var(--faint)}
+/* Hit points as one unit: add, the amount, and take away stacked beside current over max, and temporary. */
+.hpu{display:flex;align-items:center;gap:12px;margin-top:4px}
+.hpx.stack{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:2px;margin:0;width:38px;flex:none}
+.hpx.stack .btn{justify-content:center;padding:0 0 1px;font-size:17px;line-height:1.1;font-variant-caps:normal;letter-spacing:0}
+.hpx.stack input{width:auto;height:20px;border:1px solid var(--rule);border-radius:2px;font-size:15px}
+.hpn{display:flex;align-items:baseline;gap:4px}
+.hps{font-family:var(--display);font-size:28px;color:var(--faint)}
+.hpn .tmp{display:inline-flex;align-items:baseline;gap:3px;margin-left:12px}
+.hpn .tmp input{all:unset;width:2ch;text-align:center;font-family:var(--display);font-weight:600;font-size:26px;line-height:1;border-bottom:1px dotted var(--faint);cursor:text}
+.hpn .tmp input:focus{border-bottom:1.5px solid var(--ink)}
+.hpn .tmp input::placeholder{color:var(--faint)}
+.hpn .tmp .lb{font-variant-caps:all-small-caps;letter-spacing:.08em;font-size:13px;color:var(--muted)}
 .hpx input{all:unset;width:40px;height:26px;border-bottom:1.5px solid var(--ink);text-align:center;font-size:16px;font-family:var(--body)}
 .hpx input::placeholder{color:var(--faint)}
 .state{display:flex;align-items:flex-start;position:relative}
