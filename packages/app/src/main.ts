@@ -208,7 +208,9 @@ function offer(from: string, activity: string, pool?: string) {
 
 // Events --------------------------------------------------------------------------------------
 document.addEventListener('click', (e) => {
-  const el = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')
+  let el = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')
+  // A tap anywhere else on an item's or a feature's row opens it, as its name does.
+  if (!el && !(e.target as HTMLElement).closest('a, input, label, select, textarea')) el = (e.target as HTMLElement).closest('.it, .fr')?.querySelector<HTMLElement>('.fname') ?? null
   if (!el || (el as HTMLButtonElement).disabled) return
   const d = el.dataset
   // A row opened or cast from stays where it was, clear of the bars stuck at the top.
@@ -326,6 +328,10 @@ function onScroll() {
   const top = document.querySelector(NARROW.matches ? '.strip .hpx' : '.page.l .top')
   tb.classList.toggle('vitals', !!top && top.getBoundingClientRect().bottom < (NARROW.matches ? 60 : 4))
   tb.classList.toggle('stuck', !NARROW.matches && tb.getBoundingClientRect().top <= 0.5 && scrollY > 60)
+  // On a wide window the stuck vitals sit over the left page, where the vitals are kept.
+  const l = document.querySelector('.page.l')?.getBoundingClientRect(), at = tb.getBoundingClientRect()
+  if (l) { tb.style.setProperty('--vl', `${l.left - at.left}px`); tb.style.setProperty('--vw', `${l.width}px`) }
+  document.querySelector('.book')?.classList.toggle('banded', tb.classList.contains('stuck') && tb.classList.contains('vitals'))
 }
 addEventListener('scroll', onScroll, { passive: true })
 addEventListener('resize', onScroll)

@@ -138,7 +138,7 @@ td:last-child,th:last-child{padding-right:0}
 .vbar,.vform,.vnote{display:none}
 .tabbar.lnote .vnote{display:none!important}
 .tabbar.stuck.vitals .vbar .small{color:#d8c6ae}
-.tabbar.stuck.vitals .vnote{display:block;position:absolute;top:36px;left:-44px;right:-40px;padding:0 40px 8px 44px;background:var(--paper);box-shadow:0 8px 14px -10px rgba(0,0,0,.45)}
+.tabbar.stuck.vitals .vnote{display:block;position:absolute;top:36px;left:var(--vl,-44px);width:var(--vw,auto);box-sizing:border-box;padding:0 40px 8px;background:var(--paper);box-shadow:0 8px 14px -10px rgba(0,0,0,.45)}
 .vnote{padding-top:8px!important}.vnote .notice{margin:0;font-size:14px;padding:6px 8px;gap:6px 8px}.vnote .notice+.notice{margin-top:6px}.vnote .notice .grow{min-width:0;flex-basis:100%}
 .big.up,.vbar b.up{color:var(--blue)}
 .tabbar.stuck.vitals .vbar b.up{color:#bcd3f2}
@@ -165,7 +165,7 @@ td:last-child,th:last-child{padding-right:0}
 .ribbons{position:absolute;top:-70px;right:-6px;display:flex;gap:6px;transition:top .18s ease-out}
 .tabbar.stuck .ribbons{top:0;left:-44px;right:-40px;padding:0 34px 0 44px;gap:4px;justify-content:flex-end;background:var(--ribbon);box-shadow:0 8px 14px -10px rgba(0,0,0,.55)}
 .tabbar.stuck .ribbons button{clip-path:none;padding:9px 7px 9px;min-width:0}
-.tabbar.stuck.vitals .vbar{display:flex;position:absolute;top:0;left:-44px;height:36px;align-items:center;gap:14px;padding:0 0 0 44px;color:#f3ecdf;z-index:2;font-size:14.5px;white-space:nowrap}
+.tabbar.stuck.vitals .vbar{display:flex;position:absolute;top:0;left:var(--vl,-44px);width:var(--vw,auto);box-sizing:border-box;height:36px;align-items:center;gap:14px;padding:0 40px;color:#f3ecdf;z-index:2;font-size:14.5px;white-space:nowrap;background:var(--ribbon);box-shadow:0 8px 14px -10px rgba(0,0,0,.55)}
 .tabbar.stuck.vitals .vbar .k{color:#d8c6ae}
 .tabbar.stuck.vitals .vbar b{font-family:var(--display);font-size:20px;font-weight:600}
 .tabbar.stuck.vitals .vbar b.low{color:#ffb4a3}
@@ -414,8 +414,8 @@ dialog li{margin:3px 0}
   .dia{width:13px;height:13px;margin:0 4px}
   .pips{gap:7px}
   .page.r .roll,.page.l .roll{padding:6px 4px;margin:-6px -4px}
-  .chk{width:20px;height:20px}
-  .chk.on::after{left:6px;top:2px;width:5px;height:10px}
+  .chk{width:26px;height:26px}
+  .chk.on::after{left:8px;top:3px;width:6px;height:12px;border-width:0 2px 2px 0}
   .spbtn{margin-left:0}
   .search{flex-wrap:wrap}
   .opt{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"nm cost use" "nt nt nt";row-gap:2px}
@@ -432,7 +432,11 @@ dialog li{margin:3px 0}
   .acts .rng,.acts .nts{font-size:13.5px;color:var(--muted)}
   .acts .rng:empty,.acts .nts:empty{display:none}
   .acts .use{justify-self:end}
-  .sp{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"nm hit act" "meta meta meta" "ef ef ef";row-gap:1px}
+  /* On a phone: the name and its Cast button, then what it rolls (to hit or the save, then the effect) in one
+     place on every row, then the small print. */
+  .sp{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"nm nm act" "hit ef ef" "meta meta meta";row-gap:2px;column-gap:8px}
+  .sp>:nth-child(5){justify-self:start}
+  .sp>:nth-child(4):empty,.sp>:nth-child(5):empty{display:none}
   .sp>:nth-child(1){grid-area:nm}.sp>:nth-child(4){grid-area:hit}.sp>:nth-child(7){grid-area:act}.sp>:nth-child(5){grid-area:ef}
   .sp>:nth-child(2),.sp>:nth-child(3),.sp>:nth-child(6){grid-area:meta;display:none}
   .sp .meta{grid-area:meta;display:block;font-size:13.5px;color:var(--muted)}
@@ -453,3 +457,10 @@ dialog li{margin:3px 0}
 }
 .detail .ways{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
 .detail .ways .k{margin-right:2px}
+/* What the stuck desktop bar carries besides hit points: its initiative roll and the trackers a rule needs now. */
+.tabbar.stuck.vitals .vbar .roll{background:transparent;border-color:#d8c6ae;color:#f3ecdf;font-size:15px}
+.tabbar.stuck.vitals .vbar .pip{border-color:#f3ecdf;background:#f3ecdf}
+.tabbar.stuck.vitals .vbar .pip.o{background:transparent}
+.tabbar.stuck.vitals .vbar .vcond.none{color:#f3ecdf}
+.vbar .vcond.none{color:inherit}
+.vbar .vnow .pips{display:inline-flex;gap:4px;align-self:center}

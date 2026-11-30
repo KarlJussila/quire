@@ -12,7 +12,7 @@ const kindOf = (id: string) => id.slice(0, id.indexOf(':'))
 /** A key's words, for a field or pool that has no entity to name it: "bonus-action" is "Bonus Action". */
 const SMALL = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with'])
 /** A name without the heading a book gives it in a list by level: "Level 1: Innate Sorcery". */
-export const unheaded = (name: string) => name.replace(/^Level \d+: /, '')
+export const unheaded = (name: string) => name.replace(/(^|\()Level \d+: /g, '$1')
 export const titled = (key: string) => key.replace(/^[a-z-]+:/, '').replace(/@\d{4}$/, '').split(/[-/]/).filter(Boolean)
   .map((w, i) => (i && SMALL.has(w) ? w : w[0].toUpperCase() + w.slice(1))).join(' ')
 export const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)
@@ -22,7 +22,9 @@ export interface PoolView { key: string; name: string; max: number; current: num
   /** For a pool that holds things (a spellbook): their names, and what they are, as "17 Spells". */
   holds?: { ids: string[]; names: string[]; count: string }
   /** For the rules' own pools: whether it belongs in view now (marked, spent by an activity, or a rule of it applies now). */
-  shown?: boolean }
+  shown?: boolean
+  /** A rule of it applies now (death saves at 0 hit points), so it is kept in view wherever the player is. */
+  now?: boolean }
 export interface DamageView { dice: string; type: string; label: string }
 export interface AttackView { id: string; key: string; name: string; source: string; range: string; hit: RollView; damage: DamageView[]; times?: number
   /** The weapon's mastery property, where the character has mastered the weapon. */
@@ -225,7 +227,7 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   const activityView = (from: { id: string; entity: Entity }, a: O): ActivityView => {
     const pool = typeof a.key === 'string' ? poolBy.get(a.key) : undefined
     const t = costKeys(a).find((k) => turnKeys.includes(k))
-    return { id: from.id, key: String(a.key), name: typeof a.name === 'string' ? a.name : unheaded(String(from.entity.name)), source: unheaded(String(from.entity.name)),
+    return { id: from.id, key: String(a.key), name: typeof a.name === 'string' ? unheaded(a.name) : unheaded(String(from.entity.name)), source: unheaded(String(from.entity.name)),
       costs: costWords(a), ...pool && { pool: poolView(pool) }, text: textOf(from.entity), ...t && { time: titled(t) }, ...doesOf(from.id, a) && { does: doesOf(from.id, a) } }
   }
   // What the character itself does: a rule every creature has is one of the standard actions, listed by name.
@@ -455,7 +457,7 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   const spentByUse = new Set(activities.flatMap(({ activity }) => costKeys(activity)))
   const appliesNow = (p: Pool) => p.from.some((f) => list(entity(f)?.effects).some((eff) => plain(eff) && eff.type === 'triggered'
     && list(eff.on).some((t) => plain(t) && t.when !== undefined && out.holds(t.when, f) === true)))
-  const ruledView = (p: Pool): PoolView => ({ ...poolView(p), shown: (typeof p.current === 'number' && p.current > 0 && p.start !== undefined) || spentByUse.has(p.key) || (p.group !== undefined && spentByUse.has(p.group)) || appliesNow(p) })
+  const ruledView = (p: Pool): PoolView => ({ ...poolView(p), shown: (typeof p.current === 'number' && p.current > 0 && p.start !== undefined) || spentByUse.has(p.key) || (p.group !== undefined && spentByUse.has(p.group)) || appliesNow(p), ...appliesNow(p) && { now: true } })
   const currencies = ofKind('currency')
   const held$ = (character.currency ?? {}) as Record<string, number>
   const items$ = out.items()
