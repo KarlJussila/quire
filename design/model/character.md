@@ -170,11 +170,14 @@ that hold only at times set apart.
 How it sees is its `see` effects that apply, each with its range: a sense's
 rule gives one for a creature with that sense (darkvision), and a feature
 can give its own (Devil's Sight). Each class level gives a Hit Die of the
-class's size, in a pool for that size (`hit-dice-d10`).
+class's size, in a pool for that size (`hit-dice-d10`); each is in the
+`hit-dice` group, which a rest and a cost name.
 `pools()` lists the pools that hold anything, each with what is left, the
-entities that declare it, its `group` (spell slots), and its `recover`
-entries, so a sheet can tell the turn's pools (those refilled at the start
-of the character's turn) from the rest without knowing their names.
+entities that declare it, its `group` (spell slots), its `start` where it
+isn't full before play spends from it, and its `recover` entries, so a sheet
+can tell the turn's pools (those refilled at the start of the character's
+turn) from the rest without knowing their names. An item's own pools
+(`items()`) list their `recover` entries too.
 
 Three things are worked out on request and aren't fields. **A roll**
 (`roll({roll, ability, skill, tool, attack})`) is what every loaded rule adds to
@@ -251,6 +254,36 @@ value instead.
   worked-out character offers ([choices.md](choices.md), "The choices a
   builder reads"), `addLevel` and `removeLevel`, `addItem`, and
   `changeItem`.
+- **Play** (`packages/engine/src/play.ts`): what happens to the character
+  as the game goes on, from the rules' data, so a sheet only asks for it.
+  `happen(catalog, character, {event, ...fields})` answers an event about
+  the character: each pool, the character's or a carried item's, whose
+  `recover` the event answers is refilled by its amount (a `roll` there is a
+  recharge, rolled first), and each `triggered` effect of the character's
+  that answers it applies its outcomes for `self`. `use(catalog, character,
+  {from, activity, pools?})` uses an activity: it pays the cost from the
+  pools it names (`pools` picks a pool of a group by its key, such as which
+  size of Hit Die; otherwise the first with enough left), applies the
+  outcomes for `self`, and makes each event the activity `emits` about the
+  character happen. A rest is the rest rule's own activity: taking a long
+  rest emits `event:rest-finished` with `rest: rest:long`, and the long rest
+  rule's triggered outcomes restore the hit points, end the states that
+  lower the maximum or an ability, and return the Hit Dice, while
+  Exhaustion's own rule ends a level of it.
+
+  The outcomes play applies are `setHp`, `heal`, `tempHp`, `pool` (adding to
+  a pool or a group's pools, or spending), and `endState` (by id, or a
+  state filter, and by levels for a stacking state), each with its `when`
+  and `otherwise`. Dice are rolled by the caller's roller (`rollDice` by
+  default), so a sheet shows each roll. A pool of dice spent as a cost is
+  rolled as it is spent, and `{pool, facet: "spent"}` reads the number
+  rolled: a Hit Die's roll in the short rest's healing. Each returns the new
+  character, the activities the event made available (those whose `when`
+  is an event it answers: spending Hit Dice after a short rest), and what
+  the rules say happens that play can't apply yet, for the player to do by
+  hand. Outcomes for another creature are the table's to play. The engine
+  reads a rule's value or test in play with `evaluate(v, id, event)`,
+  `holds(test, id, event)`, and `fits(entity, where, holder)` on the worked-out character.
 
 ## Companions, content, and forms
 

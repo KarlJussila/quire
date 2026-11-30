@@ -161,12 +161,17 @@ export interface Pool {
   spent: number
   current: unknown
   group?: string
+  /** What it holds before play spends from it, where that isn't its max. */
+  start?: number
   values?: O
   die?: string
   /** The entities that declare it: a `resource` effect, an activity's `uses`, or a spell's. */
   from: string[]
   recover: O[]
 }
+
+/** A pool an item carried has, such as a wand's charges: what it spent is kept with the item. */
+export interface ItemPool { max: unknown; spent: number; current: unknown; recover: O[] }
 
 export interface WorkedOut {
   /** Levels per class, under the class's id with and without its edition, and `total`. */
@@ -184,11 +189,18 @@ export interface WorkedOut {
   /** Every activity the character has, its spells' among them, each as its other rules change it. */
   activities(): { from: Gained; activity: O }[]
   /** Each carried item, with how it is carried and its own pools (charges). */
-  items(): { id: string; name: string; carried: O; pools: Record<string, { max: unknown; spent: number; current: unknown }> }[]
+  items(): { id: string; name: string; carried: O; pools: Record<string, ItemPool> }[]
   /** Every spell the character has from its `spell-access` effects, picked or given outright. */
   spells(): SpellHeld[]
   /** Every pool the character has that holds anything, with what is left of it and what declares it. */
   pools(): Pool[]
+  /** A value as a rule on the entity `id` reads it, in play: `event` is the event being answered or the activity
+   *  being used (`spent` holds the number rolled on each pool or group its cost spent). Undefined where it can't. */
+  evaluate(v: unknown, id: string, event?: O): unknown
+  /** Whether a test on the entity `id` holds, in the same way; undefined where it can't be told. */
+  holds(p: unknown, id: string, event?: O): boolean | undefined
+  /** Whether an entity fits a filter's `where` as a rule on the entity `holder` reads it; undefined where it can't be told. */
+  fits(id: string, where: unknown, holder: string): boolean | undefined
   /** An entity as the character's other entities change it: Hunter's Mark with Foe Slayer's die. */
   entity(id: string): Entity | undefined
   /** What the character resists, is immune to, and is vulnerable to: damage types and conditions by id, or "all". */
@@ -322,6 +334,12 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       return extra.size ? { ...e, lists: [...new Set([...list(e.lists) as string[], ...extra])] } : e
     } finally { listing = false }
   }
+  /** A change's `set` at a field's path: `abilities.ability:str` is `set.abilities["ability:str"]`. */
+  const at = (set: unknown, path: string): unknown => path.split('.').reduce<unknown>((x, k) => (plain(x) ? x[k] : undefined), set)
+  /** Whether a number operator can only lower the number it edits. */
+  const lowers = (op: unknown): boolean => plain(op) && (op.$subtract !== undefined || op.$atMost !== undefined
+    || (typeof op.$multiply === 'number' && op.$multiply < 1)
+    || (typeof op.$add === 'number' && op.$add < 0) || (plain(op.$add) && typeof op.$add.times === 'number' && op.$add.times < 0))
   const candidateFits = (e: Entity, where: unknown, holder?: Gained): boolean => {
     if (!plain(where)) throw new Unknown(`the filter ${JSON.stringify(where)}`)
     if (Array.isArray(where.all)) return where.all.every((w) => candidateFits(e, w, holder))
@@ -343,6 +361,9 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       return ((character.inventory as O[] | undefined) ?? []).some((c) => list(plain(c.holds) ? c.holds[key] : undefined)
         .some((h) => { const id = plain(h) ? h.id : h; return typeof id === 'string' && (matches(id, e.id) || matches(e.id, id)) }))
     }
+    // A state whose own changes lower one of these fields, and which general rules may end: a long rest's restoration.
+    if (Array.isArray(where.lowers)) return e.persists !== true && list(e.effects).some((eff) => plain(eff) && eff.type === 'change'
+      && eff.of === undefined && (where.lowers as unknown[]).some((path) => typeof path === 'string' && lowers(at(eff.set, path))))
     // What the candidate's own activities do: "a cantrip that deals damage", "one with an attack roll".
     if ('dealsDamage' in where) return deals(e.activities, where.dealsDamage === true ? undefined : list(where.dealsDamage) as string[])
     if (plain(where.activity) && where.activity.kind === 'activity') {
@@ -730,6 +751,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     if (typeof sides !== 'number' || !levels) continue
     writes.push({ segs: ['pools', `hit-dice-d${sides}`, 'max'], op: '$add', operand: levels, holder, when: undefined })
     writes.push({ segs: ['pools', `hit-dice-d${sides}`, 'die'], op: '$base', operand: `d${sides}`, holder, when: undefined })
+    // Each size is a pool of the hit-dice group, which a rest and a cost name.
+    writes.push({ segs: ['pools', `hit-dice-d${sides}`, 'group'], op: '$base', operand: 'hit-dice', holder, when: undefined })
   }
 
   /** What a pool has spent: what the saved character says, or for a pool it has never touched, what its `start`
@@ -791,13 +814,13 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   }
 
   /** The pools an item has of its own, by key: the most each holds, what this carried item has spent, and what is left. */
-  const itemPools = (g: Gained): Record<string, { max: unknown; spent: number; current: unknown }> => {
-    const out: Record<string, { max: unknown; spent: number; current: unknown }> = {}
+  const itemPools = (g: Gained): Record<string, ItemPool> => {
+    const out: Record<string, ItemPool> = {}
     for (const effect of list(g.item?.effects)) {
       if (!plain(effect) || effect.type !== 'resource' || typeof effect.key !== 'string') continue
       const max = effect.max === undefined ? 'unlimited' : value(effect.max, g)
       const spent = spentOf(effect.key, max, effect.start === undefined ? undefined : value(effect.start, g), (g.carried?.spent ?? {}) as Record<string, number>)
-      out[effect.key] = { max, spent, current: typeof max === 'number' ? Math.max(0, max - spent) : max }
+      out[effect.key] = { max, spent, current: typeof max === 'number' ? Math.max(0, max - spent) : max, recover: list(effect.recover).filter(plain) }
     }
     return out
   }
@@ -920,6 +943,12 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       const answer = holder.picks[v.chosen as string]
       if (answer === undefined) throw new Unknown(`the pick "${v.chosen}", which isn't answered`)
       return answer
+    }
+    // The number rolled on the units of a pool (or a group of pools) an activity's cost spent: Hit Dice spent to heal.
+    if (typeof v.pool === 'string' && v.facet === 'spent') {
+      const x = plain(holder.event?.spent) ? holder.event.spent[v.pool] : undefined
+      if (typeof x !== 'number') throw new Unknown(`the number rolled on the ${v.pool} spent, which only using it shows`)
+      return x
     }
     // A field of the event a triggered rule answers: the level a level gained reaches.
     if (typeof v.event === 'string' && Object.keys(v).length === 1) {
@@ -1555,7 +1584,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       const d = declared.get(key) ?? { from: [], recover: [] }
       const max = p.max, spent = spentOf(key, max, p.start)
       return { key, max, spent, current: typeof max === 'number' ? Math.max(0, max - spent) : max,
-        ...d.group && { group: d.group }, ...plain(p.values) && { values: p.values }, ...typeof p.die === 'string' && { die: p.die }, from: d.from, recover: d.recover }
+        ...typeof (d.group ?? p.group) === 'string' && { group: (d.group ?? p.group) as string }, ...typeof p.start === 'number' && { start: p.start }, ...plain(p.values) && { values: p.values }, ...typeof p.die === 'string' && { die: p.die }, from: d.from, recover: d.recover }
     })
   }
 
@@ -1805,6 +1834,22 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
 
   return {
     levels, gained, unevaluated, picks, choices, roll, attacks, saves, activities, entity: (id) => gained.find((g) => matches(id, g.id))?.entity ?? changedById(id), defenses, sight, spells, items,
+    evaluate: (v, id, event) => {
+      const g = gained.find((x) => x.id === id || matches(id, x.id))
+      if (!g) return undefined
+      try { return value(v, event ? { ...g, event } : g) } catch (e) { if (!(e instanceof Unknown)) throw e; return undefined }
+    },
+    holds: (p, id, event) => {
+      const g = gained.find((x) => x.id === id || matches(id, x.id))
+      if (!g) return undefined
+      try { return test(p, event ? { ...g, event } : g) } catch (e) { if (!(e instanceof Unknown)) throw e; return undefined }
+    },
+    fits: (id, where, holder) => {
+      const e = gained.find((x) => matches(id, x.id))?.entity ?? changedById(id)
+      const g = gained.find((x) => x.id === holder || matches(holder, x.id))
+      if (!e || !g) return undefined
+      try { return candidateFits(e, where, g) } catch (err) { if (!(err instanceof Unknown)) throw err; return undefined }
+    },
     pools: () => { try { return pools() } catch (e) { if (!(e instanceof Unknown)) throw e; skip('pools', `can't be listed: they need ${e.message}`); return [] } },
     read: (path) => {
       try { return read(path) } catch (e) {

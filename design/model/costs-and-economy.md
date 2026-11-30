@@ -25,6 +25,11 @@ recover: [a long rest, all]}`, and its activity costs `{resource:
 "foretelling-rolls"}`, has its own once-per-turn `uses`, and does
 `{intercept: {set: {$replace: {pool: "foretelling-rolls", facet: "spent"}}}}`.
 
+Play pays a cost and refills a pool from these declarations
+([character.md](character.md), "Play"): a cost or a `pool` outcome that
+names a group (`hit-dice`, `spell-slots`) reaches each pool of it, and the
+player picks which pays.
+
 A pool holds its `max` until play spends from it. One that begins
 empty, or partly full, says so with `start`: death saving throws and Heroic
 Inspiration are `start: 0`, since a new character has marked none.

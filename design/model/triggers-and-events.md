@@ -156,7 +156,13 @@ Rests are activities: each rest rule has a `take` activity ("Take a Long
 Rest", 8 hours) that emits `rest-finished` at `finished` with its `rest`.
 Short Rest's Hit Dice spending is gated on the event test `{event:
 "event:rest-finished", subject: "self", match: {rest: "rest:short"}}`,
-true while the rest is ending.
+true while the rest is ending. The engine's `use` of a `take` activity makes
+its event happen to the character, and `happen` answers an event the sheet
+reports itself, such as the start of the character's turn or a dawn: the
+pools whose `recover` it answers refill and its `triggered` effects run
+([character.md](character.md), "Play"). What the event makes available
+comes back with it, so a sheet offers the Hit Dice after a short rest
+without knowing the rule.
 
 A later book hooks into old content by patching an `emits` entry onto an
 old entity or activity, or by adding its own rule whose `for` picks the old

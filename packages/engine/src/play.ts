@@ -1,0 +1,238 @@
+// Play: what happens to a character as the game goes on. An event (a rest finishing, a turn starting) recovers
+// the pools whose `recover` answers it and runs the character's triggered rules that answer it. Using an
+// activity spends its cost, applies its outcomes to the character, and makes the events it emits happen.
+// Each returns a new saved character; the rules' data says what changes, and nothing here names a rule
+// (design/model/character.md "Play").
+
+import { workOut, type Character, type WorkedOut } from './character.ts'
+import { matches, type Catalog } from './load.ts'
+
+type O = Record<string, unknown>
+const plain = (x: unknown): x is O => typeof x === 'object' && x !== null && !Array.isArray(x)
+const list = (x: unknown): unknown[] => (x === undefined ? [] : Array.isArray(x) ? x : [x])
+
+/** Rolls dice written as text ("2d6+3") and returns the total. */
+export type Roller = (dice: string) => number
+
+export const rollDice: Roller = (dice) => {
+  let total = 0
+  for (const part of dice.replace(/\s/g, '').match(/[+-]?[^+-]+/g) ?? []) {
+    const sign = part.startsWith('-') ? -1 : 1
+    const m = /^(\d*)d(\d+)$/.exec(part.replace(/^[+-]/, ''))
+    if (m) for (let i = 0; i < Number(m[1] || 1); i++) total += sign * (1 + Math.floor(Math.random() * Number(m[2])))
+    else total += sign * Number(part.replace(/^[+-]/, ''))
+  }
+  return total
+}
+
+export interface Played {
+  character: Character
+  /** The activities the event makes available, as their `when` says: a short rest's spending of Hit Dice. */
+  offered: { from: string; activity: string; name?: string }[]
+  /** What the rules say happens that the engine can't apply yet, for the player to do by hand. */
+  left: string[]
+}
+
+/** An event a character answers: `{event: "event:rest-finished", rest: "rest:long"}`, its fields beside its id. */
+export type Happening = { event: string } & O
+
+/** The pools a cost or an outcome names: a pool by its key, or every pool of a group. */
+const named = (out: WorkedOut, name: string) => out.pools().filter((p) => p.key === name || p.group === name)
+
+/** The saved number of what a pool has spent, for a new count: none is kept where the pool starts full. */
+const setSpent = (c: Character, key: string, spent: number, start: number | undefined) => {
+  const saved = { ...(c.spent as Record<string, number> | undefined) }
+  if (spent === 0 && start === undefined) delete saved[key]
+  else saved[key] = spent
+  if (Object.keys(saved).length) c.spent = saved
+  else delete c.spent
+}
+
+/** One run of play: the character as it changes, worked out again whenever a rule reads it. */
+function session(catalog: Catalog, character: Character, roll: Roller) {
+  const c = structuredClone(character)
+  const left: string[] = []
+  let worked: WorkedOut | undefined
+  const out = () => (worked ??= workOut(catalog, c))
+  const changed = () => { worked = undefined }
+  const nameOf = (id: string) => (out().entity(id)?.name as string | undefined) ?? id
+
+  /** A number a rule gives, its dice rolled. */
+  const number = (v: unknown, id: string, event?: O): number | undefined => {
+    const x = out().evaluate(v, id, event)
+    if (typeof x === 'number') return x
+    if (typeof x === 'string' && /^[\dd+\s-]+$/.test(x)) return roll(x)
+    return undefined
+  }
+  const answers = (on: unknown, id: string, event: Happening) => list(on).some((t) => out().holds(t, id, event) === true)
+
+  const hp = () => {
+    const max = out().read('hp.max')
+    const saved = (c.hp ?? {}) as { current?: number; temp?: number }
+    return { max: typeof max === 'number' ? max : undefined, current: saved.current ?? (typeof max === 'number' ? max : 0), temp: saved.temp ?? 0 }
+  }
+  const setHp = (current: number, temp?: number) => {
+    const { max, temp: had } = hp()
+    const t = temp ?? had
+    c.hp = { current: Math.max(0, max === undefined ? current : Math.min(max, current)), ...t > 0 && { temp: t } }
+    changed()
+  }
+
+  /** Adds to a pool or a group's pools (spending less), or spends from one. */
+  const pool = (name: string, add: number, spend: number) => {
+    const ps = named(out(), name)
+    if (!ps.length) return false
+    let back = add
+    for (const p of ps) {
+      if (back <= 0) break
+      const n = Math.min(back, p.spent)
+      if (n) { setSpent(c, p.key, p.spent - n, p.start); back -= n }
+    }
+    let due = spend
+    for (const p of ps) {
+      if (due <= 0 || typeof p.max !== 'number') break
+      const n = Math.min(due, p.max - p.spent)
+      if (n) { setSpent(c, p.key, p.spent + n, p.start); due -= n }
+    }
+    changed()
+    return true
+  }
+
+  /** Ends a state the character has, or some levels of a stacking one. */
+  const endState = (want: unknown, levels: number | undefined, id: string) => {
+    const states = (c.states ?? []) as { state: string; level?: number }[]
+    const ends = (s: { state: string }) => typeof want === 'string' ? matches(want, s.state) || matches(s.state, want)
+      : plain(want) && want.kind === 'state' && out().fits(s.state, want.where, id) === true
+    if (typeof want !== 'string' && !(plain(want) && want.kind === 'state')) return false
+    const kept = states.flatMap((s) => {
+      if (!ends(s)) return [s]
+      if (levels === undefined) return []
+      const level = (s.level ?? 1) - levels
+      return level > 0 ? [{ ...s, level }] : []
+    })
+    if (kept.length) c.states = kept
+    else delete c.states
+    changed()
+    return true
+  }
+
+  /** Applies one outcome of a rule on the entity `id` to the character, or says why it can't. */
+  const apply = (o: unknown, id: string, event?: O) => {
+    if (!plain(o)) return
+    if (o.to !== undefined && o.to !== 'self') return // for another creature: the table plays it
+    if (o.when !== undefined) {
+      const holds = out().holds(o.when, id, event)
+      if (holds === undefined) { left.push(`${nameOf(id)}: whether an outcome applies, which the engine can't tell`); return }
+      if (!holds) { for (const x of list(o.otherwise)) apply(x, id, event); return }
+    }
+    const say = (what: string) => left.push(`${nameOf(id)}: ${what}`)
+    if ('setHp' in o) {
+      const n = number(o.setHp, id, event)
+      return n === undefined ? say('the hit points it sets') : setHp(n)
+    }
+    if (plain(o.heal)) {
+      const n = number(o.heal.amount, id, event)
+      return n === undefined ? say('the hit points it restores') : setHp(hp().current + n)
+    }
+    if (plain(o.tempHp)) {
+      const n = number(o.tempHp.amount, id, event)
+      return n === undefined ? say('the temporary hit points it gives') : setHp(hp().current, Math.max(hp().temp, n))
+    }
+    if (plain(o.pool) && o.pool.store === undefined) {
+      const name = o.pool.key ?? o.pool.resource
+      const add = o.pool.add === undefined ? 0 : number(o.pool.add, id, event)
+      const spend = o.pool.spend === undefined ? 0 : number(o.pool.spend, id, event)
+      if (typeof name !== 'string' || add === undefined || spend === undefined) return say('the pool it changes')
+      if (!pool(name, add, spend)) say(`a pool named ${name}, which the character doesn't have`)
+      return
+    }
+    if (plain(o.endState)) {
+      const levels = o.endState.levels === undefined ? undefined : number(o.endState.levels, id, event)
+      if (!endState(o.endState.state, levels, id)) say('the state it ends')
+      return
+    }
+    say(`${Object.keys(o).filter((k) => !['to', 'key', 'when', 'otherwise'].includes(k)).join(', ')}, which play doesn't apply yet`)
+  }
+
+  /** Recovers the pools that answer an event and runs the triggered rules that do. */
+  const happen = (event: Happening): Played['offered'] => {
+    const before = out()
+    for (const p of before.pools()) for (const r of p.recover) {
+      const id = p.from[0]
+      if (!id || !answers(r.on, id, event)) continue
+      if (plain(r.roll) && typeof r.roll.die === 'number' && roll(`1d${r.roll.die}`) < Number(r.roll.min)) continue
+      const n = r.amount === 'all' ? p.spent : number(r.amount, id, event)
+      if (n === undefined) { left.push(`${nameOf(id)}: how much of ${p.key} it recovers`); continue }
+      const now = named(out(), p.key).find((x) => x.key === p.key)
+      if (now) setSpent(c, p.key, Math.max(0, now.spent - n), now.start)
+      changed()
+    }
+    before.items().forEach((item, i) => {
+      for (const [key, p] of Object.entries(item.pools)) for (const r of p.recover) {
+        if (!answers(r.on, item.id, event)) continue
+        if (plain(r.roll) && typeof r.roll.die === 'number' && roll(`1d${r.roll.die}`) < Number(r.roll.min)) continue
+        const n = r.amount === 'all' ? p.spent : number(r.amount, item.id, event)
+        if (n === undefined) { left.push(`${item.name}: how many ${key} it recovers`); continue }
+        const carried = (c.inventory as O[])[i]
+        const spent = { ...(carried.spent as Record<string, number> | undefined), [key]: Math.max(0, p.spent - n) }
+        if (!spent[key]) delete spent[key]
+        if (Object.keys(spent).length) carried.spent = spent
+        else delete carried.spent
+        changed()
+      }
+    })
+    for (const g of before.gained) for (const eff of list(g.entity.effects)) {
+      if (!plain(eff) || eff.type !== 'triggered' || !answers(eff.on, g.id, event)) continue
+      if (eff.when !== undefined && out().holds(eff.when, g.id, event) !== true) continue
+      for (const o of list(plain(eff.step) ? eff.step.outcomes : undefined)) apply(o, g.id, event)
+    }
+    return out().activities().filter(({ from, activity }) => list(activity.when).some((t) => plain(t) && t.event !== undefined)
+      && answers(activity.when, from.id, event))
+      .map(({ from, activity }) => ({ from: from.id, activity: activity.key as string, ...typeof activity.name === 'string' && { name: activity.name } }))
+  }
+
+  return { c, left, out, number, apply, happen, named: (name: string) => named(out(), name), hp, setHp, pool }
+}
+
+/** What happens to a character when an event it answers happens: the pools its rules recover and its triggered rules. */
+export function happen(catalog: Catalog, character: Character, event: Happening, roll: Roller = rollDice): Played {
+  const s = session(catalog, character, roll)
+  const offered = s.happen(event)
+  return { character: s.c, offered, left: s.left }
+}
+
+/** Uses one of the character's activities: pays its cost, applies its outcomes to the character, and makes the
+ *  events it emits about the character happen. `pools` picks which pool pays a cost that names a group
+ *  (a Hit Die's size), by the group; without it the first pool with enough left pays. */
+export function use(catalog: Catalog, character: Character, at: { from: string; activity: string; pools?: Record<string, string> },
+  roll: Roller = rollDice): Played {
+  const s = session(catalog, character, roll)
+  const found = s.out().activities().find(({ from, activity }) => from.id === at.from && activity.key === at.activity)
+  if (!found) throw new Error(`the character has no activity ${at.activity} on ${at.from}`)
+  const { activity } = found
+  const spent: Record<string, number> = {}
+  for (const cost of list(activity.cost)) {
+    if (!plain(cost)) continue
+    if (typeof cost.resource === 'string') {
+      const amount = cost.amount === undefined ? 1 : s.number(cost.amount, at.from)
+      if (amount === undefined) { s.left.push(`${activity.name ?? at.activity}: how much of ${cost.resource} it costs`); continue }
+      const pick = at.pools?.[cost.resource]
+      const p = s.named(cost.resource).find((x) => (pick === undefined || x.key === pick) && (typeof x.current !== 'number' || x.current >= amount))
+      if (!p) throw new Error(`not enough ${cost.resource} left`)
+      // A pool of dice is rolled as it is spent: the number rolled is what a rule reading it gets.
+      if (p.die) spent[cost.resource] = spent[p.key] = roll(`${amount}${p.die}`)
+      s.pool(p.key, 0, amount)
+    } else if (cost.hp !== undefined) {
+      const n = s.number(cost.hp, at.from)
+      if (n === undefined) s.left.push(`${activity.name ?? at.activity}: the hit points it costs`)
+      else s.setHp(s.hp().current - n)
+    } else s.left.push(`${activity.name ?? at.activity}: a cost of ${Object.keys(cost).join(', ')}, which play doesn't pay yet`)
+  }
+  const event = { activity: at.activity, spent }
+  for (const o of list(activity.outcomes)) s.apply(o, at.from, event)
+  const offered: Played['offered'] = []
+  for (const e of list(activity.emits))
+    if (plain(e) && typeof e.event === 'string' && (e.subject === undefined || e.subject === 'self'))
+      offered.push(...s.happen({ event: e.event, ...plain(e.fields) && e.fields }))
+  return { character: s.c, offered, left: s.left }
+}

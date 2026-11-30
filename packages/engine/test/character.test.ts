@@ -155,7 +155,7 @@ test('a weapon gives one attack by rule, which its kind and properties change; a
   // A Finesse weapon uses the better of Strength and Dexterity, thrown as well
   assert.equal(line('Dagger: Attack'), 'ability:dex 3 1d4 3 damage-type:piercing')
   assert.equal(got.attacks().find((x) => x.name === 'Dagger: Attack')!.range, 'melee-or-ranged', 'Thrown changes the one attack; it adds none')
-  assert.deepEqual(got.items()[0].pools, { charges: { max: 7, spent: 3, current: 4 } })
+  assert.deepEqual(got.items()[0].pools, { charges: { max: 7, spent: 3, current: 4, recover: [{ on: { event: 'event:dawn' }, amount: '1d6+1' }] } })
 })
 
 test('a spell cast with a slot is cast with the lowest the character has of its level or higher', () => {
