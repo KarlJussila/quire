@@ -88,7 +88,11 @@ h1{font-family:var(--display);font-weight:600;font-style:italic;font-size:38px;l
    moves the others' values with it rather than leaving its own lower. */
 .strip>div{grid-row:span 2;display:grid;grid-template-rows:subgrid;align-content:start}
 .strip>div>.k{align-self:end}
-.strip>div>:not(.k):not(.stack){align-self:start;justify-self:start}
+.strip>div>:not(.k):not(.stack){align-self:start}
+/* Each cell centres its label over its value, since the two are rarely the same width. */
+.strip>div{justify-items:center;text-align:center}
+.strip .hpn{justify-content:center}
+.strip .tmp{justify-content:center;margin-top:2px}
 .strip>div,.state>div{padding:8px 11px 8px 10px;border-left:1px solid var(--rule);min-width:0}
 /* A label wraps rather than push the strip past the page when a number runs long. */
 .strip .k{white-space:normal}
@@ -101,7 +105,7 @@ h1{font-family:var(--display);font-weight:600;font-style:italic;font-size:38px;l
 .hpx{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px}
 /* Hit points as one rectangle: add, the amount, and take away stacked down the left, beside the label, current
    over max, and temporary hit points. */
-.hpc{grid-template-columns:38px auto;column-gap:12px}
+.hpc{grid-template-columns:38px max-content;justify-content:center;column-gap:12px}
 .hpc>.stack{grid-row:1/3;grid-column:1;align-self:end}
 .hpc>.k,.hpc>.hpb{grid-column:2}
 .hpx.stack{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:3px;margin:0;width:38px;flex:none}
