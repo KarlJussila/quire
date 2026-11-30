@@ -96,3 +96,14 @@ test('what a spell does to its target is left to the table', () => {
   assert.deepEqual(cast.character.hp, ilsa.hp)
   assert.deepEqual(cast.left, [])
 })
+
+test('a quickened spell takes a bonus action and sorcery points in place of its action, and still its slot', () => {
+  const ilyra = JSON.parse(readFileSync(new URL('./characters/sorcerer-17.json', import.meta.url), 'utf8')) as Character
+  const books = loadDirs((ilyra.bundles as string[]).map(bundleDir))
+  const left = (c: Character, key: string) => Number(workOut(books, c).pools().find((p) => p.key === key)?.current)
+  const cast = use(books, ilyra, { from: 'spell:fireball@2024', activity: 'cast/quickened-spell' }).character
+  assert.equal(left(cast, 'spell-slot-3'), left(ilyra, 'spell-slot-3') - 1)
+  assert.equal(left(cast, 'sorcery-points'), left(ilyra, 'sorcery-points') - 2)
+  assert.equal(left(cast, 'bonus-action'), 0)
+  assert.equal(left(cast, 'action'), 1)
+})

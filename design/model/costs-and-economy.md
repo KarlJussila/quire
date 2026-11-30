@@ -83,8 +83,10 @@ of the creature's own turn:
 Because they're ordinary pools, rules that bend the economy are ordinary
 pool rules:
 - Action Surge is a `pool` outcome adding 1 to `action`.
-- Quickened Spell is a `change` to the spell's casting: `{"cost": {"$where":
-  {"resource": "action"}, "resource": "bonus-action"}}`.
+- Quickened Spell is a `change` to the spell's casting that swaps its action
+  for a bonus action and 2 sorcery points, keeping its slot: `{"cost":
+  {"$remove": {"resource": "action"}, "$append": [{"resource":
+  "bonus-action"}, {"resource": "sorcery-points", "amount": 2}]}}`.
 - Dash adds your speed to `movement`.
 - Commander's Strike grants an attack the target can choose to make by
   spending its `reaction`.

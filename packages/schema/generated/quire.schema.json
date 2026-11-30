@@ -24369,10 +24369,46 @@
                       "$ref": "#/$defs/StandIn"
                     }
                   ]
+                },
+                "$append": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {},
+                          {
+                            "$ref": "#/$defs/StandIn"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "$ref": "#/$defs/StandIn"
+                    }
+                  ]
+                },
+                "$prepend": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {},
+                          {
+                            "$ref": "#/$defs/StandIn"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "$ref": "#/$defs/StandIn"
+                    }
+                  ]
                 }
               },
               "additionalProperties": false,
-              "description": "Removes the list elements that match: a ritual expends no spell slot"
+              "description": "Removes the list elements that match: a ritual expends no spell slot. With `$append` or `$prepend`, adds others in their place: Quickened Spell swaps the action for a bonus action and 2 sorcery points"
             },
             {
               "type": "object",

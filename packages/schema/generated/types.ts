@@ -934,6 +934,8 @@ $remove: {
  */
 [k: string]: unknown | undefined
 }
+$append?: unknown[]
+$prepend?: unknown[]
 } | {
 $where: ({
 /**

@@ -1,5 +1,5 @@
 // Applying one patch body to an entity. A scalar replaces the field; $replace
-// replaces it whole; $append, $prepend, and $remove edit a list; $add,
+// replaces it whole; $append, $prepend, and $remove edit a list, and $remove with either of the others swaps elements; $add,
 // $subtract, $multiply, $atLeast, and $atMost edit a number; $base gives one a starting value; $delete removes the field;
 // $where edits the elements of a list, or the entries of a map, that match a pattern
 // (`true`: every one); $at edits the map entry at a key; a plain object recurses
@@ -56,6 +56,8 @@ function edit(current: Json, change: Json): Json {
     const { $at: at, ...rest } = change
     return typeof at === 'string' ? { ...(plain(current) ? current : {}), [at]: edit(plain(current) ? current[at] : undefined, rest) } : current
   }
+  // `$remove` with `$append` or `$prepend` swaps elements: the match goes, then the new ones are added.
+  if ('$remove' in change && ('$append' in change || '$prepend' in change)) { const { $remove: gone, ...rest } = change; return edit(edit(current, { $remove: gone }), rest) }
   if ('$replace' in change) return change.$replace
   if ('$append' in change) return [...(Array.isArray(current) ? current : []), ...(change.$append as Json[])]
   if ('$prepend' in change) return [...(change.$prepend as Json[]), ...(Array.isArray(current) ? current : [])]

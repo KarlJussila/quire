@@ -377,7 +377,8 @@ const PatchValueDecl = Type.Union([
   Obj({ $multiply: Type.Number() }),
   Obj({ $atLeast: Value }, 'Raises the number to at least this: "you can attack twice, instead of once"'),
   Obj({ $atMost: Value }, 'Lowers the number to at most this'),
-  Obj({ $remove: Pattern }, 'Removes the list elements that match: a ritual expends no spell slot'),
+  Obj({ $remove: Pattern, $append: Opt(Type.Array(Type.Unknown())), $prepend: Opt(Type.Array(Type.Unknown())) },
+    'Removes the list elements that match: a ritual expends no spell slot. With `$append` or `$prepend`, adds others in their place: Quickened Spell swaps the action for a bonus action and 2 sorcery points'),
   Type.Object({ $where: Type.Union([Pattern, Type.Literal(true)]), ...Edit }, {
     required: ['$where'], patternProperties: { '^(?!\\$).+': PatchValue }, additionalProperties: false,
     description: 'Edits the elements of a list, or the entries of a map, that match `$where` (`true`: every one) with the other fields or an operator: {"$where": {"resource": "action"}, "resource": "bonus-action"}; every speed {"$where": true, "speed": {"$multiply": 0.5}}',

@@ -37,7 +37,10 @@
       },
       "set": {
         "cost": {
-          "$replace": [
+          "$remove": {
+            "resource": "action"
+          },
+          "$append": [
             {
               "resource": "bonus-action"
             },

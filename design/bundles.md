@@ -186,7 +186,11 @@ edits are written alike.
   than recursing into it; `$delete` removes the field.
 - `$append` and `$prepend` add to a list; `$remove` drops the elements that
   match a pattern (read as in `match`): `{"cost": {"$remove": {"resource":
-  "spell-slots"}}}`.
+  "spell-slots"}}}`. `$remove` beside `$append` or `$prepend` swaps
+  elements, dropping the match before adding: Quickened Spell's
+  `{"cost": {"$remove": {"resource": "action"}, "$append": [{"resource":
+  "bonus-action"}, {"resource": "sorcery-points", "amount": 2}]}}` keeps
+  whatever else the casting costs, such as its spell slot.
 - `$base` gives a number a starting value where nothing higher is stored;
   `$add`, `$subtract`, `$multiply`, `$atLeast`, and `$atMost` edit a number;
   `$add` also adds to a time span in the same unit, and `{$add: {amount,
