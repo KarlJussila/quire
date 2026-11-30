@@ -83,8 +83,15 @@ input.line::placeholder{color:var(--faint)}
 h1{font-family:var(--display);font-weight:600;font-style:italic;font-size:38px;line-height:1;margin:0;color:#231c18}
 .tbtn{display:flex;gap:6px;flex-wrap:wrap}
 .ident{margin:4px 0 0;font-size:15px;color:var(--ink-2)}
-.strip{display:grid;grid-template-columns:max-content repeat(3,minmax(0,1fr));margin-top:16px;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink)}
-.strip>div,.state>div{padding:8px 14px 8px 12px;border-left:1px solid var(--rule);min-width:0}
+.strip{display:grid;grid-template-columns:max-content repeat(4,auto);grid-template-rows:auto auto;margin-top:16px;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink)}
+/* Every cell spans the strip's two rows, labels in the first and values in the second, so a label that wraps
+   moves the others' values with it rather than leaving its own lower. */
+.strip>div{grid-row:span 2;display:grid;grid-template-rows:subgrid;align-content:start}
+.strip>div>.k{align-self:end}
+.strip>div>:not(.k):not(.stack){align-self:start;justify-self:start}
+.strip>div,.state>div{padding:8px 11px 8px 10px;border-left:1px solid var(--rule);min-width:0}
+/* A label wraps rather than push the strip past the page when a number runs long. */
+.strip .k{white-space:normal}
 .strip>div:first-child,.state>div:first-child{border-left:0;padding-left:0}
 .strip .k,.state .k,.abil .k{display:block;font-size:12.5px;letter-spacing:.05em}
 .big{display:block;font-family:var(--display);font-weight:600;font-size:34px;line-height:1.05;white-space:nowrap}
@@ -92,27 +99,25 @@ h1{font-family:var(--display);font-weight:600;font-style:italic;font-size:38px;l
 .small{font-size:13px;color:var(--muted);white-space:nowrap}
 .hp-low .hpn .big:first-child{color:var(--rubric)}
 .hpx{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px}
-/* Hit points as one rectangle: add, the amount, and take away stacked down the left; the label, current over
-   max, and temporary hit points down the right. */
-.hpu{display:flex;align-items:stretch;gap:12px}
+/* Hit points as one rectangle: add, the amount, and take away stacked down the left, beside the label, current
+   over max, and temporary hit points. */
+.hpc{grid-template-columns:38px auto;column-gap:12px}
+.hpc>.stack{grid-row:1/3;grid-column:1;align-self:end}
+.hpc>.k,.hpc>.hpb{grid-column:2}
 .hpx.stack{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:3px;margin:0;width:38px;flex:none}
 .hpx.stack .btn{justify-content:center;padding:0 0 1px;font-size:17px;line-height:1.1;font-variant-caps:normal;letter-spacing:0}
-.hpx.stack input{width:auto;flex:1;min-height:20px;border:1px solid var(--rule);border-radius:2px;font-size:15px}
-.hpr{display:flex;flex-direction:column;justify-content:space-between}
+.hpx.stack input{width:auto;height:22px;border:1px solid var(--rule);border-radius:2px;font-size:15px}
 .hpn{display:flex;align-items:baseline;gap:4px}
 .hps{font-family:var(--display);font-size:28px;color:var(--faint)}
-.hpu .tmp{display:flex;align-items:center;gap:6px}
-.hpu .tmp input{all:unset;box-sizing:border-box;width:34px;height:22px;border:1px solid var(--rule);border-radius:2px;text-align:center;font-size:15px;font-family:var(--body);cursor:text}
-.hpu .tmp input:focus{border-color:var(--ink)}
-.hpu .tmp input::placeholder{color:var(--faint)}
-.hpu .tmp .lb{font-variant-caps:all-small-caps;letter-spacing:.08em;font-size:13px;color:var(--muted)}
+.hpc .tmp{display:flex;align-items:center;gap:6px}
+.hpc .tmp input{all:unset;box-sizing:border-box;width:34px;height:22px;border:1px solid var(--rule);border-radius:2px;text-align:center;font-size:15px;font-family:var(--body);cursor:text}
+.hpc .tmp input:focus{border-color:var(--ink)}
+.hpc .tmp input::placeholder{color:var(--faint)}
+.hpc .tmp .lb{font-variant-caps:all-small-caps;letter-spacing:.08em;font-size:13px;color:var(--muted)}
 .hpx input{all:unset;width:40px;height:26px;border-bottom:1.5px solid var(--ink);text-align:center;font-size:16px;font-family:var(--body)}
 .hpx input::placeholder{color:var(--faint)}
 .state{display:flex;align-items:flex-start;position:relative}
 .state>div:first-child{flex:1}
-/* The proficiency bonus, a number read rather than rolled, at the end of the conditions line. */
-.state .pb{text-align:right;padding-right:0;border-left:0}
-.state .pb .v{justify-content:flex-end;font-family:var(--display);font-weight:600;font-size:22px;line-height:1}
 .state .v{display:flex;align-items:center;gap:4px;font-size:16px;line-height:1.35;min-height:22px;flex-wrap:wrap}
 .state>div:last-child{padding-right:0}
 .chip{display:inline-flex;align-items:center;gap:2px;font-size:14px;padding:0 0 0 6px;border:1px solid var(--rubric);color:var(--rubric);border-radius:2px;line-height:1.4}
@@ -410,7 +415,7 @@ dialog li{margin:3px 0}
   .addbtns{width:100%}
   .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 62px)}
   .cform{grid-template-columns:1fr}
-  .strip{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .strip{grid-template-columns:repeat(4,auto)}
   .strip>div:first-child{grid-column:1/-1;border-bottom:1px solid var(--rule)}
   .strip>div:nth-child(2){border-left:0;padding-left:0}
   .ribbons{scrollbar-width:none}

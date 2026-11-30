@@ -78,21 +78,19 @@ export function left(s: Sheet, ui: Ui): string {
   <div class="top"><h1>${esc(s.name)}</h1>${restBtns(s)}</div>
   <p class="ident">${esc(s.ident)}</p>
   <div class="strip">
-    <div class="${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? 'hp-low' : ''}">
-      <div class="hpu">
-        <form class="hpx stack" data-form="hp"><button class="btn heal" name="do" value="heal" aria-label="Heal" title="Heal">+</button><input class="amt" id="hpAmt" name="amount" inputmode="numeric" pattern="[0-9]*" aria-label="Hit points to heal or lose"><button class="btn harm" name="do" value="damage" aria-label="Take damage" title="Take damage">−</button></form>
-        <div class="hpr"><span class="k">Hit Points</span>
-        <div class="hpn"><span class="big" aria-label="${s.hp.current} of ${s.hp.max} hit points">${s.hp.current}</span><span class="hps">/</span><span class="big" aria-hidden="true">${s.hp.max}</span></div>
-        <form class="tmp" data-form="temp"><label class="lb" for="hpTemp">Temp</label><input id="hpTemp" name="temp" inputmode="numeric" pattern="[0-9]*" value="${s.hp.temp || ''}" placeholder="0" aria-label="Temporary hit points"></form></div>
-      </div>
+    <div class="hpc ${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? 'hp-low' : ''}">
+      <form class="hpx stack" data-form="hp"><button class="btn heal" name="do" value="heal" aria-label="Heal" title="Heal">+</button><input class="amt" id="hpAmt" name="amount" inputmode="numeric" pattern="[0-9]*" aria-label="Hit points to heal or lose"><button class="btn harm" name="do" value="damage" aria-label="Take damage" title="Take damage">−</button></form>
+      <span class="k">Hit Points</span>
+      <div class="hpb"><div class="hpn"><span class="big" aria-label="${s.hp.current} of ${s.hp.max} hit points">${s.hp.current}</span><span class="hps">/</span><span class="big" aria-hidden="true">${s.hp.max}</span></div>
+      <form class="tmp" data-form="temp"><label class="lb" for="hpTemp">Temp</label><input id="hpTemp" name="temp" inputmode="numeric" pattern="[0-9]*" value="${s.hp.temp || ''}" placeholder="0" aria-label="Temporary hit points"></form></div>
     </div>
     <div><span class="k">Armor Class</span><span class="big">${num(s.ac)}</span></div>
     <div><span class="k">Initiative</span>${rollBtn(s.initiative, 'Initiative', 'big')}</div>
-    <div><span class="k">Speed</span>${s.speeds.slice(0, 1).map((m) => `<span class="big">${num(m.speed)}<small> ft</small></span>`).join('')}${s.speeds.slice(1).map((m) => `<span class="small">${esc(m.name)} ${num(m.speed)} ft</span>`).join('')}</div>
+    <div><span class="k">Speed</span><div>${s.speeds.slice(0, 1).map((m) => `<span class="big">${num(m.speed)}<small> ft</small></span>`).join('')}${s.speeds.slice(1).map((m) => `<span class="small">${esc(m.name)} ${num(m.speed)} ft</span>`).join('')}</div></div>
+    <div><span class="k">Proficiency Bonus</span><span class="big">${typeof s.proficiencyBonus === 'number' ? signed(s.proficiencyBonus) : num(s.proficiencyBonus)}</span></div>
   </div>
   <div class="state">
     <div><span class="k">Conditions</span><span class="v">${states || 'None'}<button class="btn quiet" style="padding:2px 6px 3px" data-act="condOpen" aria-expanded="${ui.condOpen}">Add</button></span></div>
-    <div class="pb"><span class="k">Proficiency Bonus</span><span class="v">${typeof s.proficiencyBonus === 'number' ? signed(s.proficiencyBonus) : num(s.proficiencyBonus)}</span></div>
     ${condPop}
   </div>
   ${plist}
