@@ -32,7 +32,7 @@
   "effects": [
     {
       "type": "resource",
-      "key": "suffocation-exhaustion",
+      "key": "exhaustion-from-suffocating",
       "max": 6,
       "start": 0,
       "recover": []
@@ -53,14 +53,14 @@
           {
             "endState": {
               "state": "condition:exhaustion",
-              "levels": "pools.suffocation-exhaustion.current"
+              "levels": "pools.exhaustion-from-suffocating.current"
             },
             "to": "self"
           },
           {
             "pool": {
-              "resource": "suffocation-exhaustion",
-              "spend": "pools.suffocation-exhaustion.current"
+              "resource": "exhaustion-from-suffocating",
+              "spend": "pools.exhaustion-from-suffocating.current"
             },
             "to": "self"
           }

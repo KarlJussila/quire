@@ -23,7 +23,7 @@
           },
           {
             "pool": {
-              "resource": "suffocation-exhaustion",
+              "resource": "exhaustion-from-suffocating",
               "add": 1
             },
             "to": "self"

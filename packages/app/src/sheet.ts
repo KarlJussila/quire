@@ -38,7 +38,7 @@ export interface SpellView {
   times: string[]
   /** The ways to cast it: its own casting first, then the variants rules add (a ritual, Metamagic), each by its
    *  activity's key, with the ability it is cast with where it has several, and whether it spends a spell slot. */
-  casts: { key: string; label: string; ability?: string; slotted: boolean; costs: string[]; time?: string }[]
+  casts: { key: string; label: string; ability?: string; slotted: boolean; costs: string[]; time?: string; range: string; duration: string }[]
 }
 export interface FeatureView { id: string; name: string; source: string; text: string; pools: PoolView[]
   /** The class levels it was gained at. */
@@ -266,7 +266,8 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
       ...abilities[0] !== undefined && { ability: abilities[0] }, slotted: costKeys(activity).includes('spell-slots'),
       // What else this way of casting spends, and when in a turn, beside the slot the player picks.
       costs: costWords({ ...activity, cost: list(activity.cost).filter((c) => !(plain(c) && c.resource === 'spell-slots')) }),
-      ...costKeys(activity).find((k) => turnKeys.includes(k)) && { time: titled(costKeys(activity).find((k) => turnKeys.includes(k))!) } }))
+      ...costKeys(activity).find((k) => turnKeys.includes(k)) && { time: titled(costKeys(activity).find((k) => turnKeys.includes(k))!) },
+      range: rangeOf(activity), duration: durationOf(activity.duration) }))
     spells.push({ id: e.id, name: String(e.name), level: typeof e.level === 'number' ? e.level : 0, school: nameOf(e.school), time: timeWords(cast), range: rangeOf(cast),
       duration: durationOf(cast?.duration), concentration: !!cast?.concentration, components: componentsOf(e.components), ritual: !!e.ritual,
       ...atk && { hit: atk.hit }, ...sv && { dc: { dc: sv.dc, ability: sv.ability } }, damage: atk?.damage ?? sv?.damage ?? [], text: textOf(e), how: titled(h.how),
@@ -354,8 +355,10 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     // A line to read without opening the row: what it deals, its armor class, its charges.
     const fact = (k: string) => v.facts.find(([n]) => n === k)?.[1]
     const ac = fact('Armor Class')
-    const brief = [fact('Damage'), fact('Properties'), ac && `AC ${ac}`, ...v.pools.map((p) => `${p.name} ${p.current}/${p.max}`)].filter(Boolean).join(' · ')
-    return { ...v, brief }
+    const stats = [fact('Damage'), fact('Properties'), ac && `AC ${ac}`, ...v.pools.map((p) => `${p.name} ${p.current}/${p.max}`)].filter(Boolean).join(' · ')
+    // Without statistics to show, the first sentence of its text.
+    const brief = stats || (/^[^.\n]{1,120}[.]/.exec(v.text.trim())?.[0] ?? '')
+    return { ...v, brief, type: v.type === v.name ? '' : v.type }
   })
   void inventory
 

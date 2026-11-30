@@ -211,9 +211,9 @@ document.addEventListener('click', (e) => {
   if (!el || (el as HTMLButtonElement).disabled) return
   const d = el.dataset
   switch (d.act) {
-    case 'tab': ui.tab = d.t!; render(); break
+    case 'tab': goTab(d.t!); break
     case 'filt': (ui as unknown as Record<string, string>)[d.g!] = d.v!; render(); break
-    case 'goSpells': ui.tab = 'spells'; ui.sfilt = d.f!; ui.sq = ''; render(); $('right').scrollIntoView({ block: 'start' }); break
+    case 'goSpells': ui.sfilt = d.f!; ui.sq = ''; delete tabScroll.spells; goTab('spells'); break
     case 'open': ui.open[d.k!] = !ui.open[d.k!]; render(); break
     case 'pick': ui.pick[d.k!] = d.v!; render(); break
     case 'condOpen': ui.condOpen = !ui.condOpen; render(); break
@@ -273,6 +273,19 @@ NARROW.addEventListener('change', () => { if (sheet) render() })
 
 // What stays in view: the left page sticks at its foot when it is taller than the window, and once the
 // hit points scroll away the tab bar carries them, with the ribbons, along the top.
+// Each tab keeps where it was scrolled to. A tab not yet seen opens at its heading, just under the bar that stays in view.
+const tabScroll: Record<string, number> = {}
+function goTab(t: string) {
+  tabScroll[ui.tab] = scrollY
+  ui.tab = t
+  render()
+  if (tabScroll[t] !== undefined) { scrollTo({ top: tabScroll[t] }); return }
+  const head = document.querySelector('#panel .tabhead') ?? document.getElementById('panel')
+  const below = () => (document.getElementById('tabbar')?.getBoundingClientRect().bottom ?? 0) + 8
+  // The tabs open the top of their page, with the ribbons and the heading in view.
+  if (head && head.getBoundingClientRect().top < below()) scrollTo({ top: 0 })
+}
+
 function onScroll() {
   const l = document.getElementById('lin')
   if (l) l.style.top = NARROW.matches ? '' : `${Math.min(16, innerHeight - l.offsetHeight - 16)}px`
