@@ -163,7 +163,8 @@ filter over pools, whose `match` reads the `resource` effect's fields:
 Warlock spell slot" (Minions of Chaos) is `{resource: "pact-slots"}`.
 
 **Upcasting and cantrips live in spell data.** A spell's slot cost is a
-slot of at least the spell's level, by the casting rule, and its numbers read
+slot of at least the spell's level, which the engine adds to the cost of a
+spell's `cast` activity when the spell isn't cast innately, and its numbers read
 `{slotLevel: true}`; casting with a higher slot is just paying more. A cantrip is level 0 with no
 slot cost, and its scaling reads `"levels.total"`.
 

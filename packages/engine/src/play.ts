@@ -230,38 +230,58 @@ export function happen(catalog: Catalog, character: Character, event: Happening,
 
 /** Uses one of the character's activities: pays its cost, applies its outcomes to the character, and makes the
  *  events it emits about the character happen. `pools` picks which pool pays a cost that names a group
- *  (a Hit Die's size), by the group; without it the first pool with enough left pays. */
-export function use(catalog: Catalog, character: Character, at: { from: string; activity: string; pools?: Record<string, string> },
+ *  (a Hit Die's size, a spell slot's level), by the group; without it the first pool with enough left pays.
+ *  A spell's activity is on the spell, and `ability` picks which of its castings when it has several. */
+export function use(catalog: Catalog, character: Character, at: { from: string; activity: string; ability?: string; pools?: Record<string, string> },
   roll: Roller = rollDice): Played {
   const s = session(catalog, character, roll)
-  const found = s.out().activities().find(({ from, activity }) => from.id === at.from && activity.key === at.activity)
+  const found = s.out().activities().find(({ from, activity }) => from.id === at.from && activity.key === at.activity
+    && (at.ability === undefined || from.ability === at.ability))
   if (!found) throw new Error(`the character has no activity ${at.activity} on ${at.from}`)
-  const { activity } = found
+  const { activity, from } = found
+  const named = activity.name ?? from.entity.name ?? at.activity
+  // A spell is cast with a slot of its own level or higher, and the slot's level is what it's cast at.
+  const least = typeof from.slot === 'number' && typeof from.entity.level === 'number' ? from.entity.level : undefined
+  const levelOf = (p: { values?: O }) => typeof p.values?.level === 'number' ? p.values.level : undefined
   const spent: Record<string, number> = {}
+  let slot = from.slot
+  // Uses of its own: an activity's `uses` are in the pool named after it, and a spell's (a feat's "once without
+  // a spell slot") in the pool named after the spell. A spell cast innately spends one; one cast with a slot can
+  // spend one in place of the slot, when the player picks it.
+  const ownKey = plain(activity.uses) ? at.activity : from.id.startsWith('spell:') && at.activity.split('/')[0] === 'cast'
+    ? from.id.replace(/^spell:/, '').replace(/@\d{4}$/, '') : undefined
+  const own = ownKey === undefined ? undefined : s.named(ownKey).find((p) => p.key === ownKey)
+  const spendOwn = () => {
+    if (!own) return
+    const now = s.named(own.key).find((p) => p.key === own.key)
+    if (typeof now?.current === 'number' && now.current < 1) throw new Error(`no uses of ${named} left`)
+    s.pool(own.key, 0, 1)
+  }
+  let ownSpent = false
   for (const cost of list(activity.cost)) {
     if (!plain(cost)) continue
     if (typeof cost.resource === 'string') {
       const amount = cost.amount === undefined ? 1 : s.number(cost.amount, at.from)
-      if (amount === undefined) { s.left.push(`${activity.name ?? at.activity}: how much of ${cost.resource} it costs`); continue }
+      if (amount === undefined) { s.left.push(`${named}: how much of ${cost.resource} it costs`); continue }
       const pick = at.pools?.[cost.resource]
-      const p = s.named(cost.resource).find((x) => (pick === undefined || x.key === pick) && (typeof x.current !== 'number' || x.current >= amount))
+      if (own && !plain(activity.uses) && pick === own.key) { spendOwn(); ownSpent = true; slot = least ?? slot; continue }
+      const pays = s.named(cost.resource).filter((x) => least === undefined || levelOf(x) === undefined || levelOf(x)! >= least)
+        .sort((a, b) => (levelOf(a) ?? 0) - (levelOf(b) ?? 0))
+      const p = pays.find((x) => (pick === undefined || x.key === pick) && (typeof x.current !== 'number' || x.current >= amount))
       if (!p) throw new Error(`not enough ${cost.resource} left`)
       // A pool of dice is rolled as it is spent: the number rolled is what a rule reading it gets.
       if (p.die) spent[cost.resource] = spent[p.key] = roll(`${amount}${p.die}`)
+      if (least !== undefined && levelOf(p) !== undefined) slot = levelOf(p)
       s.pool(p.key, 0, amount)
     } else if (cost.hp !== undefined) {
       const n = s.number(cost.hp, at.from)
-      if (n === undefined) s.left.push(`${activity.name ?? at.activity}: the hit points it costs`)
+      if (n === undefined) s.left.push(`${named}: the hit points it costs`)
       else s.setHp(s.hp().current - n)
-    } else s.left.push(`${activity.name ?? at.activity}: a cost of ${Object.keys(cost).join(', ')}, which play doesn't pay yet`)
+    } else s.left.push(`${named}: a cost of ${Object.keys(cost).join(', ')}, which play doesn't pay yet`)
   }
-  // Its own uses: an activity with `uses` spends one from the pool named after it.
-  if (plain(activity.uses)) {
-    const own = s.named(at.activity).find((p) => p.key === at.activity)
-    if (own && typeof own.current === 'number' && own.current < 1) throw new Error(`no uses of ${activity.name ?? at.activity} left`)
-    if (own) s.pool(own.key, 0, 1)
-  }
-  const event = { activity: at.activity, spent }
+  if (!ownSpent && (plain(activity.uses) || from.how === 'innate')) spendOwn()
+  const event = { activity: at.activity, spent, ...from.id.startsWith('spell:') && { spell: from.id },
+    ...from.ability !== undefined && { ability: from.ability }, ...slot !== undefined && { slot } }
   for (const o of list(activity.outcomes)) s.apply(o, at.from, event)
   const offered: Played['offered'] = []
   for (const e of list(activity.emits))

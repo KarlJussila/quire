@@ -61,3 +61,32 @@ test('using an activity with uses of its own spends one, and applies what it doe
   assert.equal(pool(used.character, 'second-wind'), 1)
   assert.deepEqual(used.character.hp, { current: 17 })
 })
+
+// A spell of the test's own that gives its caster temporary hit points equal to the slot level it is cast at.
+const warded = withEntity(catalog, 'srd24', { ...catalog.entries.get('spell:mage-armor@2024')!.entity, activities: [{ key: 'cast', action: 'action:magic',
+  cost: [{ resource: 'action' }], outcomes: [{ to: 'self', tempHp: { amount: { slotLevel: true } } }] }] })
+
+test('casting a spell spends a slot of its level or higher, the lowest unless the player picks one', () => {
+  const low = use(catalog, ilsa, { from: 'spell:magic-missile@2024', activity: 'cast' }).character
+  assert.equal(pool(low, 'spell-slot-1'), 3)
+  const high = use(catalog, ilsa, { from: 'spell:magic-missile@2024', activity: 'cast', pools: { 'spell-slots': 'spell-slot-2' } }).character
+  assert.equal(pool(high, 'spell-slot-1'), 4)
+  assert.equal(pool(high, 'spell-slot-2'), 2)
+  assert.throws(() => use(catalog, ilsa, { from: 'spell:scorching-ray@2024', activity: 'cast', pools: { 'spell-slots': 'spell-slot-1' } }), /not enough/)
+})
+
+test('a spell reads the level of the slot it is cast with', () => {
+  const cast = use(warded, ilsa, { from: 'spell:mage-armor@2024', activity: 'cast', pools: { 'spell-slots': 'spell-slot-2' } })
+  assert.deepEqual(cast.character.hp, { current: 27, temp: 2 })
+})
+
+test('a ritual spends no slot, and a feat\'s spell can be cast once with its own use in place of one', () => {
+  const ritual = use(catalog, ilsa, { from: 'spell:detect-magic@2024', activity: 'cast/ritual' }).character
+  assert.equal(pool(ritual, 'spell-slot-1'), 4)
+  const free = use(catalog, ilsa, { from: 'spell:bless@2024', activity: 'cast', pools: { 'spell-slots': 'bless' } }).character
+  assert.equal(pool(free, 'bless'), 0)
+  assert.equal(pool(free, 'spell-slot-1'), 4)
+  const nextTurn = { ...free, spent: { bless: 1 } }
+  assert.throws(() => use(catalog, nextTurn, { from: 'spell:bless@2024', activity: 'cast', pools: { 'spell-slots': 'bless' } }), /no uses/)
+  assert.equal(pool(use(catalog, nextTurn, { from: 'spell:bless@2024', activity: 'cast' }).character, 'spell-slot-1'), 3)
+})

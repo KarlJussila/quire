@@ -45,6 +45,8 @@ export interface Gained {
   /** For a spell: the spellcasting ability it is cast with, and the slot level it is cast at (its own level on the sheet). */
   ability?: string
   slot?: number
+  /** For a spell: how the character has it (prepared, known, innate). */
+  how?: string
   /** While a rule is being worked out: the roll it is tested against, and the key a `$at` over a kind is at. */
   event?: O
   at?: string
@@ -195,7 +197,8 @@ export interface WorkedOut {
   /** Every pool the character has that holds anything, with what is left of it and what declares it. */
   pools(): Pool[]
   /** A value as a rule on the entity `id` reads it, in play: `event` is the event being answered or the activity
-   *  being used (`spent` holds the number rolled on each pool or group its cost spent). Undefined where it can't. */
+   *  being used (`spent` holds the number rolled on each pool or group its cost spent; for a spell being cast,
+   *  `ability` picks the casting and `slot` is the level of the slot spent). Undefined where it can't. */
   evaluate(v: unknown, id: string, event?: O): unknown
   /** Whether a test on the entity `id` holds, in the same way; undefined where it can't be told. */
   holds(p: unknown, id: string, event?: O): boolean | undefined
@@ -1510,11 +1513,17 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     for (const h of spells()) {
       const found = resolve(catalog, h.spell)?.entity
       if (!found) continue
-      const entity = changed(found)
+      let entity = changed(found)
+      // Casting a spell of level 1 or higher spends a spell slot, unless it is cast innately: the slot is part of
+      // its casting's cost even where the spell's data leaves it out, so a rule can take it away (a ritual).
+      const slotCost = { resource: 'spell-slots' }
+      if (typeof entity.level === 'number' && entity.level > 0 && h.how !== 'innate')
+        entity = { ...entity, activities: list(entity.activities).map((a) => plain(a) && a.key === 'cast'
+          && !list(a.cost).some((c) => plain(c) && c.resource === slotCost.resource) ? { ...a, cost: [...list(a.cost), slotCost] } : a) }
       const cls = h.countsAs ?? gained.find((x) => x.id === h.from)?.class
       const ability = h.ability ?? (cls ? entries[untagged(cls)]?.ability as string | undefined : undefined)
       if (out.some((c) => c.id === entity.id && c.ability === ability)) continue
-      out.push({ id: entity.id, from: h.from, entity, picks: {}, ...cls && { class: cls }, ...ability && { ability },
+      out.push({ id: entity.id, from: h.from, entity, picks: {}, how: h.how, ...cls && { class: cls }, ...ability && { ability },
         ...typeof entity.level === 'number' && { slot: h.castAt ?? (entity.level > 0 && h.how !== 'innate' ? slotFor(entity.level) : entity.level) } })
     }
     return out
@@ -1832,17 +1841,26 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     return { ...common, ...place && { at: { place, holder: stored ?? g.entity.id } }, ...g.picks[key] !== undefined && { picked: g.picks[key] }, problems }
   })
 
+  /** The entity `id` as a rule on it reads things in play: a spell as it is being cast, with the ability and the
+   *  slot level the casting has. */
+  const holderIn = (id: string, event?: O): Gained | undefined => {
+    const g = gained.find((x) => x.id === id || matches(id, x.id))
+      ?? castings().find((x) => (x.id === id || matches(id, x.id)) && (event?.ability === undefined || x.ability === event.ability))
+    if (!g || !event) return g
+    return { ...g, event, ...typeof event.slot === 'number' && { slot: event.slot } }
+  }
+
   return {
     levels, gained, unevaluated, picks, choices, roll, attacks, saves, activities, entity: (id) => gained.find((g) => matches(id, g.id))?.entity ?? changedById(id), defenses, sight, spells, items,
     evaluate: (v, id, event) => {
-      const g = gained.find((x) => x.id === id || matches(id, x.id))
+      const g = holderIn(id, event)
       if (!g) return undefined
-      try { return value(v, event ? { ...g, event } : g) } catch (e) { if (!(e instanceof Unknown)) throw e; return undefined }
+      try { return value(v, g) } catch (e) { if (!(e instanceof Unknown)) throw e; return undefined }
     },
     holds: (p, id, event) => {
-      const g = gained.find((x) => x.id === id || matches(id, x.id))
+      const g = holderIn(id, event)
       if (!g) return undefined
-      try { return test(p, event ? { ...g, event } : g) } catch (e) { if (!(e instanceof Unknown)) throw e; return undefined }
+      try { return test(p, g) } catch (e) { if (!(e instanceof Unknown)) throw e; return undefined }
     },
     fits: (id, where, holder) => {
       const e = gained.find((x) => matches(id, x.id))?.entity ?? changedById(id)

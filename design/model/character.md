@@ -271,6 +271,17 @@ value instead.
   lower the maximum or an ability, and return the Hit Dice, while
   Exhaustion's own rule ends a level of it.
 
+  Casting a spell is using its `cast` activity, with `ability` picking the
+  casting when the spell is cast with more than one. A spell of level 1 or
+  higher held any way but innately has a spell slot in its casting's cost
+  even where the spell's data leaves it out, so a rule can take it away
+  (the Ritual rule's variant): the slot is one of the spell's level or
+  higher, the lowest the character has unless `pools` picks one, and the
+  level of the slot spent is the `slot` a `{slotLevel: true}` reads. A
+  spell whose giver gives it `uses` spends one when it is cast innately,
+  and one held otherwise (Magic Initiate's) spends one in place of the slot
+  when `pools` picks the spell's pool for `spell-slots`.
+
   The outcomes play applies are `setHp`, `heal`, `tempHp`, `pool` (adding to
   a pool or a group's pools, or spending), and `endState` (by id, or a
   state filter, and by levels for a stacking state), each with its `when`
