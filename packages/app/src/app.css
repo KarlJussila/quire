@@ -269,7 +269,8 @@
   .book.phone .au .roll.cv.dis{color:var(--rubric)}
 
   /* The conditions on one line that scrolls sideways */
-  .book.phone .conds{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 12px;border-bottom:1px solid var(--rule);
+  /* Sideways only: no bounce up and down, and the page's own scroll and bounce aren't set off from here. */
+  .book.phone .conds{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:none;margin:0 -16px;padding:0 12px;border-bottom:1px solid var(--rule);
     -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 36px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 36px),transparent 100%)}
   .book.phone .conds::-webkit-scrollbar{display:none}
   .book.phone .conds .cw{flex:none;min-height:44px;box-sizing:border-box;white-space:nowrap}

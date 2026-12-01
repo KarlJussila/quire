@@ -59,6 +59,8 @@ function render() {
   if (ui.tab === 'character' && !NARROW.matches) ui.tab = 'actions'
   if (ui.tab === 'spells' && !sheet.spells.length) ui.tab = 'actions'
   const focus = document.activeElement?.id
+  // The phone's conditions scroll sideways; a tap on one keeps them where they were scrolled to.
+  const condsAt = document.getElementById('conds')?.scrollLeft ?? 0
   const caret = (document.activeElement as HTMLInputElement | null)?.selectionStart
   const book = document.querySelector('.book') as HTMLElement
   book.classList.toggle('phone', PHONE.matches)
@@ -68,6 +70,8 @@ function render() {
   renderTray()
   $('dialogHost').innerHTML = restDialog(sheet, ui)
   onScroll()
+  const conds = document.getElementById('conds')
+  if (conds) conds.scrollLeft = condsAt
   if (focus) { const el = document.getElementById(focus) as HTMLInputElement | null; if (el) { el.focus(); if (caret != null && 'setSelectionRange' in el) try { el.setSelectionRange(caret, caret) } catch { /* not text */ } } }
   $('foot').innerHTML = sheet.unevaluated ? `${sheet.unevaluated} ${sheet.unevaluated === 1 ? 'rule' : 'rules'} the engine can't work out yet ${sheet.unevaluated === 1 ? 'is' : 'are'} left out of this sheet.` : ''
   try { localStorage.setItem(UI_KEY, JSON.stringify(kept(ui))) } catch { /* not kept */ }
