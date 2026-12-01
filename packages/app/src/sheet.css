@@ -92,8 +92,10 @@ h2 .aside{order:2;font-family:var(--body);font-weight:400;letter-spacing:.08em;c
 .chk.on::after{content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid var(--paper);border-width:0 1.75px 1.75px 0;transform:rotate(45deg)}
 .tag{display:inline-block;font-variant-caps:all-small-caps;letter-spacing:.08em;font-size:12px;line-height:1;padding:2px 4px 3px;border:1px solid var(--edge);border-radius:2px;color:var(--ink-2);vertical-align:1px}
 .tag.on{border-color:var(--blue);background:var(--blue);color:var(--on-accent)}
-.x{all:unset;cursor:pointer;color:var(--muted);padding:0 4px;font-size:15px;line-height:1}
-.x:hover{color:var(--rubric)}
+/* Close: a large × in a target a thumb can hit, pulled into the corner so the heading keeps its place. */
+.x{all:unset;cursor:pointer;flex:none;box-sizing:border-box;width:44px;height:44px;display:grid;place-items:center;margin:-10px -14px -10px 8px;border-radius:2px;color:var(--ink-2);font-family:var(--body);font-style:normal;font-weight:400;font-size:34px;line-height:1}
+.x:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+.x:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 input.line{all:unset;font-family:var(--body);font-size:16px;padding:3px 2px;border-bottom:1.5px solid var(--ink);min-width:0}
 input.line::placeholder{color:var(--faint)}
 
@@ -253,8 +255,6 @@ button.cw.on:nth-child(2n)::after{transform:rotate(2deg);border-radius:48% 52% 4
 #spellList{margin-top:14px}
 .qty button[disabled]{opacity:.35;cursor:default}
 .big.up{color:var(--blue)}
-.eff-chip{display:inline-flex;align-items:center;gap:2px;font-size:13px;padding:0 0 0 5px;border:1px solid var(--blue);color:var(--blue);border-radius:2px;line-height:1.35;white-space:nowrap;margin-top:2px}
-.eff-chip .x{color:inherit;font-size:12px}
 .attn.pend{color:var(--ink-2);font-style:italic}
 .attn.pend .dia{background:transparent;border-style:dashed}
 .inv .ih .eqh{grid-column:1/3}

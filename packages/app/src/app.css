@@ -151,6 +151,8 @@
 @media (max-width:640px){
   /* Fingers, not pointers: every control in a row, and the rolls beside them, at least 36px tall. */
   .usebtn,.seg,.btn.step,.roll{min-height:36px;box-sizing:border-box}
+  /* A count's − and + as wide as they are tall, with the sign centred */
+  .btn.step{min-width:36px;display:inline-flex;align-items:center;justify-content:center;font-size:18px}
   .usebtn,.seg{display:inline-flex;align-items:center}
   .it .chk::before{content:"";position:absolute;inset:-9px}
 }
