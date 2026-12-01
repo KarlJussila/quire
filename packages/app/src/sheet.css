@@ -178,7 +178,12 @@ td:last-child,th:last-child{padding-right:0}
 .n{text-align:right}
 .rows td{padding:3px 0;font-size:15px;line-height:1.3}
 .rows td.n{text-align:right;white-space:nowrap}
-.rows td.pp{width:16px;padding-left:3px}
+.rows td.pp{width:20px;padding-left:0;text-align:left}
+/* Proficiency marks, each inside an 11px box so none reaches the name beside it. */
+.pm{display:inline-block;width:11px;height:11px;border-radius:50%;box-sizing:border-box;border:1.25px solid var(--faint);vertical-align:-1px}
+.pm.half{border-color:var(--blue);background:linear-gradient(90deg,var(--blue) 50%,transparent 50%)}
+.pm.prof{border-color:var(--blue);background:var(--blue)}
+.pm.exp{border-color:var(--blue);background:radial-gradient(circle,var(--blue) 0 2.6px,transparent 3.1px)}
 .rows td.ab{width:58px}
 .rows tr.p td{color:var(--blue);font-weight:600}
 .rows tr.p td.ab{font-weight:400}
@@ -186,7 +191,7 @@ td:last-child,th:last-child{padding-right:0}
 /* The skills in two columns, read down each: a row is a grid so the columns can break between rows. */
 @media (min-width:641px){
   .rows.skills tbody{display:block;columns:2;column-gap:28px}
-  .rows.skills tr{display:grid;grid-template-columns:16px minmax(0,1fr) 52px auto;align-items:baseline;break-inside:avoid;border-bottom:1px solid var(--rule-soft)}
+  .rows.skills tr{display:grid;grid-template-columns:20px minmax(0,1fr) 52px auto;align-items:baseline;break-inside:avoid;border-bottom:1px solid var(--rule-soft)}
   .rows.skills td{border-bottom:0;width:auto}
 }
 .rows.pf td:first-child{width:92px;font-variant-caps:all-small-caps;letter-spacing:.1em;font-size:14px;color:var(--muted);vertical-align:top;padding-top:4px}
