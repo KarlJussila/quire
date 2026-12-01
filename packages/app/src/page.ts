@@ -103,7 +103,12 @@ export function left(s: Sheet, ui: Ui): string {
   // An ability as one unit: its name, its score, and beneath it the check and the save, each a roll.
   const abil = s.abilities.map((a) => `<div><span class="k">${esc(a.name)}</span><span class="sc">${num(a.score)}</span><span class="cs"><span class="cv"><span class="lb">Check</span>${rollBtn(a.check, `${a.name} check`)}</span><span class="cv ${a.saveProficient ? 'p' : ''}"><span class="lb" title="${a.saveProficient ? 'Proficient' : 'Not proficient'}">${a.saveProficient ? '<span class="pd"></span>' : ''}Save</span>${rollBtn(a.save, `${a.name} save`)}</span></span></div>`).join('')
   // A skill's proficiency as one mark: empty, half filled, filled, or (expertise) a filled dot ringed, all within one box.
-  const profMark = (n: number) => `<span class="pm ${n >= 2 ? 'exp' : n >= 1 ? 'prof' : n > 0 ? 'half' : ''}" title="${n >= 2 ? 'Expertise' : n >= 1 ? 'Proficient' : n > 0 ? 'Half proficiency' : 'Not proficient'}"></span>`
+  // One small drawing per mark, so a ring and its dot stay concentric at any zoom. Expertise is the largest.
+  const profMark = (n: number) => { const [cls, title, art] = n >= 2 ? ['exp', 'Expertise', '<circle cx="5.5" cy="5.5" r="4.75" fill="none" stroke-width="1.5"/><circle cx="5.5" cy="5.5" r="2.5" stroke="none"/>']
+    : n >= 1 ? ['prof', 'Proficient', '<circle cx="5.5" cy="5.5" r="4.5" stroke="none"/>']
+    : n > 0 ? ['half', 'Half proficiency', '<circle cx="5.5" cy="5.5" r="3.9" fill="none" stroke-width="1.2"/><path d="M5.5 1.6a3.9 3.9 0 0 0 0 7.8z" stroke="none"/>']
+    : ['', 'Not proficient', '<circle cx="5.5" cy="5.5" r="3.9" fill="none" stroke-width="1.2"/>']
+    return `<svg class="pm ${cls}" viewBox="0 0 11 11" role="img" aria-label="${title}"><title>${title}</title>${art}</svg>` }
   const skills = s.skills.map((k) => `<tr class="${k.proficiency ? 'p' : ''}"><td class="pp">${profMark(k.proficiency)}</td><td${k.id in s.passives ? ` title="Passive ${esc(k.name)} ${num(s.passives[k.id])}"` : ''}>${esc(k.name)}</td><td class="ab">${esc(k.ability)}</td><td class="n">${rollBtn(k.roll, k.name)}</td></tr>`).join('')
   const rows = (xs: [string, string][]) => xs.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="n">${b}</td></tr>`).join('')
   // A rule's tracker is in view while it applies or holds something (death saves at 0 hit points); else it waits.
@@ -113,10 +118,10 @@ export function left(s: Sheet, ui: Ui): string {
   <div class="abil">${abil}</div>
   <div class="strip">
     <div class="hpc ${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? 'hp-low' : ''} ${dying ? ui.hpAt0 ? 'hp' : 'ds' : 'plain'}">
+      <form class="hpx stack" data-form="hp"><button class="btn heal" name="do" value="heal" aria-label="Heal" title="Heal">+</button><input class="amt" id="hpAmt" name="amount" inputmode="numeric" pattern="[0-9]*" aria-label="Hit points to heal or lose"><button class="btn harm" name="do" value="damage" aria-label="Take damage" title="Take damage">−</button></form>
       <span class="k hl">Hit Points</span>${saves.length === deathSaves.length ? hpSwitch(ui.hpAt0) : ''}
-      <div class="hpv"><form class="hpx stack" data-form="hp"><button class="btn heal" name="do" value="heal" aria-label="Heal" title="Heal">+</button><input class="amt" id="hpAmt" name="amount" inputmode="numeric" pattern="[0-9]*" aria-label="Hit points to heal or lose"><button class="btn harm" name="do" value="damage" aria-label="Take damage" title="Take damage">−</button></form>
       <div class="hpb"><div class="hpn"><span class="big" aria-label="${s.hp.current} of ${s.hp.max} hit points">${s.hp.current}</span><span class="hps">/</span><span class="big" aria-hidden="true">${s.hp.max}</span></div>
-      <form class="tmp" data-form="temp"><label class="lb" for="hpTemp">Temp</label><input id="hpTemp" name="temp" inputmode="numeric" pattern="[0-9]*" value="${s.hp.temp || ''}" placeholder="0" aria-label="Temporary hit points"></form></div></div>
+      <form class="tmp" data-form="temp"><label class="lb" for="hpTemp">Temp</label><input id="hpTemp" name="temp" inputmode="numeric" pattern="[0-9]*" value="${s.hp.temp || ''}" placeholder="0" aria-label="Temporary hit points"></form></div>
       ${saves.length === deathSaves.length ? `<div class="dsv">${saves.map((p, k) => `<div>${savePips([p], k)}<span class="k">${esc(unshared(p.name, saves.map((x) => x.name)))}</span></div>`).join('')}</div>` : ''}
     </div>
     <div><span class="k" title="Armor Class">AC</span><span class="big">${num(s.ac)}</span></div>
