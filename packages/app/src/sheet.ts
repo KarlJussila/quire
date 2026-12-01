@@ -97,8 +97,10 @@ export interface Sheet {
   spellPools: PoolView[]
   /** What a character does with what its spells spend, such as converting sorcery points, by the pool. */
   poolUses: { key: string; name: string; uses: ActivityView[] }[]
-  /** The rest of the character's pools: the rules' own (hit dice, inspiration, death saves). */
+  /** The rest of the character's pools: the rules' own (hit dice, death saves). */
   pools: PoolView[]
+  /** Heroic Inspiration, which the page shows as a seal by the name, where the loaded rules have it. */
+  inspiration?: PoolView
   /** Features under what they came from (a species, a background, a class), feats on their own; `kind` names the
    *  kind of that root, for finding them by it. */
   features: { group: string; kind: string; rows: FeatureView[] }[]
@@ -497,7 +499,8 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     spellPicks,
     slots: slotPools.map((p) => ({ level: p.values!.level as number, pool: poolView(p) })).sort((a, b) => a.level - b.level),
     spells, spellPools, poolUses,
-    pools: ruled.map(ruledView),
+    pools: ruled.filter((p) => p.key !== 'heroic-inspiration').map(ruledView),
+    ...poolBy.has('heroic-inspiration') && { inspiration: poolView(poolBy.get('heroic-inspiration')!) },
     attacksPer,
     features: [...groups].map(([group, { kind, rows }]) => ({ group, kind, rows })),
     items,

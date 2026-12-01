@@ -86,6 +86,32 @@ input.line::placeholder{color:var(--faint)}
    under the rests. Neither takes a line of its own. */
 .nameln{display:flex;align-items:center;gap:18px;min-width:0}
 .nameln h1{flex:none}
+/* Heroic Inspiration's seal. Without it, only the place a seal would go: a dashed edge and a faint sun. With it, red
+   wax lit from the upper left, its centre pressed in, and the sun standing in relief out of the press. */
+.seal{all:unset;cursor:pointer;width:34px;height:34px;flex:none;display:inline-block;border-radius:50%}
+.seal svg{display:block;width:100%;height:100%;overflow:visible}
+.seal .wax{fill:transparent;stroke:var(--rule);stroke-width:1.2;stroke-dasharray:2.2 2.4}
+.seal .well{fill:none;stroke:var(--rule-soft);stroke-width:1.2}
+.seal .lip,.seal .shade{display:none}
+.seal .sun{fill:none;stroke-width:1.5;stroke-linecap:round}
+.seal .sun circle{stroke:none}
+.seal .lit{stroke:var(--faint);opacity:.55}
+.seal .lit circle{fill:var(--faint)}
+.seal:hover .wax{stroke:var(--rubric);stroke-dasharray:none}
+.seal:hover .lit{stroke:var(--rubric);opacity:.75}
+.seal:hover .lit circle{fill:var(--rubric)}
+.seal .w0{stop-color:#c9573a}
+.seal .w1{stop-color:var(--rubric)}
+.seal .w2{stop-color:#7e2413}
+.seal.on .wax{fill:url(#sealWax);stroke:#6f1f10;stroke-width:.8;stroke-dasharray:none;filter:drop-shadow(0 1.5px 1.2px rgba(60,24,12,.4))}
+.seal.on .well{display:block;fill:#8f2916;stroke:#6a1d0f;stroke-width:.9}
+.seal.on .lip{display:block;fill:none;stroke:rgba(255,196,170,.28);stroke-width:.8}
+.seal.on .shade{display:block;stroke:#5e190c;transform:translate(.6px,.7px)}
+.seal.on .shade circle{fill:#5e190c}
+.seal.on .lit{stroke:#d2654a;opacity:1}
+.seal.on .lit circle{fill:#d2654a}
+.seal.on:hover .wax{filter:drop-shadow(0 2px 2px rgba(60,24,12,.45)) brightness(1.06)}
+.seal:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 /* Its label folds a word to a line beside the pip, no taller than the name, so a long one never pushes onto a line
    of its own. */
 .nameln .hp1 .k{white-space:normal;width:min-content;line-height:1.05;text-align:right}

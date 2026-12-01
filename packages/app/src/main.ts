@@ -103,7 +103,7 @@ function toast(html: string, canUndo = false) {
 
 // Edits of the saved character ----------------------------------------------------------------
 const setPool = (key: string, current: number) => edit((c) => {
-  const p = sheet.slots.find((x) => x.pool.key === key)?.pool ?? [...sheet.pools, ...sheet.spellPools, ...sheet.turn.flatMap((t) => t.activities.flatMap((a) => a.pool ?? [])), ...sheet.features.flatMap((g) => g.rows.flatMap((r) => r.pools)), ...sheet.spells.flatMap((s) => s.pool ?? [])].find((x) => x.key === key)
+  const p = sheet.slots.find((x) => x.pool.key === key)?.pool ?? [...sheet.pools, ...sheet.inspiration ? [sheet.inspiration] : [], ...sheet.spellPools, ...sheet.turn.flatMap((t) => t.activities.flatMap((a) => a.pool ?? [])), ...sheet.features.flatMap((g) => g.rows.flatMap((r) => r.pools)), ...sheet.spells.flatMap((s) => s.pool ?? [])].find((x) => x.key === key)
   if (!p) return c
   c.spent = { ...(c.spent as Record<string, number> | undefined), [key]: p.max - Math.max(0, Math.min(p.max, current)) }
   return c

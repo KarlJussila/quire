@@ -16,7 +16,7 @@
   "effects": [
     {
       "type": "resource",
-      "key": "inspiration",
+      "key": "heroic-inspiration",
       "max": 1,
       "start": 0,
       "recover": []
@@ -27,7 +27,7 @@
       "key": "use-inspiration",
       "cost": [
         {
-          "resource": "inspiration"
+          "resource": "heroic-inspiration"
         }
       ],
       "trigger": {
@@ -49,7 +49,7 @@
       "key": "give-inspiration",
       "cost": [
         {
-          "resource": "inspiration"
+          "resource": "heroic-inspiration"
         }
       ],
       "target": {
@@ -58,7 +58,7 @@
           "pool": "ally",
           "where": {
             "not": {
-              "compare": "pools.inspiration.current",
+              "compare": "pools.heroic-inspiration.current",
               "atLeast": 1
             }
           }
@@ -67,7 +67,7 @@
       "outcomes": [
         {
           "pool": {
-            "resource": "inspiration",
+            "resource": "heroic-inspiration",
             "add": 1
           }
         }

@@ -61,6 +61,17 @@ const poolLine = (p: PoolView) => `${pips(p)}${p.max <= 12 ? `<span class="ab">$
  * comes back said on hover. */
 const headPool = (p: PoolView) => `<span class="hp1" title="${esc([p.name, ...p.recovers.map((r) => r.startsWith('after ') ? `back ${r}` : `back on ${r}`)].join(' · '))}"><span class="k">${esc(p.name)}${p.die ? ` ${esc(p.die)}` : ''}</span>${pips(p)}</span>`
 
+/** Heroic Inspiration as a wax seal by the name: stamped in red when the character has it, only its pressed ring
+ * when not. A tap stamps it or breaks it. */
+const sunRays = Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4, c = Math.sin(a + Math.PI / 2), n = Math.sin(a), r = i % 2 ? 7.4 : 8.8
+  return `<line x1="${(20 + 5.4 * c).toFixed(1)}" y1="${(20 + 5.4 * n).toFixed(1)}" x2="${(20 + r * c).toFixed(1)}" y2="${(20 + r * n).toFixed(1)}"/>` }).join('')
+const sun = (cls: string) => `<g class="sun ${cls}"><circle cx="20" cy="20" r="3.2"/>${sunRays}</g>`
+const seal = (p: PoolView) => { const on = p.current > 0
+  return `<button class="seal ${on ? 'on' : ''}" data-act="pool" data-k="${esc(p.key)}" data-n="${on ? 0 : 1}" aria-pressed="${on}" aria-label="${esc(p.name)}" title="${esc(p.name)}${on ? '' : ': none'}"><svg viewBox="0 0 40 40" aria-hidden="true">
+    <defs><radialGradient id="sealWax" cx=".34" cy=".28" r=".85"><stop offset="0" class="w0"/><stop offset=".5" class="w1"/><stop offset="1" class="w2"/></radialGradient></defs>
+    <path class="wax" d="M37.2 15.9Q37.6 20.0 36.6 23.7Q35.5 27.5 33.5 30.9Q31.4 34.3 27.6 35.5Q23.8 36.6 19.9 37.1Q16.0 37.6 12.5 35.7Q9.0 33.8 6.8 30.6Q4.7 27.4 3.3 23.7Q2.0 20.0 3.3 16.3Q4.7 12.6 6.8 9.3Q8.9 6.0 12.5 4.7Q16.2 3.4 20.0 3.4Q23.8 3.3 27.5 4.7Q31.1 6.1 34.0 9.0Q36.9 11.9 37.2 15.9Z"/>
+    <circle class="well" cx="20" cy="20" r="12.6"/><circle class="lip" cx="20.5" cy="20.6" r="12.6"/>${sun('shade')}${sun('lit')}</svg></button>` }
+
 // Left page ---------------------------------------------------------------------------------
 export function left(s: Sheet, ui: Ui): string {
   const states = s.states.map((st) => `<span class="chip" title="${esc(st.text)}">${esc(st.name)}${st.level ? ` ${st.level}` : ''}<button class="x" data-act="state" data-id="${esc(st.id)}" aria-label="Remove ${esc(st.name)}">×</button></span>`).join('')
@@ -80,7 +91,7 @@ export function left(s: Sheet, ui: Ui): string {
   // A rule's tracker is in view while it applies or holds something (death saves at 0 hit points); else it waits.
   const shown = s.pools.filter((p) => p.shown)
   return `<div class="lin" id="lin">
-  <div class="top"><div class="nameln"><h1>${esc(s.name)}</h1>${shown.filter((p) => !p.byRest).map(headPool).join('')}</div>${restBtns(s)}<p class="ident">${esc(s.ident)}</p>${shown.some((p) => p.byRest) ? `<div class="hpools">${shown.filter((p) => p.byRest).map(headPool).join('')}</div>` : ''}</div>
+  <div class="top"><div class="nameln"><h1>${esc(s.name)}</h1>${s.inspiration ? seal(s.inspiration) : ''}${shown.filter((p) => !p.byRest).map(headPool).join('')}</div>${restBtns(s)}<p class="ident">${esc(s.ident)}</p>${shown.some((p) => p.byRest) ? `<div class="hpools">${shown.filter((p) => p.byRest).map(headPool).join('')}</div>` : ''}</div>
   <div class="abil">${abil}</div>
   <div class="strip">
     <div class="hpc ${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? 'hp-low' : ''}">
