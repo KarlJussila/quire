@@ -102,10 +102,10 @@ h1{font-family:var(--display);font-weight:600;font-style:italic;font-size:38px;l
 .strip>div{justify-items:center;text-align:center}
 .strip .hpn{justify-content:center}
 .strip .tmp{justify-content:center;margin-top:2px}
-.strip>div,.state>div{padding:8px 11px 8px 10px;border-left:1px solid var(--rule);min-width:0}
+.strip>div,.state>div:not(.popover){padding:8px 11px 8px 10px;border-left:1px solid var(--rule);min-width:0}
 /* A label wraps rather than push the strip past the page when a number runs long. */
 .strip .k{white-space:normal}
-.strip>div:first-child,.state>div:first-child{border-left:0;padding-left:0}
+.strip>div:first-child,.state>div:not(.popover):first-child{border-left:0;padding-left:0}
 .strip .k,.state .k,.abil .k{display:block;font-size:12.5px;letter-spacing:.05em}
 .big{display:block;font-family:var(--display);font-weight:600;font-size:34px;line-height:1.05;white-space:nowrap}
 .big small{font-size:20px;color:var(--muted)}
@@ -130,9 +130,9 @@ h1{font-family:var(--display);font-weight:600;font-style:italic;font-size:38px;l
 .hpx input{all:unset;width:40px;height:26px;border-bottom:1.5px solid var(--ink);text-align:center;font-size:16px;font-family:var(--body)}
 .hpx input::placeholder{color:var(--faint)}
 .state{display:flex;align-items:flex-start;position:relative}
-.state>div:first-child{flex:1}
+.state>div:not(.popover):first-child{flex:1}
 .state .v{display:flex;align-items:center;gap:4px;font-size:16px;line-height:1.35;min-height:22px;flex-wrap:wrap}
-.state>div:last-child{padding-right:0}
+.state>div:not(.popover):last-child{padding-right:0}
 .chip{display:inline-flex;align-items:center;gap:2px;font-size:14px;padding:0 0 0 6px;border:1px solid var(--rubric);color:var(--rubric);border-radius:2px;line-height:1.4}
 .chip.c{border-color:var(--blue);color:var(--blue)}
 .chip .x{color:inherit;font-size:13px}
@@ -429,6 +429,8 @@ dialog li{margin:3px 0}
   .ribbons button[aria-selected="true"]{padding-bottom:11px;box-shadow:inset 0 -3px 0 #f3ecdf}
 }
 @media (max-width:640px){
+  .cpop .pips{gap:5px}
+  .cpop .pip{width:16px;height:16px}
   .ex .ab{display:none}
   .page,.page.r{padding:20px 16px 28px}
   .tabbar{margin:-20px -16px 16px}
@@ -452,7 +454,7 @@ dialog li{margin:3px 0}
   .strip>div:nth-child(2){border-left:0;padding-left:0}
   .ribbons{scrollbar-width:none}
   .ribbons button{font-size:12.5px;letter-spacing:.02em;padding:12px 4px;flex:1 0 auto}
-  .state>div{border-left:0!important;padding-left:0!important;padding-right:14px}
+  .state>div:not(.popover){border-left:0!important;padding-left:0!important;padding-right:14px}
   .tstrip>div{border-left:0;padding-left:0;padding-right:18px}
   .tstrip>div.grow{flex:1 1 100%;border-top:1px solid var(--rule-soft)}
   .inv .ih,.inv .it{grid-template-columns:22px minmax(0,1fr) auto auto;column-gap:10px}
