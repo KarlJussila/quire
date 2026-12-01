@@ -1,14 +1,14 @@
 /* Additions to the folio for the working sheet. */
 
 /* Every roll reads as a button: a faint frame, a solid one on hover. */
-.roll{border:1px solid var(--rule);background:rgba(251,246,236,.6);padding:0 5px;margin:0;line-height:1.35}
+.roll{border:1px solid var(--rule);background:color-mix(in srgb,var(--card) 60%,transparent);padding:0 5px;margin:0;line-height:1.35}
 .roll:hover{border-color:var(--blue);box-shadow:none}
 .roll.big{padding:0 8px}
 /* Advantage or disadvantage on a roll: the button in its colour, and a corner cut in that tells them apart
    without colour, top right for advantage and bottom right for disadvantage. The title names the rules. */
 .roll.adv,.roll.dis{position:relative;overflow:hidden}
-.roll.adv{border-color:var(--ok);background:rgba(47,107,58,.10);color:var(--ok)}
-.roll.dis{border-color:var(--rubric);background:rgba(163,50,29,.08);color:var(--rubric)}
+.roll.adv{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent);color:var(--ok)}
+.roll.dis{border-color:var(--rubric);background:color-mix(in srgb,var(--rubric) 8%,transparent);color:var(--rubric)}
 .roll.adv::after,.roll.dis::after{content:"";position:absolute;right:0;width:0;height:0;border-left:7px solid transparent;pointer-events:none}
 .roll.adv::after{top:0;border-top:7px solid var(--ok)}
 .roll.dis::after{bottom:0;border-bottom:7px solid var(--rubric)}
@@ -91,7 +91,7 @@
 
 /* Desktop: the stuck bar carries the hit points over the left page; the form opens beneath it */
 .tabbar.stuck.vitals .vform{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;position:absolute;top:36px;left:var(--vl,-44px);width:var(--vw,auto);box-sizing:border-box;padding:8px 40px 10px;background:var(--paper);box-shadow:0 8px 14px -10px rgba(0,0,0,.45)}
-.tabbar.stuck.vitals .vbar .btn[data-act="hpOpen"]{display:inline-flex;border-color:#d8c6ae;color:#f3ecdf;margin-left:6px}
+.tabbar.stuck.vitals .vbar .btn[data-act="hpOpen"]{display:inline-flex;border-color:#d8c6ae;color:var(--on-dark);margin-left:6px}
 .tabbar.stuck.vitals .vbar .vbtns{display:inline-flex}
 .tabbar.stuck.vitals .vbar .rests{display:none}
 /* On the phone the rests are on the bar itself, so the opened form is for hit points alone. */
@@ -251,13 +251,13 @@
   .pv .k{font-size:12.5px;letter-spacing:.04em}
   .pv b{font-family:var(--display);font-weight:600;font-size:23px;line-height:1.05}
   .pv b small{font-size:14px;color:var(--muted);font-weight:500}
-  .pv .tmp{box-sizing:border-box;width:38px;height:28px;padding:0;border:0;border-bottom:1.5px solid #b5a68f;border-radius:0;background:transparent;text-align:center;font-family:var(--display);font-weight:600;font-size:21px;color:var(--ink)}
-  .pv .tmp::placeholder{color:#b5a68f}
+  .pv .tmp{box-sizing:border-box;width:38px;height:28px;padding:0;border:0;border-bottom:1.5px solid var(--rule-strong);border-radius:0;background:transparent;text-align:center;font-family:var(--display);font-weight:600;font-size:21px;color:var(--ink)}
+  .pv .tmp::placeholder{color:var(--rule-strong)}
   .book.phone .pv .roll.big{font-family:var(--display);font-weight:600;font-size:23px;line-height:1.05;margin:0;padding:2px 6px;min-height:0}
 
   /* The abilities: a card each, with the check, the score, and the save in one row */
   .pab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 0;border-bottom:1px solid var(--rule)}
-  .au{display:flex;flex-direction:column;min-width:0;padding-top:4px;border:1px solid var(--rule);border-radius:5px;background:rgba(255,253,247,.45);overflow:hidden}
+  .au{display:flex;flex-direction:column;min-width:0;padding-top:4px;border:1px solid var(--rule);border-radius:5px;background:color-mix(in srgb,var(--card) 45%,transparent);overflow:hidden}
   .au>.k{text-align:center;font-size:12.5px}
   .au .ar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center}
   .au .asc{text-align:center;font-family:var(--display);font-weight:600;font-size:30px;line-height:1;padding:0 2px}
