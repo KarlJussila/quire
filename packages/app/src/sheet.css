@@ -467,14 +467,6 @@ dialog li{margin:3px 0}
   .ribbons button[aria-selected="true"]{padding-bottom:11px;box-shadow:inset 0 -3px 0 #f3ecdf}
 }
 @media (max-width:640px){
-  .page,.page.r{padding:20px 16px 28px}
-  .tabbar{margin:-20px -16px 16px}
-  h1{font-size:32px}
-  .book:not([data-tab="character"]) h1{font-size:24px}
-  .book:not([data-tab="character"]) .ident,.book:not([data-tab="character"]) .tbtn{display:none}
-  .book:not([data-tab="character"]) .strip{margin-top:8px}
-  .book:not([data-tab="character"]) .strip .big{font-size:28px}
-  .book:not([data-tab="character"]) .strip>div{padding-top:5px;padding-bottom:5px}
   .tabhead h3{font-size:24px}
   .tabhead{flex-wrap:nowrap;flex-direction:column;align-items:stretch;gap:6px;margin-bottom:10px}
   .filt{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
@@ -484,11 +476,6 @@ dialog li{margin:3px 0}
   .addbtns{width:100%}
   .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 62px)}
   .cform{grid-template-columns:1fr}
-  .strip{grid-template-columns:repeat(4,auto)}
-  .strip>div:first-child{grid-column:1/-1;border-bottom:1px solid var(--rule)}
-  .strip>div:nth-child(2){border-left:0;padding-left:0}
-  .ribbons{scrollbar-width:none}
-  .ribbons button{font-size:12.5px;letter-spacing:.02em;padding:12px 4px;flex:1 0 auto}
   .tstrip>div{border-left:0;padding-left:0;padding-right:18px}
   .tstrip>div.grow{flex:1 1 100%;border-top:1px solid var(--rule-soft)}
   .inv .ih,.inv .it{grid-template-columns:22px minmax(0,1fr) auto auto;column-gap:10px}
@@ -498,17 +485,13 @@ dialog li{margin:3px 0}
   .pip{width:18px;height:18px}
   .dia{width:13px;height:13px;margin:0 4px}
   .pips{gap:7px}
-  .page.r .roll,.page.l .roll{padding:6px 4px;margin:-6px -4px}
-  .page.l .abil .roll{margin:0}
-  .page.l .rows .roll{margin:0;padding:0 8px;min-height:30px;display:inline-flex;align-items:center}
-  .page.l .abil .cv .roll{min-height:32px;min-width:40px;padding:2px 6px}
+  .page.r .roll{padding:6px 4px;margin:-6px -4px}
   .chk{width:26px;height:26px}
   .chk.on::after{left:8px;top:3px;width:6px;height:12px;border-width:0 2px 2px 0}
   .spbtn{margin-left:0}
   .search{flex-wrap:wrap}
   .opt{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"nm cost use" "nt nt nt";row-gap:2px}
   .opt>:nth-child(1){grid-area:nm}.opt>:nth-child(2){grid-area:cost}.opt>:nth-child(3){grid-area:nt}.opt>:nth-child(4){grid-area:use}
-  .abil{grid-template-columns:repeat(3,minmax(0,1fr))}
   .cols{grid-template-columns:minmax(0,1fr)}
   .cols>div+div{margin-top:18px}
   .acts{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"nm hit dam" "rng rng rng" "nts nts nts";row-gap:2px}

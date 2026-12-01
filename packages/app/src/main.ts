@@ -4,10 +4,12 @@
 
 import { assemble, workOut, changeItem, use, applyOutcome, type Catalog, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
 import { sheetOf, titled, type Sheet, type PoolView } from './sheet.ts'
-import { left, right, tray, restDialog, esc, type Ui, type RestUi } from './page.ts'
+import { left, right, phoneHead, phoneBody, tray, restDialog, esc, type Ui, type RestUi } from './page.ts'
 
 const $ = (id: string) => document.getElementById(id)!
 const NARROW = matchMedia('(max-width:1180px)')
+// The phone: a head that stays at the top, with the open tab scrolling under it.
+const PHONE = matchMedia('(max-width:640px)')
 const UI_KEY = 'quire-ui'
 
 let file = ''
@@ -58,9 +60,11 @@ function render() {
   if (ui.tab === 'spells' && !sheet.spells.length) ui.tab = 'actions'
   const focus = document.activeElement?.id
   const caret = (document.activeElement as HTMLInputElement | null)?.selectionStart
-  $('left').innerHTML = left(sheet, ui)
-  $('right').innerHTML = right(sheet, ui, NARROW.matches)
-  ;(document.querySelector('.book') as HTMLElement).dataset.tab = ui.tab
+  const book = document.querySelector('.book') as HTMLElement
+  book.classList.toggle('phone', PHONE.matches)
+  $('left').innerHTML = PHONE.matches ? phoneHead(sheet, ui) : left(sheet, ui)
+  $('right').innerHTML = PHONE.matches ? phoneBody(sheet, ui) : right(sheet, ui, NARROW.matches)
+  book.dataset.tab = ui.tab
   renderTray()
   $('dialogHost').innerHTML = restDialog(sheet, ui)
   onScroll()
@@ -229,6 +233,7 @@ document.addEventListener('click', (e) => {
     case 'condGo': document.getElementById('conds')?.scrollIntoView({ block: 'center' }); break
     case 'hpAt0': ui.hpAt0 = !!d.v; render(); break
     case 'hpOpen': ui.hpOpen = !ui.hpOpen; render(); break
+    case 'hpq': hpType(d.v as 'damage' | 'heal'); break
     case 'tray': ui.trayOpen = !ui.trayOpen; renderTray(); break
     case 'adv': ui.adv = d.v as Ui['adv']; renderTray(); break
     case 'd20': d20(Number(d.b), d.l!); break
@@ -266,6 +271,8 @@ document.addEventListener('change', (e) => {
 })
 document.addEventListener('submit', (e) => {
   const form = e.target as HTMLFormElement
+  // The phone's hit points: Enter applies what was typed, as leaving the field does.
+  if (form.dataset.form === 'hpq') { e.preventDefault(); (form.querySelector('input') as HTMLInputElement).blur(); return }
   // Temporary hit points are set where they are shown: Enter or leaving the field sets them.
   if (form.dataset.form === 'temp') { e.preventDefault(); (form.querySelector('input') as HTMLInputElement).blur(); return }
   if (form.dataset.form !== 'hp') return
@@ -282,17 +289,62 @@ document.addEventListener('input', (e) => {
   if (t.id === 'findFeature') { ui.fq = t.value; render() }
   if (t.id === 'itemFind') { ui.iq = t.value; render() }
 })
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.rest) { ui.rest = undefined; render() } })
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && (e.target as HTMLElement).id === 'hpIn') { hpCancel = true; (e.target as HTMLElement).blur(); return }
+  if (e.key === 'Escape' && ui.rest) { ui.rest = undefined; render() }
+})
+
+// The phone's hit points: − or + opens the phone's number pad in the cell, and the typed number shows there in place of
+// the hit points. Leaving the field (the pad's Done) applies it; an empty field or Escape cancels. A tap on − or +
+// while typing switches between damage and healing, or with the same one cancels, without leaving the field.
+let hpCancel = false
+function hpType(how: 'damage' | 'heal') {
+  const cell = document.getElementById('phc'), input = document.getElementById('hpIn') as HTMLInputElement | null
+  if (!cell || !input) return
+  if (cell.dataset.how === how && document.activeElement === input) { hpCancel = true; input.blur(); return }
+  cell.dataset.how = how
+  cell.classList.add('typing')
+  if (document.activeElement !== input) { input.value = ''; input.focus() }
+}
+// Whether a finger or button is down: a tap elsewhere ends the typing before its click lands.
+let pressing = false
+document.addEventListener('pointerdown', () => { pressing = true }, true)
+addEventListener('pointerup', () => { pressing = false }, true)
+addEventListener('pointercancel', () => { pressing = false }, true)
+for (const type of ['pointerdown', 'mousedown']) document.addEventListener(type, (e) => {
+  // Keeps the field focused when − or + is pressed while typing, so the press doesn't apply what was typed.
+  if ((e.target as HTMLElement).closest('#phc .hb') && document.activeElement?.id === 'hpIn') e.preventDefault()
+})
+document.addEventListener('focusout', (e) => {
+  const input = e.target as HTMLInputElement
+  if (input.id !== 'hpIn') return
+  const cell = document.getElementById('phc')!
+  const how = cell.dataset.how, n = Math.max(0, Math.floor(Number(input.value) || 0))
+  cell.classList.remove('typing')
+  delete cell.dataset.how
+  input.value = ''
+  const cancel = hpCancel
+  hpCancel = false
+  if (cancel || !n || !how) return
+  const apply = () => play((c) => applyOutcome(catalog, c, how === 'heal' ? { heal: { amount: n } } : { damage: { amount: n } }), how === 'heal' ? `Healed ${n}` : `Took ${n} damage`)
+  if (!pressing) { apply(); return }
+  // Left by a tap elsewhere: the tap does what it does first, since drawing the sheet again now would lose it.
+  let done = false
+  const once = () => { if (done) return; done = true; removeEventListener('click', once); setTimeout(apply) }
+  addEventListener('click', once)
+  setTimeout(once, 700)
+})
 NARROW.addEventListener('change', () => { if (sheet) render() })
+PHONE.addEventListener('change', () => { if (sheet) render() })
 
 // What stays in view: the left page sticks at its foot when it is taller than the window, and once the
 // hit points scroll away the tab bar carries them, with the ribbons, along the top.
 // Each tab keeps where it was scrolled to. A tab not yet seen opens at its heading, just under the bar that stays in view.
 const tabScroll: Record<string, number> = {}
-// The bottom edge of whatever is stuck to the top of the window: the tab bar.
+// The bottom edge of whatever is stuck to the top of the window: the tab bar, or on the phone its head.
 function stuckBottom() {
   let b = 0
-  for (const el of document.querySelectorAll<HTMLElement>('#tabbar')) {
+  for (const el of document.querySelectorAll<HTMLElement>(PHONE.matches ? '.book.phone .page.l' : '#tabbar')) {
     const r = el.getBoundingClientRect(), pos = getComputedStyle(el).position
     if ((pos === 'sticky' || pos === 'fixed') && r.top <= parseFloat(getComputedStyle(el).top || '0') + 1) b = Math.max(b, r.bottom)
   }
@@ -308,7 +360,7 @@ function keepInView(sel: string, was: number) {
 }
 
 function goTab(t: string) {
-  const below = () => (document.getElementById('tabbar')?.getBoundingClientRect().bottom ?? 0) + 8
+  const below = () => ((PHONE.matches ? document.querySelector('.book.phone .page.l') : document.getElementById('tabbar'))?.getBoundingClientRect().bottom ?? 0) + 8
   // The tab already open goes back to its top: its heading, filters, and search.
   if (t === ui.tab) {
     const panel = document.getElementById('panel')

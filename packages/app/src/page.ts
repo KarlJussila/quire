@@ -40,11 +40,11 @@ const para = (t: string) => t.split(/\n+/).filter(Boolean).map((p) => `<p>${esc(
 const num = (v: unknown) => (typeof v === 'number' ? v : v === undefined ? '—' : esc(v))
 
 /** A roll's button: what it adds, marked when the rules about it give it advantage or disadvantage, which name them. */
-const rollBtn = (r: RollView, label: string, cls = '') => {
+const rollBtn = (r: RollView, label: string, cls = '', under = '') => {
   const why = [r.advantage.length ? `advantage from ${r.advantage.join(', ')}` : '', r.disadvantage.length ? `disadvantage from ${r.disadvantage.join(', ')}` : ''].filter(Boolean).join(' and ')
   const mode = r.mode ? `${r.mode[0].toUpperCase()}${r.mode.slice(1)}: ${esc(r.mode === 'advantage' ? r.advantage.join(', ') : r.disadvantage.join(', '))}` : why ? `No advantage: ${esc(why)} cancel` : ''
   const marked = r.mode ? ` ${r.mode === 'advantage' ? 'adv' : 'dis'}` : ''
-  return `<button class="roll${marked} ${cls}" data-act="d20" data-b="${r.total}" data-l="${esc(label)}" title="Roll ${esc(label)}${mode ? `. ${mode}` : ''}${r.atTimes.length ? `. At times: ${esc(r.atTimes.join('; '))}` : ''}">${signed(r.total)}</button>`
+  return `<button class="roll${marked} ${cls}" data-act="d20" data-b="${r.total}" data-l="${esc(label)}" title="Roll ${esc(label)}${mode ? `. ${mode}` : ''}${r.atTimes.length ? `. At times: ${esc(r.atTimes.join('; '))}` : ''}">${signed(r.total)}${under ? `<span class="lb">${esc(under)}</span>` : ''}</button>`
 }
 const dmgBtn = (d: DamageView, label: string) => /\d*d\d+/.test(d.dice) ? `<button class="roll" data-act="dice" data-e="${esc(d.dice)}" data-l="${esc(label)}">${esc(d.label)}</button>` : `<span>${esc(d.label)}</span>`
 const pips = (p: PoolView, shape: 'pip' | 'dia' = 'pip') => {
@@ -88,29 +88,41 @@ const unshared = (name: string, all: string[]) => {
 }
 
 // Left page ---------------------------------------------------------------------------------
-export function left(s: Sheet, ui: Ui): string {
-  // Every condition is printed, faint; one that is set is ringed in red, as if circled in pen, and a tap sets or clears
-  // it. A condition with levels (Exhaustion) counts in marks after its name: a tap sets that level, and a tap on the
-  // highest set takes one back.
-  const conds = [...s.conditions.filter((c) => !c.levels), ...s.conditions.filter((c) => c.levels)].map((c) => {
+// Every condition is printed, faint; one that is set is ringed in red, as if circled in pen, and a tap sets or clears
+// it. A condition with levels (Exhaustion) counts in marks after its name: a tap sets that level, and a tap on the
+// highest set takes one back.
+const condList = (s: Sheet) => [...s.conditions.filter((c) => !c.levels), ...s.conditions.filter((c) => c.levels)].map((c) => {
     if (!c.levels) { const on = s.states.some((x) => x.id === c.id)
       return `<button class="cw ${on ? 'on' : ''}" data-act="state" data-id="${esc(c.id)}" aria-pressed="${on}" title="${esc(c.text)}">${esc(c.name)}</button>` }
     const at = s.states.find((x) => x.id === c.id)?.level ?? 0
     return `<span class="cw lv ${at ? 'on' : ''}"><span title="${esc(c.text)}">${esc(c.name)}</span><span class="pips">${Array.from({ length: c.levels }, (_, k) => `<button class="pip bad ${k < at ? '' : 'o'}" data-act="level" data-id="${esc(c.id)}" data-n="${k + 1 === at ? k : k + 1}" aria-label="${esc(c.name)} ${k + 1}"></button>`).join('')}</span></span>` }).join('')
+
+// A skill's proficiency as one mark: empty, half filled, filled, or (expertise) a filled dot ringed, all within one box.
+// One small drawing per mark, so a ring and its dot stay concentric at any zoom. Expertise is the largest.
+const profMark = (n: number) => { const [cls, title, art] = n >= 2 ? ['exp', 'Expertise', '<circle cx="5.5" cy="5.5" r="4.75" fill="none" stroke-width="1.5"/><circle cx="5.5" cy="5.5" r="2.5" stroke="none"/>']
+  : n >= 1 ? ['prof', 'Proficient', '<circle cx="5.5" cy="5.5" r="4.5" stroke="none"/>']
+  : n > 0 ? ['half', 'Half proficiency', '<circle cx="5.5" cy="5.5" r="3.9" fill="none" stroke-width="1.2"/><path d="M5.5 1.6a3.9 3.9 0 0 0 0 7.8z" stroke="none"/>']
+  : ['', 'Not proficient', '<circle cx="5.5" cy="5.5" r="3.9" fill="none" stroke-width="1.2"/>']
+  return `<svg class="pm ${cls}" viewBox="0 0 11 11" role="img" aria-label="${title}"><title>${title}</title>${art}</svg>` }
+const rows = (xs: [string, string][]) => xs.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="n">${b}</td></tr>`).join('')
+/** The skills, then the senses and defenses beside each other. */
+const skillsAndMore = (s: Sheet, extra: [string, string][] = []) => {
+  const skills = s.skills.map((k) => `<tr class="${k.proficiency ? 'p' : ''}"><td class="pp">${profMark(k.proficiency)}</td><td${k.id in s.passives ? ` title="Passive ${esc(k.name)} ${num(s.passives[k.id])}"` : ''}>${esc(k.name)}</td><td class="ab">${esc(k.ability)}</td><td class="n">${rollBtn(k.roll, k.name)}</td></tr>`).join('')
+  const senses: [string, string][] = [...extra, ...s.senses.map((x) => [x.name, `${num(x.range)} ft`] as [string, string])]
+  return `<h2>Skills</h2><table class="rows skills"><tbody>${skills}</tbody></table>
+  ${senses.length || s.defenses.length ? `<div class="cols">
+    ${senses.length ? `<div><h2>Senses</h2><table class="rows"><tbody>${rows(senses)}</tbody></table></div>` : ''}
+    ${s.defenses.length ? `<div><h2>Defenses</h2><table class="rows"><tbody>${rows(s.defenses.map((d) => [d.label, esc(d.names.join(', '))]))}</tbody></table></div>` : ''}
+  </div>` : ''}`
+}
+
+export function left(s: Sheet, ui: Ui): string {
+  const conds = condList(s)
   // At 0 hit points the death saves take the hit points' cell: at 0 there is nothing else to show there.
   const saves = deathSaves.map((k) => s.pools.find((p) => p.key === k)).filter((p) => p !== undefined)
   const dying = s.hp.current <= 0 && saves.length === deathSaves.length
   // An ability as one unit: its name, its score, and beneath it the check and the save, each a roll.
   const abil = s.abilities.map((a) => `<div><span class="k">${esc(a.name)}</span><span class="sc">${num(a.score)}</span><span class="cs"><span class="cv"><span class="lb">Check</span>${rollBtn(a.check, `${a.name} check`)}</span><span class="cv ${a.saveProficient ? 'p' : ''}"><span class="lb" title="${a.saveProficient ? 'Proficient' : 'Not proficient'}">${a.saveProficient ? '<span class="pd"></span>' : ''}Save</span>${rollBtn(a.save, `${a.name} save`)}</span></span></div>`).join('')
-  // A skill's proficiency as one mark: empty, half filled, filled, or (expertise) a filled dot ringed, all within one box.
-  // One small drawing per mark, so a ring and its dot stay concentric at any zoom. Expertise is the largest.
-  const profMark = (n: number) => { const [cls, title, art] = n >= 2 ? ['exp', 'Expertise', '<circle cx="5.5" cy="5.5" r="4.75" fill="none" stroke-width="1.5"/><circle cx="5.5" cy="5.5" r="2.5" stroke="none"/>']
-    : n >= 1 ? ['prof', 'Proficient', '<circle cx="5.5" cy="5.5" r="4.5" stroke="none"/>']
-    : n > 0 ? ['half', 'Half proficiency', '<circle cx="5.5" cy="5.5" r="3.9" fill="none" stroke-width="1.2"/><path d="M5.5 1.6a3.9 3.9 0 0 0 0 7.8z" stroke="none"/>']
-    : ['', 'Not proficient', '<circle cx="5.5" cy="5.5" r="3.9" fill="none" stroke-width="1.2"/>']
-    return `<svg class="pm ${cls}" viewBox="0 0 11 11" role="img" aria-label="${title}"><title>${title}</title>${art}</svg>` }
-  const skills = s.skills.map((k) => `<tr class="${k.proficiency ? 'p' : ''}"><td class="pp">${profMark(k.proficiency)}</td><td${k.id in s.passives ? ` title="Passive ${esc(k.name)} ${num(s.passives[k.id])}"` : ''}>${esc(k.name)}</td><td class="ab">${esc(k.ability)}</td><td class="n">${rollBtn(k.roll, k.name)}</td></tr>`).join('')
-  const rows = (xs: [string, string][]) => xs.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="n">${b}</td></tr>`).join('')
   // A rule's tracker is in view while it applies or holds something (death saves at 0 hit points); else it waits.
   const shown = s.pools.filter((p) => p.shown && !deathSaves.includes(p.key))
   return `<div class="lin" id="lin">
@@ -130,11 +142,7 @@ export function left(s: Sheet, ui: Ui): string {
     <div><span class="k">Proficiency</span><div><span class="big">${typeof s.proficiencyBonus === 'number' ? signed(s.proficiencyBonus) : num(s.proficiencyBonus)}</span><span class="k">Bonus</span></div></div>
   </div>
   <div class="conds" id="conds" role="group" aria-label="Conditions">${conds}</div>
-  <h2>Skills</h2><table class="rows skills"><tbody>${skills}</tbody></table>
-  ${s.senses.length || s.defenses.length ? `<div class="cols">
-    ${s.senses.length ? `<div><h2>Senses</h2><table class="rows"><tbody>${rows(s.senses.map((x) => [x.name, `${num(x.range)} ft`] as [string, string]))}</tbody></table></div>` : ''}
-    ${s.defenses.length ? `<div><h2>Defenses</h2><table class="rows"><tbody>${rows(s.defenses.map((d) => [d.label, esc(d.names.join(', '))]))}</tbody></table></div>` : ''}
-  </div>` : ''}</div>`
+  ${skillsAndMore(s)}</div>`
 }
 
 const hpForm = (s: Sheet, id = 'hp') => `<form class="hpx" data-form="hp"><input class="amt" id="${id}Amt" name="amount" inputmode="numeric" pattern="[0-9]*" placeholder="0" aria-label="Hit points to heal or lose"><button class="btn heal" name="do" value="heal">Heal</button><button class="btn harm" name="do" value="damage">Damage</button><label class="hpf"><span class="ab">Temp</span><input id="${id}Temp" name="temp" inputmode="numeric" pattern="[0-9]*" value="${s.hp.temp}" aria-label="Temporary hit points"></label><button class="btn quiet" name="do" value="temp" aria-label="Set temporary hit points">Set</button></form>`
@@ -383,4 +391,53 @@ export function tray(s: Sheet, ui: Ui): string {
   return `<header><span class="k">Dice</span><div class="adv" role="group" aria-label="Next d20 roll">${([['normal', 'Normal'], ['adv', 'Advantage'], ['dis', 'Disadvantage']] as const).map(([v, l]) => `<button data-act="adv" data-v="${v}" aria-pressed="${ui.adv === v}">${l}</button>`).join('')}</div><button class="x" data-act="tray" aria-label="Hide dice">▾</button></header>
   ${r ? `<div class="latest"><span class="tot ${r.crit ? 'crit' : ''} ${r.fumble ? 'fumble' : ''}">${r.total}</span><span class="what"><b>${esc(r.label)}${r.crit ? ' · natural 20' : ''}${r.fumble ? ' · natural 1' : ''}</b><span>${esc(r.detail)}</span></span></div>
   <ul class="hist">${ui.rolls.slice(1, 7).map((x) => `<li><span>${esc(x.label)}</span><b>${x.total}</b></li>`).join('')}</ul>` : '<p class="small" style="padding:8px 10px">Click any bonus or damage on the sheet to roll it.</p>'}`
+}
+
+// The phone ------------------------------------------------------------------------------------
+// A head that stays at the top: the name, the vitals, the abilities, the conditions, and the tabs. The open tab scrolls
+// beneath it. The Skills tab holds what the book's left page has below the abilities.
+
+/** Hit points between − and +. A tap on either opens the phone's own number pad in the cell, where the typed number
+ *  takes the hit points' place until it is applied or cancelled. At 0 hit points the death saves take the number's place. */
+const phoneHp = (s: Sheet) => {
+  const saves = deathSaves.map((k) => s.pools.find((p) => p.key === k)).filter((p) => p !== undefined)
+  const dying = s.hp.current <= 0 && saves.length === deathSaves.length
+  const shown = dying
+    ? `<span class="k">Death Saves</span><span class="dsv">${saves.map((p, k) => `<span>${savePips([p], k)}</span>`).join('')}</span>`
+    : `<span class="k">Hit Points</span><span class="hpv${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? ' low' : ''}" aria-label="${s.hp.current} of ${s.hp.max} hit points">${s.hp.current}<span> / ${s.hp.max}</span></span>`
+  return `<form class="phc" id="phc" data-form="hpq">
+    <button type="button" class="hb harm" data-act="hpq" data-v="damage" aria-label="Take damage">−</button>
+    <span class="mid">${shown}<input class="hpin" id="hpIn" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" aria-label="Amount"></span>
+    <button type="button" class="hb heal" data-act="hpq" data-v="heal" aria-label="Heal">+</button>
+  </form>`
+}
+
+export function phoneHead(s: Sheet, ui: Ui): string {
+  // A rule's tracker that applies now (not the death saves, which take the hit points' place) stays by the name.
+  const now = s.pools.filter((p) => p.now && !deathSaves.includes(p.key))
+  const vitals = `<div class="pvit">${phoneHp(s)}
+    <form class="pv" data-form="temp"><label class="k" for="hpTemp">Temp</label><input class="tmp" id="hpTemp" name="temp" inputmode="numeric" pattern="[0-9]*" value="${s.hp.temp || ''}" placeholder="—" aria-label="Temporary hit points"></form>
+    <div class="pv"><span class="k" title="Armor Class">AC</span><b>${num(s.ac)}</b></div>
+    <div class="pv"><span class="k">Initiative</span>${rollBtn(s.initiative, 'Initiative', 'big')}</div>
+    <div class="pv"><span class="k">Speed</span><b>${s.speeds.slice(0, 1).map((m) => `${num(m.speed)}<small> ft</small>`).join('')}</b></div>
+  </div>`
+  // Each ability on a card: its name, then the check, the score, and the save, each roll labelled beneath its number.
+  const abil = `<div class="pab">${s.abilities.map((a) => `<div class="au"><span class="k">${esc(a.name)}</span><div class="ar">${rollBtn(a.check, `${a.name} check`, 'cv', 'Check')}<span class="asc">${num(a.score)}</span>${rollBtn(a.save, `${a.name} save`, `cv${a.saveProficient ? ' p' : ''}`, 'Save')}</div></div>`).join('')}</div>`
+  const tabs = TABS.filter((t) => t[0] !== 'spells' || s.spells.length)
+  return `<div class="nameln"><h1>${esc(s.name)}</h1>${now.map(headPool).join('')}${s.inspiration ? seal(s.inspiration) : ''}</div>
+  <p class="ident">${esc(s.ident)}</p>${vitals}${abil}
+  <div class="conds" id="conds" role="group" aria-label="Conditions">${condList(s)}</div>
+  <nav class="ptabs" role="tablist" aria-label="Sheet sections">${tabs.map(([id, l]) => `<button role="tab" id="tab-${id}" aria-controls="panel" aria-selected="${ui.tab === id}" tabindex="${ui.tab === id ? 0 : -1}" data-act="tab" data-t="${id}">${id === 'character' ? 'Skills' : l}</button>`).join('')}</nav>`
+}
+
+export function phoneBody(s: Sheet, ui: Ui): string {
+  // The Skills tab: the rests and what they spend, the proficiency bonus, then the skills, senses, and defenses.
+  const skills = () => {
+    const shown = s.pools.filter((p) => p.shown && !p.now && !deathSaves.includes(p.key))
+    return `<div class="prest">${restBtns(s)}${shown.map(headPool).join('')}</div>
+    <p class="pbonus"><span>Proficiency Bonus</span><b>${typeof s.proficiencyBonus === 'number' ? signed(s.proficiencyBonus) : num(s.proficiencyBonus)}</b></p>
+    ${skillsAndMore(s, s.speeds.slice(1).map((m) => [`${m.name} Speed`, `${num(m.speed)} ft`] as [string, string]))}`
+  }
+  const body = ({ character: skills, actions: () => actions(s, ui), spells: () => spells(s, ui), inventory: () => inventory(s, ui), features: () => features(s, ui) } as Record<string, () => string>)[ui.tab]?.() ?? ''
+  return `<div id="panel" role="tabpanel" aria-labelledby="tab-${ui.tab}">${body}</div>`
 }
