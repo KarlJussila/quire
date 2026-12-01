@@ -12,7 +12,6 @@ export interface Ui {
   sq: string
   fq: string
   open: Record<string, boolean>
-  hpOpen: boolean
   /** At 0 hit points, the hit points are shown instead of the death saves, to heal. */
   hpAt0: boolean
   adv: 'normal' | 'adv' | 'dis'
@@ -372,14 +371,11 @@ export function features(s: Sheet, ui: Ui): string {
 
 export const TABS: [string, string][] = [['character', 'Abilities'], ['actions', 'Actions'], ['spells', 'Spells'], ['inventory', 'Inventory'], ['features', 'Features']]
 
-export function right(s: Sheet, ui: Ui, narrow: boolean): string {
-  const tabs = TABS.filter((t) => t[0] !== 'character' || narrow).filter((t) => t[0] !== 'spells' || s.spells.length)
-  const saves = deathSaves.map((k) => s.pools.find((p) => p.key === k)).filter((p) => p !== undefined)
-  const vbar = `<div class="vbar"><span class="vb"><span class="k">HP</span><b class="${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? 'low' : ''}">${s.hp.current}</b>/${s.hp.max}${s.hp.temp ? ` <span class="small">+${s.hp.temp} temp</span>` : ''}</span><span class="vb"><span class="k">AC</span><b>${num(s.ac)}</b></span><span class="vb vinit"><span class="k">Initiative</span>${rollBtn(s.initiative, 'Initiative')}</span><button class="vb vcond${s.states.length ? '' : ' none'}" data-act="condGo" aria-label="Conditions: ${esc(s.states.map((x) => x.name).join(', ') || 'none')}">${s.states.length ? esc(s.states.map((x) => x.name + (x.level ? ` ${x.level}` : '')).join(', ')) : 'Conditions'}</button>${saves.length && saves.every((p) => p.now) ? `<span class="vb vnow"><span class="k">Death Saves</span>${savePips(saves)}</span>` : ''}${s.pools.filter((p) => p.now && !deathSaves.includes(p.key)).map((p) => `<span class="vb vnow"><span class="k">${esc(p.name)}</span>${pips(p)}</span>`).join('')}<span class="vbtns">${restBtns(s)}<button class="btn quiet" data-act="hpOpen" aria-expanded="${ui.hpOpen}">Hit Points</button></span></div>
-  ${ui.hpOpen ? `<div class="vform">${hpForm(s, 'vhp')}${restBtns(s)}</div>` : ''}`
+export function right(s: Sheet, ui: Ui): string {
+  const tabs = TABS.filter((t) => t[0] !== 'character').filter((t) => t[0] !== 'spells' || s.spells.length)
   const ribbons = `<nav class="ribbons" role="tablist" aria-label="Sheet sections">${tabs.map(([id, l]) => `<button role="tab" id="tab-${id}" aria-controls="panel" aria-selected="${ui.tab === id}" tabindex="${ui.tab === id ? 0 : -1}" data-act="tab" data-t="${id}">${l}</button>`).join('')}</nav>`
-  const body = ({ character: () => '', actions, spells, inventory, features } as Record<string, (s: Sheet, ui: Ui) => string>)[ui.tab]?.(s, ui) ?? ''
-  return `<div class="tabbar" id="tabbar">${vbar}${ribbons}</div><div id="panel" role="tabpanel" aria-labelledby="tab-${ui.tab}">${body}</div>`
+  const body = ({ actions, spells, inventory, features } as Record<string, (s: Sheet, ui: Ui) => string>)[ui.tab]?.(s, ui) ?? ''
+  return `<div class="tabbar" id="tabbar">${ribbons}</div><div id="panel" role="tabpanel" aria-labelledby="tab-${ui.tab}">${body}</div>`
 }
 
 export function tray(s: Sheet, ui: Ui): string {
@@ -412,7 +408,8 @@ const phoneHp = (s: Sheet) => {
   </form>`
 }
 
-export function phoneHead(s: Sheet, ui: Ui): string {
+/** The head; on two pages (a phone on its side, a tablet) the left page, with Skills under the head instead of a tab. */
+export function phoneHead(s: Sheet, ui: Ui, two = false): string {
   // A rule's tracker that applies now (not the death saves, which take the hit points' place) stays by the name.
   const now = s.pools.filter((p) => p.now && !deathSaves.includes(p.key))
   const vitals = `<div class="pvit">${phoneHp(s)}
@@ -423,21 +420,29 @@ export function phoneHead(s: Sheet, ui: Ui): string {
   </div>`
   // Each ability on a card: its name, then the check, the score, and the save, each roll labelled beneath its number.
   const abil = `<div class="pab">${s.abilities.map((a) => `<div class="au"><span class="k">${esc(a.name)}</span><div class="ar">${rollBtn(a.check, `${a.name} check`, 'cv', 'Check')}<span class="asc">${num(a.score)}</span>${rollBtn(a.save, `${a.name} save`, `cv${a.saveProficient ? ' p' : ''}`, 'Save')}</div></div>`).join('')}</div>`
-  const tabs = TABS.filter((t) => t[0] !== 'spells' || s.spells.length)
-  return `<div class="nameln"><h1>${esc(s.name)}</h1>${now.map(headPool).join('')}${s.inspiration ? seal(s.inspiration) : ''}</div>
+  const head = `<div class="nameln"><h1>${esc(s.name)}</h1>${now.map(headPool).join('')}${s.inspiration ? seal(s.inspiration) : ''}</div>
   <p class="ident">${esc(s.ident)}</p>${vitals}${abil}
   <div class="conds" id="conds" role="group" aria-label="Conditions">${condList(s)}</div>
-  <nav class="ptabs" role="tablist" aria-label="Sheet sections">${tabs.map(([id, l]) => `<button role="tab" id="tab-${id}" aria-controls="panel" aria-selected="${ui.tab === id}" tabindex="${ui.tab === id ? 0 : -1}" data-act="tab" data-t="${id}">${id === 'character' ? 'Skills' : l}</button>`).join('')}</nav>`
+  ${two ? phoneSkills(s) : ptabs(s, ui, true)}`
+  // On two pages the left page scrolls on its own.
+  return two ? `<div class="lin" id="lin">${head}</div>` : head
 }
 
-export function phoneBody(s: Sheet, ui: Ui): string {
-  // The Skills tab: the rests and what they spend, the proficiency bonus, then the skills, senses, and defenses.
-  const skills = () => {
-    const shown = s.pools.filter((p) => p.shown && !p.now && !deathSaves.includes(p.key))
-    return `<div class="prest">${restBtns(s)}${shown.map(headPool).join('')}</div>
-    <p class="pbonus"><span>Proficiency Bonus</span><b>${typeof s.proficiencyBonus === 'number' ? signed(s.proficiencyBonus) : num(s.proficiencyBonus)}</b></p>
-    ${skillsAndMore(s, s.speeds.slice(1).map((m) => [`${m.name} Speed`, `${num(m.speed)} ft`] as [string, string]))}`
-  }
-  const body = ({ character: skills, actions: () => actions(s, ui), spells: () => spells(s, ui), inventory: () => inventory(s, ui), features: () => features(s, ui) } as Record<string, () => string>)[ui.tab]?.() ?? ''
-  return `<div id="panel" role="tabpanel" aria-labelledby="tab-${ui.tab}">${body}</div>`
+/** The phone's tabs: Skills is one on a single page, and on two pages it has the left page to itself. */
+const ptabs = (s: Sheet, ui: Ui, skills: boolean) => {
+  const tabs = TABS.filter((t) => (t[0] !== 'character' || skills) && (t[0] !== 'spells' || s.spells.length))
+  return `<nav class="ptabs" role="tablist" aria-label="Sheet sections">${tabs.map(([id, l]) => `<button role="tab" id="tab-${id}" aria-controls="panel" aria-selected="${ui.tab === id}" tabindex="${ui.tab === id ? 0 : -1}" data-act="tab" data-t="${id}">${id === 'character' ? 'Skills' : l}</button>`).join('')}</nav>`
+}
+
+// The Skills tab: the rests and what they spend, the proficiency bonus, then the skills, senses, and defenses.
+const phoneSkills = (s: Sheet) => {
+  const shown = s.pools.filter((p) => p.shown && !p.now && !deathSaves.includes(p.key))
+  return `<div class="prest">${restBtns(s)}${shown.map(headPool).join('')}</div>
+  <p class="pbonus"><span>Proficiency Bonus</span><b>${typeof s.proficiencyBonus === 'number' ? signed(s.proficiencyBonus) : num(s.proficiencyBonus)}</b></p>
+  ${skillsAndMore(s, s.speeds.slice(1).map((m) => [`${m.name} Speed`, `${num(m.speed)} ft`] as [string, string]))}`
+}
+
+export function phoneBody(s: Sheet, ui: Ui, two = false): string {
+  const body = ({ character: () => phoneSkills(s), actions: () => actions(s, ui), spells: () => spells(s, ui), inventory: () => inventory(s, ui), features: () => features(s, ui) } as Record<string, () => string>)[ui.tab]?.() ?? ''
+  return `${two ? ptabs(s, ui, false) : ''}<div id="panel" role="tabpanel" aria-labelledby="tab-${ui.tab}">${body}</div>`
 }

@@ -7,8 +7,9 @@ import { sheetOf, titled, type Sheet, type PoolView } from './sheet.ts'
 import { left, right, phoneHead, phoneBody, tray, restDialog, esc, type Ui, type RestUi } from './page.ts'
 
 const $ = (id: string) => document.getElementById(id)!
+// Up to a small laptop's width the sheet is built from the phone's pieces: on a phone held upright, one page with a head
+// that stays at the top and the open tab scrolling under it; wider (a phone on its side, a tablet), two pages side by side.
 const NARROW = matchMedia('(max-width:1180px)')
-// The phone: a head that stays at the top, with the open tab scrolling under it.
 const PHONE = matchMedia('(max-width:640px)')
 const UI_KEY = 'quire-ui'
 
@@ -17,7 +18,7 @@ let catalog: Catalog
 let character: Character
 let sheet: Sheet
 let out: WorkedOut
-const ui: Ui = { tab: 'actions', afilt: 'all', sfilt: 'all', ifilt: 'all', ffilt: 'all', sq: '', fq: '', iq: '', open: {}, pick: {}, hpOpen: false, hpAt0: false, adv: 'normal', rolls: [], trayOpen: false }
+const ui: Ui = { tab: 'actions', afilt: 'all', sfilt: 'all', ifilt: 'all', ffilt: 'all', sq: '', fq: '', iq: '', open: {}, pick: {}, hpAt0: false, adv: 'normal', rolls: [], trayOpen: false }
 const kept = (u: Ui) => ({ ...u, rolls: [], open: {}, pick: {}, rest: undefined })
 try { Object.assign(ui, JSON.parse(localStorage.getItem(UI_KEY) ?? '{}'), kept(ui)) } catch { /* the defaults */ }
 
@@ -56,26 +57,32 @@ function work() {
 }
 
 function render() {
-  if (ui.tab === 'character' && !NARROW.matches) ui.tab = 'actions'
+  if (ui.tab === 'character' && !PHONE.matches) ui.tab = 'actions'
   if (ui.tab === 'spells' && !sheet.spells.length) ui.tab = 'actions'
   const focus = document.activeElement?.id
   // The phone's conditions scroll sideways; a tap on one keeps them where they were scrolled to.
   const condsAt = document.getElementById('conds')?.scrollLeft ?? 0
-  // On a wide window the pages scroll on their own; a redraw of the same tab keeps both where they were.
+  // Side by side, the pages scroll on their own; a redraw of the same tab keeps both where they were.
   const sameTab = document.querySelector<HTMLElement>('.book')?.dataset.tab === ui.tab
   const leftAt = document.getElementById('lin')?.scrollTop ?? 0, panelAt = document.getElementById('panel')?.scrollTop ?? 0
   const caret = (document.activeElement as HTMLInputElement | null)?.selectionStart
   const book = document.querySelector('.book') as HTMLElement
-  book.classList.toggle('phone', PHONE.matches)
-  $('left').innerHTML = PHONE.matches ? phoneHead(sheet, ui) : left(sheet, ui)
-  $('right').innerHTML = PHONE.matches ? phoneBody(sheet, ui) : right(sheet, ui, NARROW.matches)
+  const two = NARROW.matches && !PHONE.matches
+  book.classList.toggle('phone', NARROW.matches)
+  book.classList.toggle('two', two)
+  // The footnote (the characters, the look) sits under the book, or with two narrow pages at the foot of the left one,
+  // where a short screen has no room for a band of its own. It leaves the page before the page is drawn again.
+  const foot = document.querySelector('.footnote')!
+  book.after(foot)
+  $('left').innerHTML = NARROW.matches ? phoneHead(sheet, ui, two) : left(sheet, ui)
+  $('right').innerHTML = NARROW.matches ? phoneBody(sheet, ui, two) : right(sheet, ui)
+  if (two) $('lin').append(foot)
   book.dataset.tab = ui.tab
   renderTray()
   $('dialogHost').innerHTML = restDialog(sheet, ui)
-  onScroll()
   const conds = document.getElementById('conds')
   if (conds) conds.scrollLeft = condsAt
-  if (!NARROW.matches) {
+  if (!PHONE.matches) {
     const lin = document.getElementById('lin'), panel = document.getElementById('panel')
     if (lin) lin.scrollTop = leftAt
     if (panel && sameTab) panel.scrollTop = panelAt
@@ -243,9 +250,7 @@ document.addEventListener('click', (e) => {
     case 'pick': ui.pick[d.k!] = d.v!; render(); break
     case 'theme': chooseTheme(d.v!); break
     // From the bar: the conditions on the character, opened where they are kept.
-    case 'condGo': document.getElementById('conds')?.scrollIntoView({ block: 'center' }); break
     case 'hpAt0': ui.hpAt0 = !!d.v; render(); break
-    case 'hpOpen': ui.hpOpen = !ui.hpOpen; render(); break
     case 'hpq': hpType(d.v as 'damage' | 'heal'); break
     case 'tray': ui.trayOpen = !ui.trayOpen; renderTray(); break
     case 'adv': ui.adv = d.v as Ui['adv']; renderTray(); break
@@ -350,20 +355,18 @@ document.addEventListener('focusout', (e) => {
 NARROW.addEventListener('change', () => { if (sheet) render() })
 PHONE.addEventListener('change', () => { if (sheet) render() })
 
-// What scrolls: on a wide window the book stays put and each page's list scrolls inside it; narrower, the window
-// scrolls under the bar or head that stays at the top.
-const scroller = (): Element => (!NARROW.matches && document.getElementById('panel')) || document.scrollingElement!
+// What scrolls: with two pages the book stays put and each page scrolls inside it; on a phone held upright, the window
+// scrolls under the head that stays at the top.
+const scroller = (): Element => (!PHONE.matches && document.getElementById('panel')) || document.scrollingElement!
 // Each tab keeps where it was scrolled to. A tab not yet seen opens at its heading, just under what stays in view.
 const tabScroll: Record<string, number> = {}
-// The bottom edge of whatever stays in view above the open tab: its heading on a wide window, the tab bar, or on the phone its head.
+// The bottom edge of whatever stays in view above the open tab's list: the phone's head, the tab's heading where it
+// stays put (a wide window), or else the top of the page's scrolling part.
 function stuckBottom() {
-  if (!NARROW.matches) return document.querySelector('#panel .tabhead')?.getBoundingClientRect().bottom ?? 0
-  let b = 0
-  for (const el of document.querySelectorAll<HTMLElement>(PHONE.matches ? '.book.phone .page.l' : '#tabbar')) {
-    const r = el.getBoundingClientRect(), pos = getComputedStyle(el).position
-    if ((pos === 'sticky' || pos === 'fixed') && r.top <= parseFloat(getComputedStyle(el).top || '0') + 1) b = Math.max(b, r.bottom)
-  }
-  return b
+  if (PHONE.matches) return document.querySelector('.book.phone .page.l')?.getBoundingClientRect().bottom ?? 0
+  const head = document.querySelector<HTMLElement>('#panel .tabhead')
+  if (head && getComputedStyle(head).position === 'sticky') return head.getBoundingClientRect().bottom
+  return document.getElementById('panel')?.getBoundingClientRect().top ?? 0
 }
 function keepInView(sel: string, was: number) {
   const el = document.querySelector(sel)
@@ -375,8 +378,8 @@ function keepInView(sel: string, was: number) {
 }
 
 function goTab(t: string) {
-  // On a wide window the list scrolls in its own page, so its top is simply 0.
-  if (!NARROW.matches) {
+  // With two pages the list scrolls in its own page, so its top is simply 0.
+  if (!PHONE.matches) {
     if (t === ui.tab) { scroller().scrollTo({ top: 0, behavior: 'smooth' }); return }
     tabScroll[ui.tab] = scroller().scrollTop
     ui.tab = t
@@ -384,7 +387,7 @@ function goTab(t: string) {
     scroller().scrollTop = tabScroll[t] ?? 0
     return
   }
-  const below = () => ((PHONE.matches ? document.querySelector('.book.phone .page.l') : document.getElementById('tabbar'))?.getBoundingClientRect().bottom ?? 0) + 8
+  const below = () => (document.querySelector('.book.phone .page.l')?.getBoundingClientRect().bottom ?? 0) + 8
   // The tab already open goes back to its top: its heading, filters, and search.
   if (t === ui.tab) {
     const panel = document.getElementById('panel')
@@ -400,15 +403,6 @@ function goTab(t: string) {
   if (head && head.getBoundingClientRect().top < below()) scrollTo({ top: 0 })
 }
 
-function onScroll() {
-  const tb = document.getElementById('tabbar')
-  if (!tb || !NARROW.matches) return
-  // The bar's vitals come in once the page's own hit points start to leave view.
-  const top = document.querySelector('.strip .hpx')
-  tb.classList.toggle('vitals', !!top && top.getBoundingClientRect().bottom < 60)
-}
-addEventListener('scroll', onScroll, { passive: true })
-addEventListener('resize', onScroll)
 
 // The page's look: Light, Dark, or the device's setting. index.html applies it before the first paint.
 const THEME_KEY = 'quire-theme'

@@ -51,9 +51,8 @@
 /* A count too long for pips keeps to the line's height here. */
 .hpools .pcount b{font-size:18px;line-height:1}
 
-/* The rests, by the name, and in the bar that stays in view */
+/* The rests, by the name */
 .rests{display:inline-flex;gap:6px;flex-wrap:wrap}
-.vbtns{display:inline-flex;gap:6px;margin-left:auto;flex-wrap:wrap}
 
 /* Hit points: an amount healed or lost, and temporary hit points */
 .hpx .amt{width:3.5ch}
@@ -87,24 +86,18 @@
 .dialog .offer .k{flex:1 1 100%}
 .dialog .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 
-/* On the phone the rests are on the bar itself, so the opened form is for hit points alone. */
-@media (max-width:1180px){ .vform .rests{display:none} }
-
 @media (max-width:1180px){
-  .vbar .vbtns .btn{margin-left:0}
-}
-@media (max-width:640px){
   /* Every filter in view: they wrap rather than scroll out of sight */
   .filt{flex-wrap:wrap;overflow-x:visible;margin:0;padding:0}
 }
-@media (max-width:640px){
+@media (max-width:1180px){
   .filt{gap:2px}
   .filt button{padding:7px 7px;font-size:14px;letter-spacing:.02em}
 }
 /* The spell filters: levels on one row and when they're cast on another; the phone shortens the labels. */
 .filts{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:flex-end}
 .filt .sf{display:none}
-@media (max-width:640px){
+@media (max-width:1180px){
   .filts{justify-content:flex-start;gap:4px}
   .filt .lf{display:none}
   .filt .sf{display:inline}
@@ -134,7 +127,7 @@
 .picks{border-bottom:1px solid var(--rule-soft);margin-bottom:10px;padding:6px 0 8px}
 .picks>.k,.pickopen>.k,.pickhead .k{font-variant-caps:all-small-caps;letter-spacing:.1em;font-size:14px;color:var(--blue)}
 .picks .pickhead{display:none}
-@media (max-width:640px){
+@media (max-width:1180px){
   .picks .pickhead{display:block;padding:4px 0}
   .picks .pickk,.picks:not(.open) .pickbar,.picks:not(.open) .pickopen{display:none}
 }
@@ -165,6 +158,8 @@
   .usebtn,.seg,.btn.step,.roll{min-height:36px;box-sizing:border-box}
   .usebtn,.seg{display:inline-flex;align-items:center}
   .it .chk::before{content:"";position:absolute;inset:-9px}
+}
+@media (max-width:640px){
   /* Dice keep a strip of their own at the foot of the screen, so they never sit over a row. */
   .tray.min{left:0;right:0;bottom:0;display:flex;justify-content:flex-end;background:var(--bar);padding:6px max(16px,calc(env(safe-area-inset-right,0px) + 16px)) calc(env(safe-area-inset-bottom,0px) + 6px);box-shadow:0 -6px 14px -8px rgba(0,0,0,.5)}
   .tray.min .launch{box-shadow:none;padding:6px 4px;min-height:32px;margin-left:auto}
@@ -177,13 +172,10 @@
 .agroup{border-bottom:1px solid var(--rule-soft)}
 .agroup .putog .gn{font-style:normal;color:var(--ink);font-size:17px;margin-right:6px}
 .agroup .acts.row{padding-left:14px}
-@media (max-width:640px){
+@media (max-width:1180px){
   /* The spell levels wrap into targets a finger can hit, and the Dice strip stays slim. */
   .filt.lv{flex-wrap:wrap;justify-content:flex-start}
   .filt.lv button{min-width:40px;min-height:36px;padding:4px 6px}
-  .tray.min{padding-top:2px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 2px)}
-  .tray.min .launch{min-height:30px;padding:3px 4px}
-  .tray.min .find{display:inline-flex;align-items:center;min-height:30px;order:1}
   /* A feature's text takes the whole row; its counters go on a line of their own beneath it. */
   .fe .fr{grid-template-columns:minmax(22px,auto) minmax(0,1fr)}
   .fe .fr .u{grid-column:2;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;gap:4px 16px;margin-top:4px;white-space:normal}
@@ -193,15 +185,20 @@
   .roll,.usebtn{min-width:44px;justify-content:center}
   .usebtn{min-height:40px}
   /* A row's name opens it from a finger-sized target, and the pips that mend a count stand apart from Use. */
-  .sname,.pip,button.vcond{position:relative}
+  .sname,.pip{position:relative}
   .it,.fr{cursor:pointer}
-  .sname::before,button.vcond::before{content:"";position:absolute;inset:-8px -4px}
+  .sname::before{content:"";position:absolute;inset:-8px -4px}
   .pip::before{content:"";position:absolute;inset:-4px}
   .acts .use .pips{margin-right:12px;padding-right:12px;border-right:1px solid var(--rule)}
   /* Six to a row, Cantrip two wide: every level in two rows. */
   .filt.lv{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
   .filt.lv button{min-width:0;text-align:center}
   .filt.lv button:nth-child(2){grid-column:span 2}
+}
+@media (max-width:640px){
+  .tray.min{padding-top:2px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 2px)}
+  .tray.min .launch{min-height:30px;padding:3px 4px}
+  .tray.min .find{display:inline-flex;align-items:center;min-height:30px;order:1}
 }
 .tray .find{all:unset;display:none;cursor:pointer;color:var(--paper);font-variant-caps:all-small-caps;letter-spacing:.1em;font-size:15px;padding:3px 4px}
 .tray .find .ab{font-variant-caps:normal;letter-spacing:0;font-style:italic;opacity:.8}
@@ -211,12 +208,14 @@
 @media (max-width:640px){
   body:has(.book.phone){background:var(--paper)}
   .desk:has(.book.phone){padding:0 0 120px;background:var(--paper)}
-  .book.phone{filter:none}
+  .book.phone{filter:none;grid-template-columns:minmax(0,1fr)}
   .book.phone .page{border-radius:0;border-top:0}
   .book.phone .page.l{position:sticky;top:0;z-index:20;background:var(--paper);box-shadow:0 6px 10px -8px rgba(0,0,0,.45);
     padding:calc(env(safe-area-inset-top,0px) + 8px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
-  .book.phone .page.r{padding:12px max(16px,env(safe-area-inset-right,0px)) 28px max(16px,env(safe-area-inset-left,0px))}
-  .book.phone #panel{display:block}
+  .book.phone .page.r{background:var(--paper);padding:12px max(16px,env(safe-area-inset-right,0px)) 28px max(16px,env(safe-area-inset-left,0px))}
+}
+/* The head's parts, on the phone and on two narrow pages */
+@media (max-width:1180px){
   .book.phone .nameln{gap:6px}
   .book.phone h1{flex:1;min-width:0;font-size:30px;line-height:1.1}
   .book.phone .ident{display:block;margin:0 0 8px;font-size:14.5px;font-style:italic;line-height:1.3}
