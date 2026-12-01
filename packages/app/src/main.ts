@@ -15,7 +15,7 @@ let catalog: Catalog
 let character: Character
 let sheet: Sheet
 let out: WorkedOut
-const ui: Ui = { tab: 'actions', afilt: 'all', sfilt: 'all', ifilt: 'all', ffilt: 'all', sq: '', fq: '', iq: '', open: {}, pick: {}, condOpen: false, hpOpen: false, adv: 'normal', rolls: [], trayOpen: false }
+const ui: Ui = { tab: 'actions', afilt: 'all', sfilt: 'all', ifilt: 'all', ffilt: 'all', sq: '', fq: '', iq: '', open: {}, pick: {}, hpOpen: false, adv: 'normal', rolls: [], trayOpen: false }
 const kept = (u: Ui) => ({ ...u, rolls: [], open: {}, pick: {}, rest: undefined })
 try { Object.assign(ui, JSON.parse(localStorage.getItem(UI_KEY) ?? '{}'), kept(ui)) } catch { /* the defaults */ }
 
@@ -224,9 +224,8 @@ document.addEventListener('click', (e) => {
     case 'goSpells': ui.sfilt = d.f!; ui.sq = ''; delete tabScroll.spells; goTab('spells'); break
     case 'open': ui.open[d.k!] = !ui.open[d.k!]; render(); break
     case 'pick': ui.pick[d.k!] = d.v!; render(); break
-    case 'condOpen': ui.condOpen = !ui.condOpen; render(); break
     // From the bar: the conditions on the character, opened where they are kept.
-    case 'condGo': ui.condOpen = true; render(); document.querySelector('#left [data-act="condOpen"]')?.scrollIntoView({ block: 'center' }); break
+    case 'condGo': document.getElementById('conds')?.scrollIntoView({ block: 'center' }); break
     case 'hpOpen': ui.hpOpen = !ui.hpOpen; render(); break
     case 'tray': ui.trayOpen = !ui.trayOpen; renderTray(); break
     case 'adv': ui.adv = d.v as Ui['adv']; renderTray(); break

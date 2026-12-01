@@ -12,7 +12,6 @@ export interface Ui {
   sq: string
   fq: string
   open: Record<string, boolean>
-  condOpen: boolean
   hpOpen: boolean
   adv: 'normal' | 'adv' | 'dis'
   rolls: { label: string; total: number; detail: string; crit?: boolean; fumble?: boolean }[]
@@ -72,16 +71,29 @@ const seal = (p: PoolView) => { const on = p.current > 0
     <path class="wax" d="M37.2 15.9Q37.6 20.0 36.6 23.7Q35.5 27.5 33.5 30.9Q31.4 34.3 27.6 35.5Q23.8 36.6 19.9 37.1Q16.0 37.6 12.5 35.7Q9.0 33.8 6.8 30.6Q4.7 27.4 3.3 23.7Q2.0 20.0 3.3 16.3Q4.7 12.6 6.8 9.3Q8.9 6.0 12.5 4.7Q16.2 3.4 20.0 3.4Q23.8 3.3 27.5 4.7Q31.1 6.1 34.0 9.0Q36.9 11.9 37.2 15.9Z"/>
     <circle class="well" cx="20" cy="20" r="12.6"/><circle class="lip" cx="20.5" cy="20.6" r="12.6"/>${sun('shade')}${sun('lit')}</svg></button>` }
 
+/** The death saves' pools, successes then failures, which take the hit points' place at 0. */
+const deathSaves = ['death-save-successes', 'death-save-failures']
+/** A name less the words it shares with the others at its start: "Successes" of "Death Save Successes". */
+const unshared = (name: string, all: string[]) => {
+  const w = name.split(' ')
+  let n = 0
+  while (n < w.length - 1 && all.every((x) => x.split(' ')[n] === w[n])) n++
+  return w.slice(n).join(' ')
+}
+
 // Left page ---------------------------------------------------------------------------------
 export function left(s: Sheet, ui: Ui): string {
-  const states = s.states.map((st) => `<span class="chip" title="${esc(st.text)}">${esc(st.name)}${st.level ? ` ${st.level}` : ''}<button class="x" data-act="state" data-id="${esc(st.id)}" aria-label="Remove ${esc(st.name)}">×</button></span>`).join('')
-  // Conditions as an index of names: one set reads as the chip it makes on the page. A condition with levels
-  // (Exhaustion) counts in marks like a pool's, a tap setting that level and a tap on the highest taking one back.
-  const condPop = ui.condOpen ? `<div class="popover cpop" role="dialog" aria-label="Conditions">
-    <div class="cgrid">${s.conditions.filter((c) => !c.levels).map((c) => `<button class="ctog" data-act="state" data-id="${esc(c.id)}" aria-pressed="${s.states.some((x) => x.id === c.id)}" title="${esc(c.text)}">${esc(c.name)}</button>`).join('')}</div>
-    ${s.conditions.filter((c) => c.levels).map((c) => { const at = s.states.find((x) => x.id === c.id)?.level ?? 0
-      return `<div class="ex"><span title="${esc(c.text)}">${esc(c.name)}</span><span class="pips">${Array.from({ length: c.levels! }, (_, k) => `<button class="pip bad ${k < at ? '' : 'o'}" data-act="level" data-id="${esc(c.id)}" data-n="${k + 1 === at ? k : k + 1}" aria-label="${esc(c.name)} ${k + 1}"></button>`).join('')}</span><span class="ab">${at} / ${c.levels}</span></div>` }).join('')}
-    <div class="pfoot"><button class="btn quiet" data-act="condOpen">Done</button></div></div>` : ''
+  // Every condition is printed, faint; one that is set is ringed in red, as if circled in pen, and a tap sets or clears
+  // it. A condition with levels (Exhaustion) counts in marks after its name: a tap sets that level, and a tap on the
+  // highest set takes one back.
+  const conds = [...s.conditions.filter((c) => !c.levels), ...s.conditions.filter((c) => c.levels)].map((c) => {
+    if (!c.levels) { const on = s.states.some((x) => x.id === c.id)
+      return `<button class="cw ${on ? 'on' : ''}" data-act="state" data-id="${esc(c.id)}" aria-pressed="${on}" title="${esc(c.text)}">${esc(c.name)}</button>` }
+    const at = s.states.find((x) => x.id === c.id)?.level ?? 0
+    return `<span class="cw lv ${at ? 'on' : ''}"><span title="${esc(c.text)}">${esc(c.name)}</span><span class="pips">${Array.from({ length: c.levels }, (_, k) => `<button class="pip bad ${k < at ? '' : 'o'}" data-act="level" data-id="${esc(c.id)}" data-n="${k + 1 === at ? k : k + 1}" aria-label="${esc(c.name)} ${k + 1}"></button>`).join('')}</span></span>` }).join('')
+  // At 0 hit points the death saves take the hit points' place, the + and − staying to bring the character back.
+  const saves = deathSaves.map((k) => s.pools.find((p) => p.key === k)).filter((p) => p !== undefined)
+  const dying = s.hp.current <= 0 && saves.length === deathSaves.length
   // An ability as one unit: its name, its score, and beneath it the check and the save, each a roll.
   const abil = s.abilities.map((a) => `<div><span class="k">${esc(a.name)}</span><span class="sc">${num(a.score)}</span><span class="cs"><span class="cv"><span class="lb">Check</span>${rollBtn(a.check, `${a.name} check`)}</span><span class="cv ${a.saveProficient ? 'p' : ''}"><span class="lb" title="${a.saveProficient ? 'Proficient' : 'Not proficient'}">${a.saveProficient ? '<span class="pd"></span>' : ''}Save</span>${rollBtn(a.save, `${a.name} save`)}</span></span></div>`).join('')
   const profMark = (n: number) => n >= 2 ? '<span class="pip sm static on" style="background:var(--blue);box-shadow:0 0 0 1.5px var(--paper),0 0 0 2.5px var(--blue)" title="Expertise"></span>'
@@ -89,26 +101,24 @@ export function left(s: Sheet, ui: Ui): string {
   const skills = s.skills.map((k) => `<tr class="${k.proficiency ? 'p' : ''}"><td class="pp">${profMark(k.proficiency)}</td><td${k.id in s.passives ? ` title="Passive ${esc(k.name)} ${num(s.passives[k.id])}"` : ''}>${esc(k.name)}</td><td class="ab">${esc(k.ability)}</td><td class="n">${rollBtn(k.roll, k.name)}</td></tr>`).join('')
   const rows = (xs: [string, string][]) => xs.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="n">${b}</td></tr>`).join('')
   // A rule's tracker is in view while it applies or holds something (death saves at 0 hit points); else it waits.
-  const shown = s.pools.filter((p) => p.shown)
+  const shown = s.pools.filter((p) => p.shown && !deathSaves.includes(p.key))
   return `<div class="lin" id="lin">
   <div class="top"><div class="nameln"><h1>${esc(s.name)}</h1>${s.inspiration ? seal(s.inspiration) : ''}${shown.filter((p) => !p.byRest).map(headPool).join('')}</div>${restBtns(s)}<p class="ident">${esc(s.ident)}</p>${shown.some((p) => p.byRest) ? `<div class="hpools">${shown.filter((p) => p.byRest).map(headPool).join('')}</div>` : ''}</div>
   <div class="abil">${abil}</div>
   <div class="strip">
     <div class="hpc ${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? 'hp-low' : ''}">
       <form class="hpx stack" data-form="hp"><button class="btn heal" name="do" value="heal" aria-label="Heal" title="Heal">+</button><input class="amt" id="hpAmt" name="amount" inputmode="numeric" pattern="[0-9]*" aria-label="Hit points to heal or lose"><button class="btn harm" name="do" value="damage" aria-label="Take damage" title="Take damage">−</button></form>
-      <span class="k">Hit Points</span>
+      ${dying ? `<span class="k">Death Saves</span>
+      <div class="hpb dsv">${saves.map((p, k) => `<span class="lb">${esc(unshared(p.name, saves.map((x) => x.name)))}</span>${k ? pips(p).replaceAll('class="pip ', 'class="pip bad ') : pips(p)}`).join('')}</div>` : `<span class="k">Hit Points</span>
       <div class="hpb"><div class="hpn"><span class="big" aria-label="${s.hp.current} of ${s.hp.max} hit points">${s.hp.current}</span><span class="hps">/</span><span class="big" aria-hidden="true">${s.hp.max}</span></div>
-      <form class="tmp" data-form="temp"><label class="lb" for="hpTemp">Temp</label><input id="hpTemp" name="temp" inputmode="numeric" pattern="[0-9]*" value="${s.hp.temp || ''}" placeholder="0" aria-label="Temporary hit points"></form></div>
+      <form class="tmp" data-form="temp"><label class="lb" for="hpTemp">Temp</label><input id="hpTemp" name="temp" inputmode="numeric" pattern="[0-9]*" value="${s.hp.temp || ''}" placeholder="0" aria-label="Temporary hit points"></form></div>`}
     </div>
     <div><span class="k" title="Armor Class">AC</span><span class="big">${num(s.ac)}</span></div>
     <div><span class="k">Initiative</span>${rollBtn(s.initiative, 'Initiative', 'big')}</div>
     <div><span class="k">Speed</span><div>${s.speeds.slice(0, 1).map((m) => `<span class="big">${num(m.speed)}<small> ft</small></span>`).join('')}${s.speeds.slice(1).map((m) => `<span class="small">${esc(m.name)} ${num(m.speed)} ft</span>`).join('')}</div></div>
     <div><span class="k">Proficiency</span><div><span class="big">${typeof s.proficiencyBonus === 'number' ? signed(s.proficiencyBonus) : num(s.proficiencyBonus)}</span><span class="k">Bonus</span></div></div>
   </div>
-  <div class="state">
-    <div><span class="k">Conditions</span><span class="v">${states || 'None'}<button class="btn quiet" style="padding:2px 6px 3px" data-act="condOpen" aria-expanded="${ui.condOpen}">Add</button></span></div>
-    ${condPop}
-  </div>
+  <div class="conds" id="conds" role="group" aria-label="Conditions">${conds}</div>
   <h2>Skills</h2><table class="rows skills"><tbody>${skills}</tbody></table>
   ${s.senses.length || s.defenses.length ? `<div class="cols">
     ${s.senses.length ? `<div><h2>Senses</h2><table class="rows"><tbody>${rows(s.senses.map((x) => [x.name, `${num(x.range)} ft`] as [string, string]))}</tbody></table></div>` : ''}
