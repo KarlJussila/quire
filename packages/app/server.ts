@@ -3,7 +3,9 @@
 // browser; this only reads and writes files.
 //
 // Usage, from the folder bundles are found from (see engine/scripts/bundles.ts):
-//   node quire/packages/app/server.ts [characters-folder] [--port 4173]
+//   node quire/packages/app/server.ts [characters-folder] [--port 4173] [--host 127.0.0.1]
+// --host sets the address it listens on: this computer's alone by default, or another, such as a private network's,
+// to open the sheet from a phone.
 // The characters folder defaults to ./characters.
 
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
@@ -18,7 +20,9 @@ import { bundleDir } from '../engine/scripts/bundles.ts'
 const args = process.argv.slice(2)
 const portAt = args.indexOf('--port')
 const port = portAt < 0 ? 4173 : Number(args[portAt + 1])
-const folder = resolve(args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--port') ?? 'characters')
+const hostAt = args.indexOf('--host')
+const host = hostAt < 0 ? '127.0.0.1' : args[hostAt + 1]
+const folder = resolve(args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--port' && args[i - 1] !== '--host') ?? 'characters')
 if (!existsSync(folder)) mkdirSync(folder, { recursive: true })
 
 const packages = resolve(import.meta.dirname, '..')
@@ -120,4 +124,4 @@ createServer(async (req, res) => {
   } catch (e) {
     send(req, res, 500, (e as Error).message)
   }
-}).listen(port, '127.0.0.1', () => console.log(`Quire: http://127.0.0.1:${port}/  (characters in ${folder})`))
+}).listen(port, host, () => console.log(`Quire: http://${host}:${port}/  (characters in ${folder})`))
