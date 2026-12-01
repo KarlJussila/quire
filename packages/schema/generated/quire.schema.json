@@ -593,10 +593,10 @@
                     "atMost": {
                       "$ref": "#/$defs/Value"
                     },
-                    "above": {
+                    "greaterThan": {
                       "$ref": "#/$defs/Value"
                     },
-                    "below": {
+                    "lessThan": {
                       "$ref": "#/$defs/Value"
                     }
                   },
@@ -857,27 +857,6 @@
             {
               "type": "object",
               "required": [
-                "slotLevel"
-              ],
-              "properties": {
-                "slotLevel": {
-                  "anyOf": [
-                    {
-                      "type": "boolean",
-                      "const": true
-                    },
-                    {
-                      "$ref": "#/$defs/StandIn"
-                    }
-                  ]
-                }
-              },
-              "additionalProperties": false,
-              "description": "The level the spell was cast at"
-            },
-            {
-              "type": "object",
-              "required": [
                 "spellcasting"
               ],
               "properties": {
@@ -923,53 +902,6 @@
               },
               "additionalProperties": false,
               "description": "A named value from an entity's `values` (default: the entity the rule is on)"
-            },
-            {
-              "type": "object",
-              "required": [
-                "stackLevel"
-              ],
-              "properties": {
-                "stackLevel": {
-                  "$ref": "#/$defs/Id (state, condition)"
-                }
-              },
-              "additionalProperties": false,
-              "description": "The level of a stacking state, such as exhaustion; for a state that stacks separately, how many copies the creature has, such as two spells held in concentration"
-            },
-            {
-              "type": "object",
-              "required": [
-                "pool",
-                "facet"
-              ],
-              "properties": {
-                "pool": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^[a-z0-9][a-z0-9-]*$",
-                      "description": "A key: lowercase letters, digits, and hyphens, such as \"second-wind\""
-                    },
-                    {
-                      "$ref": "#/$defs/StandIn"
-                    }
-                  ]
-                },
-                "facet": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "const": "spent"
-                    },
-                    {
-                      "$ref": "#/$defs/StandIn"
-                    }
-                  ]
-                }
-              },
-              "additionalProperties": false,
-              "description": "The total on the units of this pool that this use's cost spent: their kept numbers in a `rolled` pool, or a roll of their dice (Hit Dice). `pool` can name a group. A fact of the moment, not a field, like an event's"
             },
             {
               "type": "object",
@@ -1089,28 +1021,6 @@
               },
               "additionalProperties": false,
               "description": "In an `emits` entry, a stored field of what the entry covers, by its path: \"action\", \"damage.type\""
-            },
-            {
-              "type": "object",
-              "required": [
-                "result"
-              ],
-              "properties": {
-                "result": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^[a-z0-9][a-z0-9-]*$",
-                      "description": "A key: lowercase letters, digits, and hyphens, such as \"second-wind\""
-                    },
-                    {
-                      "$ref": "#/$defs/StandIn"
-                    }
-                  ]
-                }
-              },
-              "additionalProperties": false,
-              "description": "What an earlier outcome (by key) rolled or dealt; for a `pool` outcome that spends Hit Dice or `rolled` units, the total rolled on them"
             },
             {
               "type": "object",
@@ -1543,7 +1453,7 @@
                 }
               },
               "additionalProperties": false,
-              "description": "Fields of the thing tested. In a filter, the candidate's: {match: {school: \"spell-school:evocation\", level: 0}}; elsewhere, the creature in question's, as a path with no role reads: \"a Large or smaller beast\" is {match: {creatureType: \"creature-type:beast\", size: {atMost: \"size:large\"}}}. A value equals the field, or is in it when the field is a list; a list of values is any of them; an object matches a nested field the same way; bounds {atLeast, atMost, above, below} compare a number, or a ranked id such as a size by its rank, and each bound is a Value whose paths read as the test's do, so \"larger than you\" is {above: \"self.size\"} and \"of a level you have spell slots for\" bounds a spell's level by \"self.…\"; `true` matches any field that is set; {chosen} and {choose} stand for a pick. The fields are checked against the kind's schema, a creature's outside a filter"
+              "description": "Fields of the thing tested. In a filter, the candidate's: {match: {school: \"spell-school:evocation\", level: 0}}; elsewhere, the creature in question's, as a path with no role reads: \"a Large or smaller beast\" is {match: {creatureType: \"creature-type:beast\", size: {atMost: \"size:large\"}}}. A value equals the field, or is in it when the field is a list; a list of values is any of them; an object matches a nested field the same way; bounds {atLeast, atMost, greaterThan, lessThan} compare a number, or a ranked id such as a size by its rank, and each bound is a Value whose paths read as the test's do, so \"larger than you\" is {greaterThan: \"self.size\"} and \"of a level you have spell slots for\" bounds a spell's level by \"self.…\"; `true` matches any field that is set; {chosen} and {choose} stand for a pick. The fields are checked against the kind's schema, a creature's outside a filter"
             },
             {
               "type": "object",
@@ -1838,10 +1748,10 @@
                 "atMost": {
                   "$ref": "#/$defs/Value"
                 },
-                "above": {
+                "greaterThan": {
                   "$ref": "#/$defs/Value"
                 },
-                "below": {
+                "lessThan": {
                   "$ref": "#/$defs/Value"
                 },
                 "equals": {
@@ -1866,7 +1776,7 @@
                 }
               },
               "additionalProperties": false,
-              "description": "What a Value reads equals this (a field that holds a flag or an id: \"a weapon you have mastered\" is {compare: \"masteries.{attack.item}\", equals: true}), or a number it reads is at least, at most, above, or below another: \"Cleric level 3 or higher\" is {compare: \"levels.class:cleric\", atLeast: 3}; \"Strength 13 or higher\" is {compare: \"abilities.ability:str\", atLeast: 13}; \"while the item has at least 1 charge\" is {compare: \"this.pools.charges.current\", atLeast: 1}; \"half its hit points or fewer\" is {compare: \"hp.current\", atMost: {times: \"hp.max\", by: 0.5}}; \"more advantage than disadvantage\" is {compare: \"event.advantage\", above: \"event.disadvantage\"}. A path with no role reads the creature the test is about"
+              "description": "What a Value reads equals this (a field that holds a flag or an id: \"a weapon you have mastered\" is {compare: \"masteries.{attack.item}\", equals: true}), or a number it reads is at least, at most, greater than, or less than another: \"Cleric level 3 or higher\" is {compare: \"levels.class:cleric\", atLeast: 3}; \"Strength 13 or higher\" is {compare: \"abilities.ability:str\", atLeast: 13}; \"while the item has at least 1 charge\" is {compare: \"this.pools.charges.current\", atLeast: 1}; \"half its hit points or fewer\" is {compare: \"hp.current\", atMost: {times: \"hp.max\", by: 0.5}}; \"more advantage than disadvantage\" is {compare: \"event.advantage\", greaterThan: \"event.disadvantage\"}. A path with no role reads the creature the test is about"
             },
             {
               "type": "object",
@@ -3257,7 +3167,7 @@
                     {
                       "type": "object",
                       "properties": {
-                        "below": {
+                        "lessThan": {
                           "anyOf": [
                             {
                               "anyOf": [
@@ -5246,10 +5156,10 @@
                                 "atMost": {
                                   "$ref": "#/$defs/Value"
                                 },
-                                "above": {
+                                "greaterThan": {
                                   "$ref": "#/$defs/Value"
                                 },
-                                "below": {
+                                "lessThan": {
                                   "$ref": "#/$defs/Value"
                                 }
                               },
@@ -5592,10 +5502,10 @@
                                                     "atMost": {
                                                       "$ref": "#/$defs/Value"
                                                     },
-                                                    "above": {
+                                                    "greaterThan": {
                                                       "$ref": "#/$defs/Value"
                                                     },
-                                                    "below": {
+                                                    "lessThan": {
                                                       "$ref": "#/$defs/Value"
                                                     }
                                                   },
@@ -6368,10 +6278,10 @@
                                 "atMost": {
                                   "$ref": "#/$defs/Value"
                                 },
-                                "above": {
+                                "greaterThan": {
                                   "$ref": "#/$defs/Value"
                                 },
-                                "below": {
+                                "lessThan": {
                                   "$ref": "#/$defs/Value"
                                 }
                               },
@@ -6714,10 +6624,10 @@
                                                     "atMost": {
                                                       "$ref": "#/$defs/Value"
                                                     },
-                                                    "above": {
+                                                    "greaterThan": {
                                                       "$ref": "#/$defs/Value"
                                                     },
-                                                    "below": {
+                                                    "lessThan": {
                                                       "$ref": "#/$defs/Value"
                                                     }
                                                   },
@@ -25294,27 +25204,6 @@
             {
               "type": "object",
               "required": [
-                "slotLevel"
-              ],
-              "properties": {
-                "slotLevel": {
-                  "anyOf": [
-                    {
-                      "type": "boolean",
-                      "const": true
-                    },
-                    {
-                      "$ref": "#/$defs/StandIn"
-                    }
-                  ]
-                }
-              },
-              "additionalProperties": false,
-              "description": "The level the spell was cast at"
-            },
-            {
-              "type": "object",
-              "required": [
                 "spellcasting"
               ],
               "properties": {
@@ -25360,53 +25249,6 @@
               },
               "additionalProperties": false,
               "description": "A named value from an entity's `values` (default: the entity the rule is on)"
-            },
-            {
-              "type": "object",
-              "required": [
-                "stackLevel"
-              ],
-              "properties": {
-                "stackLevel": {
-                  "$ref": "#/$defs/Id (state, condition)"
-                }
-              },
-              "additionalProperties": false,
-              "description": "The level of a stacking state, such as exhaustion; for a state that stacks separately, how many copies the creature has, such as two spells held in concentration"
-            },
-            {
-              "type": "object",
-              "required": [
-                "pool",
-                "facet"
-              ],
-              "properties": {
-                "pool": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^[a-z0-9][a-z0-9-]*$",
-                      "description": "A key: lowercase letters, digits, and hyphens, such as \"second-wind\""
-                    },
-                    {
-                      "$ref": "#/$defs/StandIn"
-                    }
-                  ]
-                },
-                "facet": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "const": "spent"
-                    },
-                    {
-                      "$ref": "#/$defs/StandIn"
-                    }
-                  ]
-                }
-              },
-              "additionalProperties": false,
-              "description": "The total on the units of this pool that this use's cost spent: their kept numbers in a `rolled` pool, or a roll of their dice (Hit Dice). `pool` can name a group. A fact of the moment, not a field, like an event's"
             },
             {
               "type": "object",
@@ -25526,28 +25368,6 @@
               },
               "additionalProperties": false,
               "description": "In an `emits` entry, a stored field of what the entry covers, by its path: \"action\", \"damage.type\""
-            },
-            {
-              "type": "object",
-              "required": [
-                "result"
-              ],
-              "properties": {
-                "result": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^[a-z0-9][a-z0-9-]*$",
-                      "description": "A key: lowercase letters, digits, and hyphens, such as \"second-wind\""
-                    },
-                    {
-                      "$ref": "#/$defs/StandIn"
-                    }
-                  ]
-                }
-              },
-              "additionalProperties": false,
-              "description": "What an earlier outcome (by key) rolled or dealt; for a `pool` outcome that spends Hit Dice or `rolled` units, the total rolled on them"
             },
             {
               "type": "object",
@@ -25929,46 +25749,6 @@
         },
         {
           "$ref": "#/$defs/Filter (any kind)"
-        },
-        {
-          "$ref": "#/$defs/StandIn"
-        }
-      ]
-    },
-    "Filter (state, condition)": {
-      "type": "object",
-      "required": [
-        "kind"
-      ],
-      "additionalProperties": false,
-      "description": "Every entity of this kind that matches `where`; what that means follows from where it stands",
-      "properties": {
-        "kind": {
-          "enum": [
-            "state",
-            "condition"
-          ]
-        },
-        "where": {
-          "$ref": "#/$defs/Predicate"
-        }
-      }
-    },
-    "Id (state, condition)": {
-      "anyOf": [
-        {
-          "type": "string",
-          "pattern": "^(state|condition):[a-z0-9][a-z0-9/_+-]*(@[0-9]{4})?$",
-          "description": "An id of kind state or condition"
-        },
-        {
-          "$ref": "#/$defs/GroupId"
-        },
-        {
-          "$ref": "#/$defs/Pronoun"
-        },
-        {
-          "$ref": "#/$defs/Filter (state, condition)"
         },
         {
           "$ref": "#/$defs/StandIn"
@@ -26560,6 +26340,46 @@
         },
         {
           "$ref": "#/$defs/Filter (source-type)"
+        },
+        {
+          "$ref": "#/$defs/StandIn"
+        }
+      ]
+    },
+    "Filter (state, condition)": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "description": "Every entity of this kind that matches `where`; what that means follows from where it stands",
+      "properties": {
+        "kind": {
+          "enum": [
+            "state",
+            "condition"
+          ]
+        },
+        "where": {
+          "$ref": "#/$defs/Predicate"
+        }
+      }
+    },
+    "Id (state, condition)": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(state|condition):[a-z0-9][a-z0-9/_+-]*(@[0-9]{4})?$",
+          "description": "An id of kind state or condition"
+        },
+        {
+          "$ref": "#/$defs/GroupId"
+        },
+        {
+          "$ref": "#/$defs/Pronoun"
+        },
+        {
+          "$ref": "#/$defs/Filter (state, condition)"
         },
         {
           "$ref": "#/$defs/StandIn"

@@ -54,10 +54,7 @@
                 0,
                 {
                   "sum": [
-                    {
-                      "pool": "hit-dice",
-                      "facet": "spent"
-                    },
+                    "event.spent.hit-dice",
                     "modifiers.ability:con"
                   ]
                 }

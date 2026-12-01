@@ -26,8 +26,6 @@ table: Path
 column?: string
 by?: Value
 } | {
-slotLevel: true
-} | {
 spellcasting: ("mod" | "dc" | "attack")
 } | {
 /**
@@ -38,17 +36,6 @@ value: string
  * A flat id: kind:key
  */
 from?: string
-} | {
-/**
- * An id of kind state or condition
- */
-stackLevel: string
-} | {
-/**
- * A key: lowercase letters, digits, and hyphens, such as "second-wind"
- */
-pool: string
-facet: "spent"
 } | {
 count: Who
 } | {
@@ -67,11 +54,6 @@ else: Value
 settled: ("natural" | "total" | "mode" | "success" | "crit" | "margin" | "attack" | "spell" | "slot" | "against" | "spent" | "amount" | "excess" | "remaining")
 } | {
 stored: string
-} | {
-/**
- * A key: lowercase letters, digits, and hyphens, such as "second-wind"
- */
-result: string
 } | {
 speed: "in-use"
 of?: ("self" | "this" | "target" | "source" | "subject" | "actor")
@@ -204,8 +186,8 @@ vulnerable?: string
 compare: Value
 atLeast?: Value
 atMost?: Value
-above?: Value
-below?: Value
+greaterThan?: Value
+lessThan?: Value
 equals?: (string | number | boolean)
 } | {
 event: (string | [string, ...(string)[]])
@@ -333,8 +315,6 @@ table: Path
 column?: string
 by?: Value
 } | {
-slotLevel: true
-} | {
 spellcasting: ("mod" | "dc" | "attack")
 } | {
 /**
@@ -345,17 +325,6 @@ value: string
  * A flat id: kind:key
  */
 from?: string
-} | {
-/**
- * An id of kind state or condition
- */
-stackLevel: string
-} | {
-/**
- * A key: lowercase letters, digits, and hyphens, such as "second-wind"
- */
-pool: string
-facet: "spent"
 } | {
 count: Who
 } | {
@@ -374,11 +343,6 @@ else: Value
 settled: ("natural" | "total" | "mode" | "success" | "crit" | "margin" | "attack" | "spell" | "slot" | "against" | "spent" | "amount" | "excess" | "remaining")
 } | {
 stored: string
-} | {
-/**
- * A key: lowercase letters, digits, and hyphens, such as "second-wind"
- */
-result: string
 } | {
 speed: "in-use"
 of?: ("self" | "this" | "target" | "source" | "subject" | "actor")
@@ -510,7 +474,7 @@ key?: string
 type: "die-mod"
 to?: Who
 reroll?: {
-below?: (number | Computed)
+lessThan?: (number | Computed)
 mustUse?: boolean
 }
 extraDie?: boolean
@@ -1742,8 +1706,8 @@ name: string
 count?: (Value | {
 atLeast?: Value
 atMost?: Value
-above?: Value
-below?: Value
+greaterThan?: Value
+lessThan?: Value
 })
 /**
  * @minItems 1
@@ -1868,8 +1832,8 @@ count?: Value
 count?: (Value | {
 atLeast?: Value
 atMost?: Value
-above?: Value
-below?: Value
+greaterThan?: Value
+lessThan?: Value
 } | "all")
 select?: ("chosen" | "nearest" | "random")
 distinct?: boolean
@@ -1940,8 +1904,8 @@ name: string
 count?: (Value | {
 atLeast?: Value
 atMost?: Value
-above?: Value
-below?: Value
+greaterThan?: Value
+lessThan?: Value
 })
 /**
  * @minItems 1
@@ -2204,8 +2168,8 @@ count?: Value
 count?: (Value | {
 atLeast?: Value
 atMost?: Value
-above?: Value
-below?: Value
+greaterThan?: Value
+lessThan?: Value
 } | "all")
 select?: ("chosen" | "nearest" | "random")
 distinct?: boolean
@@ -2276,8 +2240,8 @@ name: string
 count?: (Value | {
 atLeast?: Value
 atMost?: Value
-above?: Value
-below?: Value
+greaterThan?: Value
+lessThan?: Value
 })
 /**
  * @minItems 1

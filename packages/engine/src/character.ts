@@ -20,14 +20,14 @@ type Picks = Record<string, Record<string, Picked>>
 interface Place { chosen?: Picks }
 
 
-/** A die-mod in words, for the note a roll carries: Luck's `reroll: {below: 2, mustUse: true}` is "reroll a 1, using
+/** A die-mod in words, for the note a roll carries: Luck's `reroll: {lessThan: 2, mustUse: true}` is "reroll a 1, using
  *  the new roll". */
 function diceSaid(how: Record<string, unknown>): string {
   const parts: string[] = []
-  const r = how.reroll as { below?: number; mustUse?: boolean } | undefined
-  if (r && typeof r.below === 'number') {
-    const faces = Array.from({ length: r.below - 1 }, (_, k) => k + 1)
-    parts.push(`reroll ${faces.length <= 2 ? `a ${faces.join(' or ')}` : `a die below ${r.below}`}${r.mustUse ? ', using the new roll' : ''}`)
+  const r = how.reroll as { lessThan?: number; mustUse?: boolean } | undefined
+  if (r && typeof r.lessThan === 'number') {
+    const faces = Array.from({ length: r.lessThan - 1 }, (_, k) => k + 1)
+    parts.push(`reroll ${faces.length <= 2 ? `a ${faces.join(' or ')}` : `a die below ${r.lessThan}`}${r.mustUse ? ', using the new roll' : ''}`)
   }
   if (how.maximize) parts.push('the dice count as their highest')
   if (how.extraDie) parts.push('roll one more die')
@@ -261,7 +261,7 @@ interface Write {
 const DICE = /^\d*d\d+([+-]\d+)?$/
 const PATH = /^[a-z][A-Za-z]*(\.|$)/
 const ROLES = ['this', 'target', 'source', 'subject', 'actor', 'candidate']
-const BOUND = { atLeast: true, atMost: true, above: true, below: true }
+const BOUND = { atLeast: true, atMost: true, greaterThan: true, lessThan: true }
 const untagged = (id: string) => id.replace(/@\d{4}$/, '')
 /** How many times the proficiency bonus counts at each level of proficiency. */
 const TIMES: Record<string, number> = { proficient: 1, expertise: 2, half: 0.5 }
@@ -880,8 +880,9 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       return typeof at === 'number' ? at : value(at, holder)
     }
     if (typeof v === 'string' && v.startsWith('event.')) {
-      // A field of the event being handled: the damage taken, the level a level gained reaches.
-      const x = v.split('.').slice(1).reduce<unknown>((at, s) => (plain(at) ? at[s] : undefined), holder.event)
+      // A field of the event being handled: the damage taken, the level a level gained reaches. A spell the sheet
+      // shows at a slot level is cast at it.
+      const x = v.split('.').slice(1).reduce<unknown>((at, s) => (plain(at) ? at[s] : undefined), { ...holder.slot !== undefined && { slot: holder.slot }, ...holder.event })
       if (x === undefined) throw new Unknown(`\`${v}\`, which only the event shows`)
       return x
     }
@@ -942,10 +943,6 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       if (holder.ability === undefined) throw new Unknown('a number of the casting, which only a spell being cast shows')
       return casting(holder, v.spellcasting)
     }
-    if (v.slotLevel === true) {
-      if (holder.slot === undefined) throw new Unknown('the slot level, which only a casting shows')
-      return holder.slot
-    }
     // How many carried things a filter picks: the weapons held, the items attuned.
     if (plain(v.count) && v.count.pool === 'object') {
       const fits = (g: Gained, w: unknown): boolean => {
@@ -992,12 +989,6 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       const answer = holder.picks[v.chosen as string]
       if (answer === undefined) throw new Unknown(`the pick "${v.chosen}", which isn't answered`)
       return answer
-    }
-    // The number rolled on the units of a pool (or a group of pools) an activity's cost spent: Hit Dice spent to heal.
-    if (typeof v.pool === 'string' && v.facet === 'spent') {
-      const x = plain(holder.event?.spent) ? holder.event.spent[v.pool] : undefined
-      if (typeof x !== 'number') throw new Unknown(`the number rolled on the ${v.pool} spent, which only using it shows`)
-      return x
     }
     throw new Unknown(`the value {${Object.keys(v).join(', ')}}`)
   }
@@ -1171,7 +1162,13 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     if (ROLES.includes(segs[0])) throw new Unknown(`a read of \`${path}\`, which isn't the character's own field`)
     if (segs.some((s) => s.startsWith('{'))) throw new Unknown(`a read of \`${path}\`, through a pick`)
     const key = segs.join('.')
-    if (segs[0] === 'levels') return segs.length === 2 ? levels[untagged(segs[1])] ?? 0 : levels
+    if (segs[0] === 'levels') {
+      if (segs.length !== 2) return levels
+      if (levels[untagged(segs[1])] !== undefined) return levels[untagged(segs[1])]
+      // A state's levels: Exhaustion 2. A state held more than once, as Concentrating on two spells, counts each copy.
+      return gained.filter((g) => (g.from === 'states' || g.from.startsWith('implied by')) && matches(segs[1], g.id))
+        .reduce((n, g) => { const l = (g.place as { level?: unknown } | undefined)?.level; return n + (typeof l === 'number' ? l : 1) }, 0)
+    }
     // What is left of a pool: its maximum less what has been spent.
     if (segs[0] === 'pools' && segs.length === 3 && (segs[2] === 'current' || segs[2] === 'spent')) {
       const max = read(`pools.${segs[1]}.max`)

@@ -55,7 +55,7 @@
           "pool": "ally",
           "where": {
             "compare": "pools.heroic-inspiration.current",
-            "below": 1
+            "lessThan": 1
           }
         }
       },

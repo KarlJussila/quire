@@ -40,9 +40,7 @@
               "amount": {
                 "sum": [
                   2,
-                  {
-                    "slotLevel": true
-                  }
+                  "event.slot"
                 ]
               }
             },

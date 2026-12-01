@@ -90,9 +90,7 @@
               "amount": {
                 "max": [
                   1,
-                  {
-                    "slotLevel": true
-                  }
+                  "event.slot"
                 ]
               }
             }

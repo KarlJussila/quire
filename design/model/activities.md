@@ -180,8 +180,8 @@ Costs, uses, durations, and the action economy are in
 
 ## Outcomes
 
-The outcome union is also closed. Every outcome, as a list item, takes `key?` (so `while` and
-`{result}` Values can refer to it), `when?`, `otherwise?` (below), `to?: Who`
+The outcome union is also closed. Every outcome, as a list item, takes `key?` (so `while` can refer to it, and
+`"event.results.<key>"` reads what it rolled or dealt), `when?`, `otherwise?` (below), `to?: Who`
 (default `target`), and `after?: Duration` for delays ("a new body forms in
 1d10 days").
 

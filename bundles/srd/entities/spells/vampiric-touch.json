@@ -61,9 +61,7 @@
                 "count": {
                   "sum": [
                     0,
-                    {
-                      "slotLevel": true
-                    }
+                    "event.slot"
                   ]
                 },
                 "die": 6
@@ -75,9 +73,7 @@
         {
           "heal": {
             "amount": {
-              "divide": {
-                "result": "drain"
-              },
+              "divide": "event.results.drain",
               "by": 2,
               "round": "down"
             }
@@ -125,9 +121,7 @@
                             "count": {
                               "sum": [
                                 0,
-                                {
-                                  "slotLevel": true
-                                }
+                                "event.slot"
                               ]
                             },
                             "die": 6
@@ -139,9 +133,7 @@
                     {
                       "heal": {
                         "amount": {
-                          "divide": {
-                            "result": "drain"
-                          },
+                          "divide": "event.results.drain",
                           "by": 2,
                           "round": "down"
                         }

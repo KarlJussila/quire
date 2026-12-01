@@ -44,8 +44,8 @@ them; the schema document adds them everywhere when it is built
 - **Any list item**, the parts a rule is made of (an effect, an outcome, an
   activity, a cost, a recovery, a granted feature), takes `when`, which
   leaves the item out unless its test passes, and `key`, a name other rules
-  point at it by: `{chosen: key}` reads a choice, `{result: key}` an
-  outcome, and same-key effects don't stack. Tests and numbers aren't
+  point at it by: `{chosen: key}` reads a choice, `"event.results.<key>"`
+  what an outcome rolled or dealt, and same-key effects don't stack. Tests and numbers aren't
   parts: a list of tests is `all` or `any`, a list of numbers a `sum`.
   `when` sits on the item rather than on any object inside it, so there is
   one place to write it.

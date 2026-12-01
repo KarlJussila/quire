@@ -21,7 +21,7 @@
                   },
                   {
                     "compare": "event.advantage",
-                    "above": "event.disadvantage"
+                    "greaterThan": "event.disadvantage"
                   }
                 ]
               }
@@ -39,7 +39,7 @@
                   },
                   {
                     "compare": "event.disadvantage",
-                    "above": "event.advantage"
+                    "greaterThan": "event.advantage"
                   }
                 ]
               }

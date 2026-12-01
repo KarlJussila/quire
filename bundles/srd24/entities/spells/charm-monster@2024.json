@@ -42,9 +42,7 @@
         "count": {
           "sum": [
             -3,
-            {
-              "slotLevel": true
-            }
+            "event.slot"
           ]
         },
         "who": {

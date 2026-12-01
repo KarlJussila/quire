@@ -36,9 +36,7 @@
       "duration": {
         "amount": {
           "if": {
-            "compare": {
-              "slotLevel": true
-            },
+            "compare": "event.slot",
             "atLeast": 9
           },
           "then": 8,

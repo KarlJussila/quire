@@ -31,17 +31,13 @@
       "duration": {
         "amount": {
           "if": {
-            "compare": {
-              "slotLevel": true
-            },
+            "compare": "event.slot",
             "atLeast": 5
           },
           "then": 24,
           "else": {
             "if": {
-              "compare": {
-                "slotLevel": true
-              },
+              "compare": "event.slot",
               "atLeast": 3
             },
             "then": 8,

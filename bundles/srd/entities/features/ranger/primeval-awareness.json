@@ -26,9 +26,7 @@
         }
       ],
       "duration": {
-        "amount": {
-          "slotLevel": true
-        },
+        "amount": "event.slot",
         "unit": "minute"
       },
       "outcomes": [

@@ -19,9 +19,7 @@
         "total": {
           "$add": {
             "times": -2,
-            "by": {
-              "stackLevel": "condition:exhaustion"
-            }
+            "by": "levels.condition:exhaustion"
           }
         }
       },
@@ -41,9 +39,7 @@
           "speed": {
             "$add": {
               "times": -5,
-              "by": {
-                "stackLevel": "condition:exhaustion"
-              }
+              "by": "levels.condition:exhaustion"
             }
           }
         }
@@ -52,9 +48,7 @@
     {
       "type": "triggered",
       "when": {
-        "compare": {
-          "stackLevel": "condition:exhaustion"
-        },
+        "compare": "levels.condition:exhaustion",
         "atLeast": 6
       },
       "on": [

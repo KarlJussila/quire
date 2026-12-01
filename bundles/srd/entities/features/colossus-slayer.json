@@ -37,7 +37,7 @@
           "creature": "subject",
           "where": {
             "compare": "hp.current",
-            "below": "hp.max"
+            "lessThan": "hp.max"
           }
         }
       },

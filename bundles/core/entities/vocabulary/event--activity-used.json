@@ -5,7 +5,7 @@
     "book": "core"
   },
   "text": {
-    "plain": "A creature (by) uses an activity, once its costs are paid; subject is each target. `activity` is the activity, `action` the action it is, `spell` and `slot` the spell cast and its slot level, `spent` the pools its costs spent, `attack` what an attack is made with."
+    "plain": "A creature (by) uses an activity, once its costs are paid; subject is each target. `activity` is the activity, `action` the action it is, `spell` and `slot` the spell cast and its slot level, `spent` the pools its costs spent (a pool of dice, as Hit Dice, by the total rolled on them), `attack` what an attack is made with, `results` what each of its outcomes rolled or dealt, by the outcome's key."
   },
   "payload": [
     "activity",
@@ -13,6 +13,7 @@
     "spell",
     "slot",
     "spent",
-    "attack"
+    "attack",
+    "results"
   ]
 }

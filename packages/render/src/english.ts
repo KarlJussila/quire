@@ -105,7 +105,7 @@ function eventAtoms(m: N, by: N, subject: N, event: string, inTrigger: boolean):
   return out
 }
 // A read of a field by its path ("target.hp.max"): its role, if any, and the rest.
-const ROLES = new Set(['self', 'this', 'target', 'source', 'subject', 'actor', 'candidate'])
+const ROLES = new Set(['self', 'this', 'target', 'source', 'subject', 'actor', 'candidate', 'event'])
 const PATH = /^(?!unlimited$)(?:[a-z]+\.)?[a-z][A-Za-z]*(?:\.[^.]+)*$/
 function readOf(v: N): { role?: string; segs: string[]; field: string } | undefined {
   if (typeof v !== 'string' || !PATH.test(v)) return undefined
@@ -113,6 +113,7 @@ function readOf(v: N): { role?: string; segs: string[]; field: string } | undefi
   const role = ROLES.has(segs[0]) && segs.length > 1 ? segs.shift() : undefined
   return { role, segs, field: segs.join('.') }
 }
+const BOUNDS = ['atLeast', 'atMost', 'greaterThan', 'lessThan']
 // A number worked out in play rather than written: arithmetic, a read, a pick.
 const computed = (v: N) => (typeof v === 'object' && v !== null) || !!readOf(v)
 const conj = (xs: N[]): N => (xs.length === 1 ? xs[0] : { all: xs })
@@ -471,8 +472,8 @@ export function renderer(nameOf: (id: string) => string) {
     const fields = (o: N, at: string[]) => {
       for (const [k, v] of Object.entries(o)) {
         const path = [...at, humanize(k)]
-        if (v && typeof v === 'object' && !Array.isArray(v) && !['chosen', 'choose', 'atLeast', 'atMost'].some((x) => x in v)) { fields(v, path); continue }
-        const said = v === true ? 'set' : v && typeof v === 'object' && !Array.isArray(v) ? ('atLeast' in v || 'atMost' in v ? compare(v) : name(v))
+        if (v && typeof v === 'object' && !Array.isArray(v) && !['chosen', 'choose', ...BOUNDS].some((x) => x in v)) { fields(v, path); continue }
+        const said = v === true ? 'set' : v && typeof v === 'object' && !Array.isArray(v) ? (BOUNDS.some((x) => x in v) ? compare(v) : name(v))
           : list(asArray(v).map((x: N) => (typeof x === 'string' && x.includes(':') ? name(x) : String(x))), 'or')
         out.push(`its ${path.join(' ')} ${not ? 'isn\'t' : 'is'} ${said}`)
       }
@@ -572,6 +573,8 @@ export function renderer(nameOf: (id: string) => string) {
   let ctx: Record<string, Subject> = {}
   // Inside {creature, where}, the creature being described; explicit roles still mean the holder.
   let outerSelf: Subject | undefined
+  // Who the outcome being worded goes to: what an `if` value's test reads
+  let recipient: Subject | undefined
   const roleSubject = (role: string): Subject =>
     ctx[role] ?? ({ self: YOU, target: third('the target'), source: third('its source'), actor: third('that creature'), subject: third('that creature'), this: third('this item') } as Record<string, Subject>)[role] ?? third('it')
   // Plural "they", conjugated like "you": "they have", "they are"
@@ -593,7 +596,7 @@ export function renderer(nameOf: (id: string) => string) {
     if (readOf(v)) return pathWords(v)
     if (typeof v === 'string') return v
     if (!v || typeof v !== 'object') return '[value]'
-    if ('if' in v) return `${value(v.then)} if ${clause(v.if)}, or else ${value(v.else)}`
+    if ('if' in v) return `${value(v.then)} if ${recipient ? about(recipient, () => clause(v.if)) : clause(v.if)}, or else ${value(v.else)}`
     // What a roll, use, or outcome came to, and a field of what is being used
     if ('settled' in v) return `its ${humanize(v.settled)}`
     if ('stored' in v) return `its ${humanize(String(v.stored).split('.').pop() ?? '')}`
@@ -605,7 +608,6 @@ export function renderer(nameOf: (id: string) => string) {
       const at = v.of ? `${name(v.of).toLowerCase()} level` : 'level'
       return list(steps.map(([lv, x], i) => `${value(x)} at ${i ? '' : `${at} `}${lv}`))
     }
-    if ('slotLevel' in v) return 'the spell\'s level'
     // A roll's bonus; one read for each entry (`{at}`) is that entry's: "your bonus to ability checks with it"
     if ('bonus' in v && plain(v.bonus)) {
       const r = { ...v.bonus }, each = typeof r.skill === 'string' && r.skill.startsWith('{')
@@ -616,15 +618,12 @@ export function renderer(nameOf: (id: string) => string) {
     if ('spellcasting' in v) return `${me.poss} ${({ mod: 'spellcasting ability modifier', dc: 'spell save DC', attack: 'spell attack bonus' } as Record<string, string>)[v.spellcasting] ?? `spellcasting ${humanize(v.spellcasting)}`}`
     if ('dice' in v && typeof v.dice.count === 'object' && 'min' in v.dice.count) {
       const [capN, per] = v.dice.count.min
-      if (per?.divide?.event === 'distance') return `1d${value(v.dice.die)} for every ${per.by} feet fallen, up to ${capN}d${value(v.dice.die)}`
+      if (per?.divide === 'event.distance') return `1d${value(v.dice.die)} for every ${per.by} feet fallen, up to ${capN}d${value(v.dice.die)}`
     }
     if ('dice' in v && typeof v.dice.count === 'object' && 'chosen' in v.dice.count) return `a roll of the ${humanize(v.dice.count.chosen)} you chose, as d${value(v.dice.die)}s`
     // a die read from a field: "1 die the size of your hunters mark damage die"
     if ('dice' in v && computed(v.dice.die)) return `${typeof v.dice.count === 'number' ? v.dice.count : `(${value(v.dice.count)})`} ${v.dice.count === 1 ? 'die' : 'dice'} the size of ${value(v.dice.die)}${v.dice.plus !== undefined ? ` + ${value(v.dice.plus)}` : ''}`
     if ('dice' in v) return `${typeof v.dice.count === 'number' ? v.dice.count : `(${value(v.dice.count)})`}d${value(v.dice.die)}${v.dice.plus !== undefined ? ` + ${value(v.dice.plus)}` : ''}`
-    if ('stackLevel' in v) return `${of.poss} ${name(v.stackLevel)} level`
-    if ('pool' in v && v.facet === 'spent') return v.pool === 'hit-dice' ? 'the total rolled on the Hit Dice you spent' : `the number on the ${singular(v.pool)} spent`
-    if ('event' in v) return ({ excess: 'the damage left over', amount: 'the damage', level: 'the level gained' } as Record<string, string>)[v.event] ?? `the event's ${humanize(v.event)}`
     if ('speed' in v) return 'the speed you are using'
     // One value worked out for every entry its `*` path reads
     for (const [k, word] of [['sum', 'the total'], ['max', 'the highest'], ['min', 'the lowest']])
@@ -638,7 +637,6 @@ export function renderer(nameOf: (id: string) => string) {
     if ('min' in v) return `the lower of ${list(v.min.map(value))}`
     if ('times' in v) return v.by === 2 ? `twice ${value(v.times)}` : v.by === 0.5 ? `half ${value(v.times)}` : `${value(v.times)} times ${value(v.by)}`
     if ('divide' in v) return `${v.by === 2 ? 'half' : `1/${v.by} of`} ${value(v.divide)}${v.round === 'down' ? ' (rounded down)' : v.round === 'up' ? ' (rounded up)' : ''}`
-    if ('result' in v) return `the ${humanize(v.result)}`
     if ('weapon' in v) return v.weapon === 'die' ? `one of the weapon's damage dice` : `the weapon's damage`
     if ('chosen' in v) return `the chosen ${humanize(v.chosen)}`
     if ('count' in v) return `the number of ${who(v.count, true)}`
@@ -656,6 +654,7 @@ export function renderer(nameOf: (id: string) => string) {
   // with no role reads the creature in question, which `within` binds to self.
   function pathWords(v: string): string {
     const { role, segs } = readOf(v)!
+    if (role === 'event') return eventWords(segs)
     const of = role === 'self' && outerSelf ? outerSelf : role && role !== 'candidate' ? roleSubject(role) : roleSubject('self')
     const [field, a, b] = segs
     // `{ability}` is the ability at hand, the roll's or the spellcasting's: "your ability modifier"
@@ -680,6 +679,14 @@ export function renderer(nameOf: (id: string) => string) {
     if (field === 'speeds' && a) return a.startsWith('{') ? `${of.poss} chosen speed` : a === 'movement-mode:walk' ? `${of.poss} speed` : `${of.poss} ${lower(a)} speed`
     if (field === 'senses' && a) return `${of.poss} ${lower(a)} range`
     return `${of.poss} ${segs.map((x) => (x.startsWith('{') ? `chosen ${humanize(x.slice(1, -1))}` : x.includes(':') ? lower(x) : humanize(x))).join(' ')}`
+  }
+
+  // A field of the event being handled: "the damage left over", "the spell's level", "the total rolled on the Hit Dice you spent"
+  function eventWords([field, a]: string[]): string {
+    if (field === 'spent' && a) return a === 'hit-dice' ? 'the total rolled on the Hit Dice you spent' : `the number on the ${singular(a)} spent`
+    if (field === 'results' && a) return `the ${humanize(a)}`
+    if (field === 'advantage' || field === 'disadvantage') return `the number of rules giving the roll ${field}`
+    return ({ excess: 'the damage left over', amount: 'the damage', level: 'the level gained', slot: 'the spell\'s level' } as Record<string, string>)[field] ?? `the event's ${humanize(field)}`
   }
 
   // A distance: "5 feet", or "the grappler's reach".
@@ -777,22 +784,34 @@ export function renderer(nameOf: (id: string) => string) {
     return `that ${clause(p)}`
   }
 
-  // "no more than one size larger than you", "two or more sizes smaller than the grappler"
+  // "no more than one size larger than you", "two or more sizes smaller than the grappler", "larger than you"
   function sizeBound(s: N): string {
     if (typeof s === 'string') return name(s)
     if (Array.isArray(s)) return list(s.map(name), 'or')
-    const bound = s.atMost ?? s.atLeast
-    if (typeof bound === 'object') {
-      const steps = bound.steps ?? 0
-      const of = roleSubject(bound.of).obj
-      if (s.atMost && steps > 0) return `no more than ${NUMBERS[steps]} size${steps > 1 ? 's' : ''} larger than ${of}`
-      if (s.atLeast && steps > 0) return `at least ${NUMBERS[steps]} size${steps > 1 ? 's' : ''} larger than ${of}`
-      if (s.atMost && steps < 0) return `${NUMBERS[-steps]} or more sizes smaller than ${of}`
-      if (s.atMost && steps === 0) return `${of === 'you' ? 'your' : `${of}'s`} size or smaller`
+    // A bound on another's size, by a number of sizes: {atMost: {sum: ["self.size", 1]}}
+    const relative = (b: N): [Subject, number] | undefined => {
+      const [x, n] = plain(b) && Array.isArray(b.sum) && b.sum.length === 2 && typeof b.sum[1] === 'number' ? [b.sum[0], b.sum[1]] : [b, 0]
+      const r = readOf(x)
+      return r?.field === 'size' ? [r.role === 'self' && outerSelf ? outerSelf : roleSubject(r.role ?? 'self'), n] : undefined
+    }
+    const sizes = (n: number) => `${NUMBERS[n]} size${n > 1 ? 's' : ''}`
+    const [op, ...more] = BOUNDS.filter((k) => s[k] !== undefined)
+    const rel = !more.length && op ? relative(s[op]) : undefined
+    if (rel) {
+      const [h, n] = rel
+      const words: Record<string, string> = {
+        greaterThan: n > 0 ? `more than ${sizes(n)} larger than ${h.obj}` : n < 0 ? `larger than ${sizes(-n)} smaller than ${h.obj}` : `larger than ${h.obj}`,
+        lessThan: n < 0 ? `more than ${sizes(-n)} smaller than ${h.obj}` : n > 0 ? `less than ${sizes(n)} larger than ${h.obj}` : `smaller than ${h.obj}`,
+        atMost: n > 0 ? `no more than ${sizes(n)} larger than ${h.obj}` : n < 0 ? `${NUMBERS[-n]} or more sizes smaller than ${h.obj}` : `${h.poss} size or smaller`,
+        atLeast: n > 0 ? `at least ${sizes(n)} larger than ${h.obj}` : n < 0 ? `no more than ${sizes(-n)} smaller than ${h.obj}` : `${h.poss} size or larger`,
+      }
+      return words[op]
     }
     if (typeof s.atMost === 'string' && s.atLeast === undefined) return `${name(s.atMost)} or smaller`
     if (typeof s.atLeast === 'string' && s.atMost === undefined) return `${name(s.atLeast)} or larger`
     if (typeof s.atLeast === 'string' && typeof s.atMost === 'string') return `${name(s.atLeast)} to ${name(s.atMost)}`
+    if (typeof s.lessThan === 'string' && !more.length) return `smaller than ${name(s.lessThan)}`
+    if (typeof s.greaterThan === 'string' && !more.length) return `larger than ${name(s.greaterThan)}`
     return '[size]'
   }
 
@@ -954,8 +973,10 @@ export function renderer(nameOf: (id: string) => string) {
   const compare = (p: N) =>
     p.atLeast !== undefined && p.atLeast === p.atMost ? `${value(p.atLeast)}`
     : p.atLeast !== undefined && p.atMost !== undefined ? `between ${value(p.atLeast)} and ${value(p.atMost)}`
-    : p.atLeast !== undefined ? (typeof p.atLeast === 'number' ? `${p.atLeast} or more` : `at least ${value(p.atLeast)}`)
-    : `${typeof p.atMost === 'number' ? `${p.atMost} or less` : `at most ${value(p.atMost)}`}`
+    : [p.atLeast !== undefined && (typeof p.atLeast === 'number' ? `${p.atLeast} or more` : `at least ${value(p.atLeast)}`),
+      p.greaterThan !== undefined && `more than ${value(p.greaterThan)}`,
+      p.atMost !== undefined && (typeof p.atMost === 'number' ? `${p.atMost} or less` : `at most ${value(p.atMost)}`),
+      p.lessThan !== undefined && `less than ${value(p.lessThan)}`].filter(Boolean).join(' and ')
 
   // "half" for {times: {hp: "max"}, by: 0.5}, a fraction of the hit point maximum
   const hpFraction = (x: N) => (x?.times === 'hp.max' ? (x.by === 0.5 ? 'half' : String(x.by)) : undefined)
@@ -963,22 +984,29 @@ export function renderer(nameOf: (id: string) => string) {
   // "Strength 13 or higher", "it has half of its hit points or fewer"
   function compareClause(p: N): string {
     const v = p.compare, lo = p.atLeast, hi = p.atMost
-    const r = readOf(v), role = r?.role, f = r?.field, [s0, s1, s2] = r?.segs ?? []
+    const r = readOf(v), role = r?.role === 'event' ? undefined : r?.role, f = r?.field, [s0, s1, s2] = r?.segs ?? []
     const h = role === 'self' && outerSelf ? outerSelf : role && role !== 'candidate' ? roleSubject(role) : roleSubject('self')
-    const onlyLo = lo !== undefined && hi === undefined, onlyHi = hi !== undefined && lo === undefined
+    const strict = p.greaterThan !== undefined || p.lessThan !== undefined
+    const onlyLo = lo !== undefined && hi === undefined && !strict, onlyHi = hi !== undefined && lo === undefined && !strict
+    const onlyBelow = p.lessThan !== undefined && lo === undefined && hi === undefined && p.greaterThan === undefined
+    const onlyOver = p.greaterThan !== undefined && lo === undefined && hi === undefined && p.lessThan === undefined
     if (p.equals !== undefined) return s0 === 'masteries' && p.equals === true ? `${h.s} ${verb(h, 'have')} mastered the weapon` : `${within({ self: h }, () => value(v))} is ${p.equals === true ? 'set' : value(p.equals)}`
     // Proficiency in what the roll uses: "you are proficient in the skill or tool the check uses"
     const used = (x: unknown) => typeof x === 'string' && /^proficiencies\.\{(skill|tool)\}$/.test(x) ? x.slice(15, -1) : undefined
     const uses = (plain(v) && Array.isArray(v.max) ? v.max : [v]).map(used)
     if (onlyLo && lo === 1 && uses.every(Boolean)) return `${h.s} ${be(h)} proficient in the ${list(uses as string[], 'or')} the roll uses`
     // A state the entity lets stack separately counts its copies: "you have Concentrating 2 or more times at once"
-    if (plain(v) && 'stackLevel' in v && onlyLo && (current.effects ?? []).some((x: N) => x.type === 'change' && x.of === v.stackLevel && x.set?.stacks === 'separate'))
-      return `${h.s} ${verb(h, 'have')} ${name(v.stackLevel)} ${value(lo)} or more times at once`
+    if (s0 === 'levels' && s1 && onlyLo && (current.effects ?? []).some((x: N) => x.type === 'change' && x.of === s1 && x.set?.stacks === 'separate'))
+      return `${h.s} ${verb(h, 'have')} ${name(s1)} ${value(lo)} or more times at once`
     if (f === 'levels.total' && !role && onlyLo) return lo === 1 ? `${h.s} ${verb(h, 'have')} a character level` : `${h.s} ${be(h)} level ${value(lo)} or higher`
     if (s0 === 'abilities' && !role && onlyLo) return `${name(s1)} ${value(lo)} or higher`
     if (f === 'hp.current' && onlyHi && hpFraction(hi)) return `${h.s} ${verb(h, 'have')} ${hpFraction(hi)} of ${h.poss} hit points or fewer`
+    if (f === 'hp.current' && onlyBelow && readOf(p.lessThan)?.field === 'hp.max') return `${h.s} ${verb(h, 'have')} fewer hit points than ${h.poss} hit point maximum`
+    if (f === 'hp.current' && onlyBelow && hpFraction(p.lessThan)) return `${h.s} ${verb(h, 'have')} fewer than ${hpFraction(p.lessThan)} of ${h.poss} hit points`
+    if (f === 'hp.current' && onlyOver && hpFraction(p.greaterThan)) return `${h.s} ${verb(h, 'have')} more than ${hpFraction(p.greaterThan)} of ${h.poss} hit points`
     if (f === 'hp.current' && hi === 0 && lo === undefined) return `${h.s} ${verb(h, 'have')} 0 hit points`
     if (f === 'hp.current' && lo === 1 && hi === undefined) return `${h.s} ${verb(h, 'have')} at least 1 hit point`
+    if (s0 === 'pools' && s2 === 'current' && onlyBelow && p.lessThan === 1) return `${h.s} ${h.you ? 'don\'t' : 'doesn\'t'} have ${humanize(s1)}`
     if (s0 === 'pools' && s2 === 'current' && lo === 1 && hi === undefined) return `${h.s} ${verb(h, 'have')} ${humanize(s1)}`
     if (s0 === 'speeds' && hi === 0 && lo === undefined) return `${s1 === 'movement-mode:walk' ? `${h.poss} speed` : `${h.poss} ${modeNoun(s1)} speed`} is 0`
     if (s0 === 'pools' && s2 === 'current') return `${h.poss} ${humanize(s1)} ${onlyHi ? (s1.endsWith('s') ? 'are' : 'is') : s1.endsWith('s') ? 'reach' : 'reaches'} ${compare(p)}`
@@ -1033,7 +1061,7 @@ export function renderer(nameOf: (id: string) => string) {
       return activityNoun('all' in w ? { all: w.all.map(atom) } : atom(w))
     }
     if ('spell' in p) return list(asArray(p.spell).map(name), 'or')
-    if ('compare' in p && p.compare?.slotLevel) return `spells using a spell slot of ${compare(p).replace(/^(\d+) or more$/, (_m, n) => `level ${n} or higher`)}`
+    if ('compare' in p && p.compare === 'event.slot') return `spells using a spell slot of ${compare(p).replace(/^(\d+) or more$/, (_m, n) => `level ${n} or higher`)}`
     if ('trait' in p) return `spells that ${humanize(p.trait).replace(/ in area$/, ' in its area')}`
     if ('all' in p && p.all.length === 2 && p.all.some((x: N) => spellMatch(x)?.level === 0) && p.all.some((x: N) => x.spends === 'action'))
       return 'cantrips with a casting time of an action'
@@ -1355,7 +1383,7 @@ export function renderer(nameOf: (id: string) => string) {
     const { roll, attack, result, rest } = splitRoll(e.when)
     const floor = e.set?.$atLeast, replace = e.set?.$replace
     if (e.reroll) {
-      const which = e.reroll.below === 2 ? 'a 1' : e.reroll.below ? `a ${e.reroll.below - 1} or lower` : 'any die'
+      const which = e.reroll.lessThan === 2 ? 'a 1' : e.reroll.lessThan ? `a ${e.reroll.lessThan - 1} or lower` : 'any die'
       const on = roll?.roll === 'roll:damage' ? `on a damage die${attack ? ` for ${attackNoun(attack, true)}` : ''}` : roll ? `on ${h.poss} ${rolls(roll)}` : ''
       return `When ${h.s} ${verb(h, 'roll')} ${which} ${on}, ${h.s} can reroll it${e.reroll.mustUse ? ` and must use the new roll` : ''}${gate(rest)}.`.replace(/\s+,/, ',')
     }
@@ -1551,6 +1579,11 @@ export function renderer(nameOf: (id: string) => string) {
           const say = n === 2 ? 'twice' : n === 3 ? 'three times' : n === 4 ? 'four times'
             : `${value(typeof times === 'object' && 'byLevel' in times ? { ...times, byLevel: Object.fromEntries(Object.entries(times.byLevel).map(([k, x]) => [k, (x as number) - 1])) } : times)} more times`
           return `${cap(h.s)} can attack ${say}${n ? ', instead of once,' : ''} whenever ${h.s} ${verb(h, 'take')} the Attack action${g}.`
+        }
+        // How a roll's advantage and disadvantage combine: "the roll has advantage while …"
+        if (of === 'event' && Object.keys(set).length === 1 && typeof set.mode === 'string') {
+          const atoms = (e.when?.all ?? (e.when ? [e.when] : [])).filter((x: N) => !(Object.keys(x).length === 1 && typeof x.event === 'string'))
+          return `The roll has ${set.mode}${atoms.length ? ` while ${clause(conj(atoms))}` : ''}.`
         }
         if (of?.kind !== 'activity') {
           const what = of === 'this' ? 'it' : typeof of === 'string' ? name(of) : of?.kind === 'item' ? items(of)
@@ -1817,7 +1850,14 @@ export function renderer(nameOf: (id: string) => string) {
 
   function outcome(o: N, base: Subject): string {
     const s = o.to ? roleSubject(o.to) : base
-    const lead = o.when ? ('not' in o.when ? `unless ${clause(o.when.not)}, ` : `if ${clause(o.when)}, `) : ''
+    // An outcome's `when` reads its recipient
+    const said = () => 'not' in o.when ? `unless ${clause(o.when.not)}, ` : `if ${clause(o.when)}, `
+    const lead = !o.when ? '' : s.you ? said() : about(s, said)
+    const before = recipient
+    recipient = s.you ? undefined : s
+    try { return lead + outcomeBody(o, s, base) } finally { recipient = before }
+  }
+  function outcomeBody(o: N, s: Subject, base: Subject): string {
     const body = (() => {
       if ('applyState' in o) {
         const a = o.applyState
@@ -1922,7 +1962,8 @@ export function renderer(nameOf: (id: string) => string) {
         return r.dice && rows.length ? `roll ${r.dice.replace(/^1d/, 'a d')}: ${rows.join('; ')}` : '[random]'
       }
       // Healing by what an earlier outcome dealt: "you regain hit points equal to the damage dealt"
-      if ('heal' in o && plain(o.heal.amount) && Object.keys(o.heal.amount).length === 1 && typeof o.heal.amount.result === 'string' && JSON.stringify(current).includes(`"key":"${o.heal.amount.result}","damage"`))
+      const dealt = typeof o.heal?.amount === 'string' && o.heal.amount.startsWith('event.results.') ? o.heal.amount.slice(14) : undefined
+      if (dealt && JSON.stringify(current).includes(`"key":"${dealt}","damage"`))
         return `${s.s} ${verb(s, 'regain')} hit points equal to the damage dealt`
       if ('heal' in o && o.heal.split) return `you restore ${value(o.heal.amount)} hit points, divided as you choose among them`
       if ('heal' in o && JSON.stringify(o.heal.amount).includes('"chosen"')) return `${s.s} ${verb(s, 'regain')} hit points equal to ${value(o.heal.amount)}`
@@ -2056,7 +2097,7 @@ export function renderer(nameOf: (id: string) => string) {
       if ('prose' in o) return uncap(o.prose.text.replace(/\.$/, ''))
       return `[${Object.keys(o).find((k) => !['to', 'when', 'key'].includes(k))}]`
     })()
-    return lead + body
+    return body
   }
 
   function runNoun(r: N): string {

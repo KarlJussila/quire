@@ -8,7 +8,7 @@
     {
       "becomes": {
         "compare": "hp.current",
-        "above": {
+        "greaterThan": {
           "times": "hp.max",
           "by": 0.5
         }

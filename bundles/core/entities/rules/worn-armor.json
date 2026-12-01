@@ -78,7 +78,7 @@
           },
           {
             "compare": "this.armor.strength",
-            "above": "abilities.ability:str"
+            "greaterThan": "abilities.ability:str"
           }
         ]
       }

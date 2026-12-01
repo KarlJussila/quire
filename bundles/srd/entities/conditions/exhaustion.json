@@ -25,9 +25,7 @@
             }
           },
           {
-            "compare": {
-              "stackLevel": "condition:exhaustion"
-            },
+            "compare": "levels.condition:exhaustion",
             "atLeast": 1
           }
         ]
@@ -44,9 +42,7 @@
         }
       },
       "when": {
-        "compare": {
-          "stackLevel": "condition:exhaustion"
-        },
+        "compare": "levels.condition:exhaustion",
         "atLeast": 2
       }
     },
@@ -66,9 +62,7 @@
             }
           },
           {
-            "compare": {
-              "stackLevel": "condition:exhaustion"
-            },
+            "compare": "levels.condition:exhaustion",
             "atLeast": 3
           }
         ]
@@ -84,9 +78,7 @@
         }
       },
       "when": {
-        "compare": {
-          "stackLevel": "condition:exhaustion"
-        },
+        "compare": "levels.condition:exhaustion",
         "atLeast": 4
       }
     },
@@ -101,18 +93,14 @@
         }
       },
       "when": {
-        "compare": {
-          "stackLevel": "condition:exhaustion"
-        },
+        "compare": "levels.condition:exhaustion",
         "atLeast": 5
       }
     },
     {
       "type": "triggered",
       "when": {
-        "compare": {
-          "stackLevel": "condition:exhaustion"
-        },
+        "compare": "levels.condition:exhaustion",
         "atLeast": 6
       },
       "on": [

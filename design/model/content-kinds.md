@@ -116,7 +116,7 @@ interface Block { name: string; section: StatBlockSectionRef; text: Text;
 Printed totals (saves, skills, to-hit, DCs, passive Perception) are stored as
 printed, because the book is the source of truth. The engine can derive them
 and flag a mismatch. A summon's stat block uses the same shape, with Values
-that read `{slotLevel: true}`.
+that read `"event.slot"`.
 
 A stat block's Spellcasting is a block like any other. Its spells are written
 as a character's are, with `spell-access` effects (innate casting with `uses`

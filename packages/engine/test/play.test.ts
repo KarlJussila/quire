@@ -64,7 +64,7 @@ test('using an activity with uses of its own spends one, and applies what it doe
 
 // A spell of the test's own that gives its caster temporary hit points equal to the slot level it is cast at.
 const warded = withEntity(catalog, 'srd24', { ...catalog.entries.get('spell:mage-armor@2024')!.entity, activities: [{ key: 'cast', action: 'action:magic',
-  cost: [{ resource: 'action' }], outcomes: [{ to: 'self', tempHp: { amount: { slotLevel: true } } }] }] })
+  cost: [{ resource: 'action' }], outcomes: [{ to: 'self', tempHp: { amount: 'event.slot' } }] }] })
 
 test('casting a spell spends a slot of its level or higher, the lowest unless the player picks one', () => {
   const low = use(catalog, ilsa, { from: 'spell:magic-missile@2024', activity: 'cast' }).character

@@ -52,9 +52,7 @@
             },
             "to": "self",
             "when": {
-              "compare": {
-                "result": "fall-damage"
-              },
+              "compare": "event.results.fall-damage",
               "atLeast": 1
             }
           }

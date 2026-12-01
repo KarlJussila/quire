@@ -38,7 +38,7 @@
         },
         "when": {
           "compare": "event.excess",
-          "below": "subject.hp.max"
+          "lessThan": "subject.hp.max"
         }
       },
       "uses": {

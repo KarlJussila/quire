@@ -114,20 +114,16 @@ type Value =
   | "unlimited"                               // Rage at 20th level
   | { byLevel: Record<string, Value | "unlimited">; of?: ClassRef }  // class level with `of`, else character level
   | { table: TableRef; column?: string; by?: Value } // a progression's column; a value by size
-  | { slotLevel: true }                       // the level the spell was cast at
   | { spellcasting: "mod" | "dc" | "attack" } // a number of the casting a spell is cast through
   | { value: string; from?: Id }              // a named value from an entity's `values`: a rune's DC, Hex's die
   | { chosen: string; value?: string; from?: Id }  // a pick, or a value the picked entity carries (choices.md)
   | { weapon: "damage" | "die"; of?: Role }   // the weapon's own damage dice
-  | { stackLevel: StateRef }                  // exhaustion level
-  | { pool: string; facet: "spent" }         // the total on the units the cost spent, or a roll of their dice (Hit Dice); a pool group's key works too
   | { count: Who }                            // how many the who picks right now
   | Choose<Value | { atLeast: Value; atMost?: Value }>  // a number you pick; a range is any whole number in it
   | { if: Predicate; then: Value; else: Value } // a number that depends on a test; these nest
   | { settled: "natural" | "total" | "mode" | "success" | "crit" | "margin" | "attack" | "spell" | "slot"
              | "against" | "spent" | "amount" | "excess" | "remaining" } // in an emits entry: what the engine settled
   | { stored: string }                        // in an emits entry: a stored field of what it covers, by path: "delivery.save.kind"
-  | { result: string }                        // what an earlier outcome (by key) rolled or dealt
   | { speed: "in-use"; of?: Role }            // the speed the creature is moving with: the engine knows it only
                                             // for a creature with one speed, which can only be moving with that one
   | { sum: Value[] } | { max: Value[] } | { min: Value[] }
@@ -154,12 +150,16 @@ creature the test is about, as creature atoms do
 `{creature, where}`, that creature; everywhere else, `self`. That holds for
 a comparison's bounds too, so inside a filter `self.` still means the holder:
 Control Undead's "an undead whose challenge rating is lower than your
-paladin level" is `{compare: "cr", below: "self.levels.class:paladin"}`.
+paladin level" is `{compare: "cr", lessThan: "self.levels.class:paladin"}`.
 
 A path may instead start with `event.`: a field of the event being handled,
 or of the event a `when` tests, as the event declares it. Relentless Rage's
 "damage that doesn't reduce you below 0" reads `"event.excess"`, and a
-level-gained rule reads the level reached as `"event.level"`.
+level-gained rule reads the level reached as `"event.level"`. The facts of a
+use are its event's too: the slot a spell is cast with is `"event.slot"`,
+the total rolled on the Hit Dice a cost spent is `"event.spent.hit-dice"`
+(a pool group's key works as well as a pool's), and what an earlier outcome
+rolled or dealt is `"event.results.<its key>"`.
 
 **What a path can read.** Nothing lists the facts a rule may read. A path
 is checked only for its shape; it reads a fact that is either stored or
@@ -178,6 +178,10 @@ computed:
 - **Counted by the engine:** a character's class levels
   (`levels.class:wizard`, `levels.total`), from its stored `classes`. They
   come before any rule, since they decide which features the character has.
+  A state's levels are under `levels` too: `levels.condition:exhaustion` is
+  the creature's Exhaustion level, and for a state held more than once
+  (two spells in concentration) the number of copies, from its stored
+  `states`.
 
 A stored field and a computed one never share a name with different
 shapes: a stat block's `ac` is the number a rule reads, and what it comes
@@ -195,7 +199,7 @@ up.
 **A number that depends on a test** is `{if, then, else}`. The test reads
 what an outcome's `when` reads, the recipient: a homebrew cantrip's "d12
 instead of d8 if the target is missing any hit points" is
-`{if: {compare: "hp.current", below: "hp.max"}, then: 12, else: 8}`.
+`{if: {compare: "hp.current", lessThan: "hp.max"}, then: 12, else: 8}`.
 
 **Picking a number is a choice.** A choice can stand where a value goes,
 and a range `{atLeast, atMost?}` among its candidates is any whole number in
@@ -206,10 +210,10 @@ name: "Dice to Spend", from: [{atLeast: 1, atMost: {max: [1,
 die: 6}}`. Lay on Hands' range has no `atMost`, since the pool already caps
 the spend.
 
-**Upcasting is a Value.** Computed dice plus `{slotLevel: true}` express
+**Upcasting is a Value.** Computed dice plus `"event.slot"` express
 every "at higher levels" rule, with no separate scaling list. Divine Smite's
 "2d8, plus 1d8 for each slot level above 1st, to a maximum of 5d8" is
-`{dice: {count: {min: [5, {sum: [1, {slotLevel: true}]}]}, die: 8}}`.
+`{dice: {count: {min: [5, {sum: [1, "event.slot"]}]}, die: 8}}`.
 Cantrips scale with `byLevel` on character level.
 
 **Named values.** An entity's `values` holds numbers or ids that belong to

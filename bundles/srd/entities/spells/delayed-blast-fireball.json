@@ -61,9 +61,7 @@
                 "count": {
                   "sum": [
                     5,
-                    {
-                      "slotLevel": true
-                    }
+                    "event.slot"
                   ]
                 },
                 "die": 6

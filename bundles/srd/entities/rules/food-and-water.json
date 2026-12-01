@@ -92,10 +92,8 @@
         }
       ],
       "when": {
-        "compare": {
-          "stackLevel": "state:days-without-food"
-        },
-        "above": {
+        "compare": "levels.state:days-without-food",
+        "greaterThan": {
           "value": "food-limit"
         }
       },

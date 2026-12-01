@@ -74,9 +74,7 @@
                                       "divide": {
                                         "sum": [
                                           -2,
-                                          {
-                                            "slotLevel": true
-                                          }
+                                          "event.slot"
                                         ]
                                       },
                                       "by": 2,
@@ -129,9 +127,7 @@
                                 "divide": {
                                   "sum": [
                                     -2,
-                                    {
-                                      "slotLevel": true
-                                    }
+                                    "event.slot"
                                   ]
                                 },
                                 "by": 2,

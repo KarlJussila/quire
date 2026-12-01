@@ -8,7 +8,7 @@ Effect types are grammar, so the union is closed. This is the full list.
 |---|---|---|
 | `roll-mod` | `mode: "advantage" \| "disadvantage"` | Rage's advantage on Strength checks |
 | `forced-result` | `success?` and `crit?`, each `true` or `false`, whatever the die says | Paralyzed's failed Str and Dex saves (`success: false`) and critical hits from within 5 feet (`crit: true`); Deafened; Adamantine Armor (`crit: false`) |
-| `die-mod` | how the dice are rolled: `reroll?: {below, mustUse?}`, `extraDie?`, `maximize?`, `times?` (roll each die that many times and add them) | Great Weapon Fighting 2014, Halfling Lucky, Brutal Critical, Supreme Healing, a critical hit's damage dice |
+| `die-mod` | how the dice are rolled: `reroll?: {lessThan, mustUse?}`, `extraDie?`, `maximize?`, `times?` (roll each die that many times and add them) | Great Weapon Fighting 2014, Halfling Lucky, Brutal Critical, Supreme Healing, a critical hit's damage dice |
 | `damage-bonus` | `amount: Value`, `damageType` | extra damage of its own type: Hex, a Flame Tongue's fire |
 | `defense` | `resist?`, `immune?`, `vulnerable?`, each a list of ids or `{all: true, except?: Id[]}` | Rage, a golem, a vampire's resistances |
 | `bypass` | `resistance?`, `immunity?` (damage types) | Boon of Irresistible Offense |
@@ -224,7 +224,7 @@ engine owns the arithmetic. Three things handle it:
 
 | Rule | How it combines |
 |---|---|
-| Advantage and disadvantage | Each `roll-mod` adds one to the roll's `advantage` or `disadvantage` count. What the counts come to (the roll's `mode`) is data: core's `rule:combining-advantage-and-disadvantage` sets it with a `change` `of: "event"`, where any number of either counts as one and having both cancels. The engine settles the mode once every `roll-mod` is counted. A table that plays it another way patches that rule: "more advantage than disadvantage wins" is `{compare: "event.advantage", above: "event.disadvantage"}` |
+| Advantage and disadvantage | Each `roll-mod` adds one to the roll's `advantage` or `disadvantage` count. What the counts come to (the roll's `mode`) is data: core's `rule:combining-advantage-and-disadvantage` sets it with a `change` `of: "event"`, where any number of either counts as one and having both cancels. The engine settles the mode once every `roll-mod` is counted. A table that plays it another way patches that rule: "more advantage than disadvantage wins" is `{compare: "event.advantage", greaterThan: "event.disadvantage"}` |
 | Resistance and vulnerability | Multiple instances of the same type count once; resistance plus vulnerability cancel |
 | Proficiency | Applied at most once; doubled or halved at most once (Expertise, Jack of All Trades). A modifier to the proficiency bonus itself (Ioun Stone of Mastery) goes through the pipeline first. |
 | Temporary HP | Doesn't stack; keep the higher |

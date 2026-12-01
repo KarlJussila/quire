@@ -57,8 +57,8 @@ activity with `concentration: true` gives its user that state, and the
 activity's effects end when it ends. Only one at a time comes from the
 state's `stacks: "no"`, not from any spell. A variant allowing parallel
 concentration changes that field to `"separate"` and sets `maxLevel` to the
-number of spells. For a separate state, `{stackLevel}` counts the copies the
-creature has, `maxLevel` caps them, and `endState {levels: 1}` ends one copy,
+number of spells. For a separate state, `"levels.<state id>"` counts the copies
+the creature has, `maxLevel` caps them, and `endState {levels: 1}` ends one copy,
 the one the player picks. A feat that lets you hold two spells is:
 
 ```jsonc

@@ -491,9 +491,7 @@
                                                                                         {
                                                                                                 "sum": [
                                                                                                         1,
-                                                                                                        {
-                                                                                                                "slotLevel": true
-                                                                                                        }
+                                                                                                        "event.slot"
                                                                                                 ]
                                                                                         }
                                                                                 ]
@@ -622,9 +620,7 @@
                                                                                                 "damage": {
                                                                                                         "amount": {
                                                                                                                 "dice": {
-                                                                                                                        "count": {
-                                                                                                                                "slotLevel": true
-                                                                                                                        },
+                                                                                                                        "count": "event.slot",
                                                                                                                         "die": 8
                                                                                                                 }
                                                                                                         },
@@ -645,9 +641,7 @@
                                                                                                 "damage": {
                                                                                                         "amount": {
                                                                                                                 "dice": {
-                                                                                                                        "count": {
-                                                                                                                                "slotLevel": true
-                                                                                                                        },
+                                                                                                                        "count": "event.slot",
                                                                                                                         "die": 8
                                                                                                                 }
                                                                                                         },
@@ -1661,9 +1655,7 @@
                                                                         "count": {
                                                                                 "sum": [
                                                                                         2,
-                                                                                        {
-                                                                                                "slotLevel": true
-                                                                                        }
+                                                                                        "event.slot"
                                                                                 ]
                                                                         },
                                                                         "die": 6

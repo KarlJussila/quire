@@ -17,13 +17,13 @@ type Recovery = ({ on: Trigger } | { after: TimeSpan })   // after: a set time a
 ```
 
 A `resource` with `rolled` (a die) is a pool of numbers: each unit is rolled
-when it's regained and keeps its number until spent, and `{pool, facet:
-"spent"}` reads the total on the units an activity's cost spent. A homebrew
+when it's regained and keeps its number until spent, and
+`"event.spent.<pool>"` reads the total on the units an activity's cost spent. A homebrew
 Omen feature that rolls two d20s at each long rest is
 `{type: "resource", key: "foretelling-rolls", max: 2, rolled: "d20",
 recover: [a long rest, all]}`, and its activity costs `{resource:
 "foretelling-rolls"}`, has its own once-per-turn `uses`, and does
-`{intercept: {set: {$replace: {pool: "foretelling-rolls", facet: "spent"}}}}`.
+`{intercept: {set: {$replace: "event.spent.foretelling-rolls"}}}`.
 
 Play pays a cost and refills a pool from these declarations
 ([character.md](character.md), "Play"): a cost or a `pool` outcome that
@@ -132,12 +132,12 @@ can join a group the same way, with `group`. A group key stands wherever a
 pool key goes. Spending from it spends from one of its pools, the owner's
 choice, so a character with no d10s left can only spend a d6. Regaining
 across it regains in any of them. The cost `{resource: "hit-dice"}` spends
-one Hit Die, `{pool: "hit-dice", facet: "spent"}` is the total rolled on
+one Hit Die, `"event.spent.hit-dice"` is the total rolled on
 the dice the cost spent (an item can spend up to its wielder's proficiency bonus), and `{pool: {resource: "hit-dice", add}}` regains that many across sizes.
-A `pool` outcome with `spend` spends more mid-activity, and its `{result}` is
-the total rolled: a homebrew blade spends one Hit Die as its cost and adds
+A `pool` outcome with `spend` spends more mid-activity, and
+`"event.results.<its key>"` is the total rolled: a homebrew blade spends one Hit Die as its cost and adds
 it to the attack roll, then on a hit spends `{choose: …, from: [{atLeast: 1}]}`
-more and adds `{result}` to the damage. The
+more and adds that result to the damage. The
 books don't say how a multiclass character splits regained dice. They come
 back largest first, with no choice offered.
 
@@ -167,7 +167,7 @@ Warlock spell slot" (Minions of Chaos) is `{resource: "pact-slots"}`.
 **Upcasting and cantrips live in spell data.** A spell's slot cost is a
 slot of at least the spell's level, which the engine adds to the cost of a
 spell's `cast` activity when the spell isn't cast innately, and its numbers read
-`{slotLevel: true}`; casting with a higher slot is just paying more. A cantrip is level 0 with no
+`"event.slot"`; casting with a higher slot is just paying more. A cantrip is level 0 with no
 slot cost, and its scaling reads `"levels.total"`.
 
 **Long times** aren't economy either. An activity that takes a minute or

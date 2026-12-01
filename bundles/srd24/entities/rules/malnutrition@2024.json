@@ -79,9 +79,7 @@
         }
       ],
       "when": {
-        "compare": {
-          "stackLevel": "state:days-without-food"
-        },
+        "compare": "levels.state:days-without-food",
         "atLeast": 5
       },
       "step": {

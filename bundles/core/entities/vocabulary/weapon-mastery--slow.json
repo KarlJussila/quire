@@ -56,9 +56,7 @@
       "when": {
         "all": [
           {
-            "compare": {
-              "result": "weapon-damage"
-            },
+            "compare": "event.results.weapon-damage",
             "atLeast": 1
           },
           {

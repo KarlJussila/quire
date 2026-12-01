@@ -40,9 +40,7 @@
               "times": {
                 "sum": [
                   1,
-                  {
-                    "slotLevel": true
-                  }
+                  "event.slot"
                 ]
               }
             }

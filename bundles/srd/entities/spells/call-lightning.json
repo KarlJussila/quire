@@ -72,9 +72,7 @@
                             "count": {
                               "sum": [
                                 0,
-                                {
-                                  "slotLevel": true
-                                }
+                                "event.slot"
                               ]
                             },
                             "die": 10
@@ -113,9 +111,7 @@
                       "count": {
                         "sum": [
                           0,
-                          {
-                            "slotLevel": true
-                          }
+                          "event.slot"
                         ]
                       },
                       "die": 10

@@ -87,7 +87,7 @@ one. The grammar for each part is in the other files of this folder.
                     "cost": [ { "resource": "spell-slots" } ],
                     "outcomes": [
                       { "damage": { "type": "damage-type:radiant", "amount":
-                          { "dice": { "count": { "min": [ 5, { "sum": [ 1, { "slotLevel": true } ] } ] }, "die": 8 } } } },
+                          { "dice": { "count": { "min": [ 5, { "sum": [ 1, "event.slot" ] } ] }, "die": 8 } } } },
                       { "damage": { "amount": "1d8", "type": "damage-type:radiant" },
                         "when": { "match": { "creatureType": [ "creature-type:undead",
                                                                "creature-type:fiend" ] } } } ] } ] }
@@ -105,10 +105,10 @@ one. The grammar for each part is in the other files of this folder.
                   "step": {
                     "delivery": { "save": { "ability": "ability:wis" } },
                     "outcomes": [
-                      { "damage": { "amount": { "dice": { "count": { "slotLevel": true }, "die": 8 } },
+                      { "damage": { "amount": { "dice": { "count": "event.slot", "die": 8 } },
                                     "type": "damage-type:necrotic" },
                         "when": { "creature": "source", "where": { "match": { "alignment": "alignment:evil" } } },
-                        "otherwise": [ { "damage": { "amount": { "dice": { "count": { "slotLevel": true }, "die": 8 } },
+                        "otherwise": [ { "damage": { "amount": { "dice": { "count": "event.slot", "die": 8 } },
                                                      "type": "damage-type:radiant" } } ] } ],
                     "otherwise": "half" } } ] } } ] } ] }
 
@@ -150,12 +150,12 @@ one. The grammar for each part is in the other files of this folder.
 | Damage that counts as magical or silvered | `counts-as` |
 | Counting as a size larger for carrying capacity (Powerful Build) | `change` that doubles `carryingCapacity` |
 | Transformations (Wild Shape, Polymorph, lycanthropy) | `applyState` of a state whose effects include `shapeshift {form, keep, hp}` |
-| Summons that scale with spell level (2024 summon spells) | `summon {set}` with Values that use `{slotLevel: true}` |
+| Summons that scale with spell level (2024 summon spells) | `summon {set}` with Values that read `"event.slot"` |
 | A choice made at use time (Chromatic Orb's damage type, a breath shape) | a `choose` where the pick goes: in `outcomes`, or in `damage.type` |
 | Feature replacement (optional class features) | an `optional: true` choice of the feature in the class's `levels`, and `replaces: Id` on the feature |
 | A condition that lasts as long as another ("also Paralyzed while Poisoned in this way") | `applyState {while: <key of the sibling outcome>}` |
 | Heavy armor's speed penalty, waived by Strength | a change of `speeds` with a `when` on the Strength score |
-| Exhaustion levels (2014 table, 2024 −2 per level) | a state with `stacks: "levels"`, `maxLevel: 6`, and effects whose Values read `{stackLevel}` |
+| Exhaustion levels (2014 table, 2024 −2 per level) | a state with `stacks: "levels"`, `maxLevel: 6`, and effects whose Values read `"levels.condition:exhaustion"` |
 | Legendary Resistance | an activity triggered by the creature's own failed save, with `uses` and `intercept {success: true}` |
 | A stored spell (Ring of Spell Storing, Glyph of Warding) | `cast {spell: {kind: "spell", where: {stored}}, stats: "original"}` |
 | Forced movement (Thunderwave, telekinetic ray) | `move` |

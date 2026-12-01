@@ -67,9 +67,7 @@
                         -8,
                         {
                           "times": 3,
-                          "by": {
-                            "slotLevel": true
-                          }
+                          "by": "event.slot"
                         }
                       ]
                     },

@@ -5,7 +5,7 @@
     "book": "core"
   },
   "text": {
-    "plain": "A roll has advantage when at least one rule gives it advantage and none gives it disadvantage, and disadvantage the other way round. Any number of either counts as one, and having both cancels. A table that plays it another way replaces this rule: \"more advantage than disadvantage wins\" compares the two counts with `above`."
+    "plain": "A roll has advantage when at least one rule gives it advantage and none gives it disadvantage, and disadvantage the other way round. Any number of either counts as one, and having both cancels. A table that plays it another way replaces this rule: \"more advantage than disadvantage wins\" compares the two counts with `greaterThan`."
   },
   "group": "group:combat",
   "appliesTo": {

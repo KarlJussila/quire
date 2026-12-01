@@ -13,13 +13,13 @@ type O = Record<string, Json>
 const plain = (v: Json): v is O => !!v && typeof v === 'object' && !Array.isArray(v)
 const isOp = (v: Json, op: string): v is O => plain(v) && op in v
 
-const BOUNDS = ['atLeast', 'atMost', 'above', 'below']
+const BOUNDS = ['atLeast', 'atMost', 'greaterThan', 'lessThan']
 /** Whether a pattern is bounds on a number: {atLeast, atMost, above, below}, the last two strict. */
 export const isBounds = (pattern: Json): pattern is O => plain(pattern) && BOUNDS.some((b) => b in pattern)
 /** Whether a number is within bounds already worked out to numbers. */
 export const within = (n: number, b: O): boolean => (b.atLeast === undefined || n >= (b.atLeast as number))
-  && (b.atMost === undefined || n <= (b.atMost as number)) && (b.above === undefined || n > (b.above as number))
-  && (b.below === undefined || n < (b.below as number))
+  && (b.atMost === undefined || n <= (b.atMost as number)) && (b.greaterThan === undefined || n > (b.greaterThan as number))
+  && (b.lessThan === undefined || n < (b.lessThan as number))
 
 /** Whether a value matches a pattern, read as in `match`: a value equals the field
  *  or is in it when the field is a list; a list of values is any of them; an object

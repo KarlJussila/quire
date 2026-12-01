@@ -2,7 +2,7 @@
 import type { Effect, Outcome, Activity, Creature, Value } from '../src/index.ts'
 
 export const ok: Effect = { type: 'change', of: 'event', set: { criticalMinimum: { $atMost: 19 } }, when: { event: 'event:roll-made', by: 'self', match: { roll: 'roll:attack', attack: { via: 'weapon' } } } }
-export const v: Value = { dice: { count: { slotLevel: true }, die: 8 } }
+export const v: Value = { dice: { count: 'event.slot', die: 8 } }
 export const o: Outcome = { applyState: { state: 'condition:prone' }, to: 'self' }
 export const a: Activity = { key: 'bite', delivery: { attack: { range: 'melee', bonus: 14 } }, outcomes: [o] }
 

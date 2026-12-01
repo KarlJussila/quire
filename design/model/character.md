@@ -277,7 +277,7 @@ value instead.
   even where the spell's data leaves it out, so a rule can take it away
   (the Ritual rule's variant): the slot is one of the spell's level or
   higher, the lowest the character has unless `pools` picks one, and the
-  level of the slot spent is the `slot` a `{slotLevel: true}` reads. A
+  level of the slot spent is the event's `slot`, which `"event.slot"` reads. A
   spell whose giver gives it `uses` spends one when it is cast innately,
   and one held otherwise (Magic Initiate's) spends one in place of the slot
   when `pools` picks the spell's pool for `spell-slots`.
@@ -287,7 +287,7 @@ value instead.
   state filter, and by levels for a stacking state), each with its `when`
   and `otherwise`. Dice are rolled by the caller's roller (`rollDice` by
   default), so a sheet shows each roll. A pool of dice spent as a cost is
-  rolled as it is spent, and `{pool, facet: "spent"}` reads the number
+  rolled as it is spent, and `"event.spent.<pool>"` reads the number
   rolled: a Hit Die's roll in the short rest's healing. Each returns the new
   character, the activities the event made available (those whose `when`
   is an event it answers: spending Hit Dice after a short rest), and what

@@ -58,7 +58,7 @@
               {
                 "match": {
                   "size": {
-                    "above": "self.size"
+                    "greaterThan": "self.size"
                   }
                 }
               },
@@ -123,7 +123,7 @@
               {
                 "match": {
                   "size": {
-                    "above": "self.size"
+                    "greaterThan": "self.size"
                   }
                 }
               },
