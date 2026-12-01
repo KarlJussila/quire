@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Quire</title>
+<script>
+// The page's look, before the first paint: the player's choice, else the device's light or dark setting.
+function theme() {
+  var t; try { t = localStorage.getItem('quire-theme') } catch (e) {}
+  document.documentElement.dataset.theme = t === 'light' || t === 'dark' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+theme()
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', theme)
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&amp;family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;display=swap">
 <link rel="stylesheet" href="/src/app/src/sheet.css">
@@ -16,7 +25,7 @@
     <section class="page l" id="left" aria-label="Character"></section>
     <section class="page r" id="right"></section>
   </div>
-  <div class="footnote"><span id="pick"></span><span id="foot"></span></div>
+  <div class="footnote"><span id="pick"></span><span id="foot"></span><span id="theme"></span></div>
 </div>
 <aside class="tray min" id="tray" aria-label="Dice rolls"></aside>
 <div id="toastHost" aria-live="polite"></div>

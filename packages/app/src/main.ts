@@ -233,6 +233,7 @@ document.addEventListener('click', (e) => {
     case 'goSpells': ui.sfilt = d.f!; ui.sq = ''; delete tabScroll.spells; goTab('spells'); break
     case 'open': ui.open[d.k!] = !ui.open[d.k!]; render(); break
     case 'pick': ui.pick[d.k!] = d.v!; render(); break
+    case 'theme': chooseTheme(d.v!); break
     // From the bar: the conditions on the character, opened where they are kept.
     case 'condGo': document.getElementById('conds')?.scrollIntoView({ block: 'center' }); break
     case 'hpAt0': ui.hpAt0 = !!d.v; render(); break
@@ -395,6 +396,23 @@ function onScroll() {
 }
 addEventListener('scroll', onScroll, { passive: true })
 addEventListener('resize', onScroll)
+
+// The page's look: Light, Dark, or the device's setting. index.html applies it before the first paint.
+const THEME_KEY = 'quire-theme'
+let look = 'device'
+try { const t = localStorage.getItem(THEME_KEY); if (t === 'light' || t === 'dark') look = t } catch { /* the device's */ }
+function renderTheme() {
+  $('theme').innerHTML = ([['light', 'Light'], ['dark', 'Dark'], ['device', 'Match device']] as const)
+    .map(([v, label]) => `<button data-act="theme" data-v="${v}" aria-pressed="${v === look}">${label}</button>`).join(' · ')
+}
+function chooseTheme(v: string) {
+  look = v
+  try { if (v === 'device') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, v) } catch { /* this visit only */ }
+  ;(globalThis as { theme?: () => void }).theme?.()
+  if (v !== 'device') document.documentElement.dataset.theme = v
+  renderTheme()
+}
+renderTheme()
 
 // Start -----------------------------------------------------------------------------------------
 async function start() {

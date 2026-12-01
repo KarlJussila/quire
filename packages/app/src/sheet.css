@@ -1,4 +1,5 @@
-/* Layout: an open book. Left page holds every vital; ribbon tabs swap the right page. One deliberate paper look in both themes. */
+/* Layout: an open book. Left page holds every vital; ribbon tabs swap the right page.
+   Two looks: cream paper, and in the dark a plum-dyed page written in silver with garnet ribbons. */
 :root{
   --paper:#f4ede0; --paper-edge:#e6dccb; --paper-deep:#d7cab5;
   --ink:#2b2420; --ink-2:#4e423a; --muted:#6b5d52; --faint:#9a8b7c;
@@ -13,6 +14,19 @@
   --display:'Cormorant Garamond',Garamond,'Times New Roman',serif;
   --body:'EB Garamond',Garamond,'Times New Roman',serif;
   color-scheme:light;
+}
+/* The dark page: data-theme is set before the first paint, from the player's choice or the device's (index.html). */
+:root[data-theme="dark"]{
+  --paper:#2a1f2b; --paper-2:#261c27; --paper-3:#231a24; --paper-edge:#221923; --paper-deep:#19121a;
+  --ink:#e8e4ec; --ink-2:#cfc8d4; --muted:#a99db0; --faint:#7f7387;
+  --ink-body:#dad4df; --ink-head:#f2eef5; --ink-soft:#8f8396;
+  --rule:#4a3c4c; --rule-soft:#382d3a; --rule-strong:#6a5a6c; --edge:#877a8b;
+  --rubric:#e58fa8; --bad:#e58fa8; --blue:#a9c0ec; --ok:#a6cf9e;
+  --ribbon:#6b2340; --ribbon-on:#a3365f; --ribbon-on-ink:#f6eef3; --card:#342836;
+  --desk-1:#170f18; --desk-mid:#100b11; --desk-2:#080509; --on-accent:#1f1720; --bar:#3d2f3f; --bar-ink:#e8e4ec;
+  --grain:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .85  0 0 0 0 .75  0 0 0 0 .88  0 0 0 .14 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+  --grain-blend:normal; --grain-opacity:1;
+  color-scheme:dark;
 }
 *{box-sizing:border-box}
 body{background:var(--desk-2);color:var(--ink);font-family:var(--body);font-size:15px;font-variant-numeric:lining-nums tabular-nums}
