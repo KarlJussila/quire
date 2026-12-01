@@ -7,15 +7,15 @@
 // key. Patch files, optional rules' overrides, and the `change` effect all use
 // this grammar. Returns a new entity; the input is not changed.
 
+import { isBounds } from '@quire/schema'
+
 type Json = unknown
 type O = Record<string, Json>
 
 const plain = (v: Json): v is O => !!v && typeof v === 'object' && !Array.isArray(v)
 const isOp = (v: Json, op: string): v is O => plain(v) && op in v
 
-const BOUNDS = ['atLeast', 'atMost', 'greaterThan', 'lessThan']
-/** Whether a pattern is bounds on a number: {atLeast, atMost, above, below}, the last two strict. */
-export const isBounds = (pattern: Json): pattern is O => plain(pattern) && BOUNDS.some((b) => b in pattern)
+export { isBounds }
 /** Whether a number is within bounds already worked out to numbers. */
 export const within = (n: number, b: O): boolean => (b.atLeast === undefined || n >= (b.atLeast as number))
   && (b.atMost === undefined || n <= (b.atMost as number)) && (b.greaterThan === undefined || n > (b.greaterThan as number))
@@ -23,7 +23,7 @@ export const within = (n: number, b: O): boolean => (b.atLeast === undefined || 
 
 /** Whether a value matches a pattern, read as in `match`: a value equals the field
  *  or is in it when the field is a list; a list of values is any of them; an object
- *  matches field by field; {atLeast, atMost, above, below} compares a number; `true` is "is set". */
+ *  matches field by field; bounds compare a number; `true` is "is set". */
 export function fitsPattern(value: Json, pattern: Json): boolean {
   if (Array.isArray(pattern)) return pattern.some((p) => fitsPattern(value, p))
   if (pattern === true) return value !== undefined && value !== false

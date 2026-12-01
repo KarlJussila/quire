@@ -4,9 +4,11 @@
 // own is a word, not a path. Nothing lists the facts a rule may read; a path no stored field
 // holds is one some rule must compute, and the loader lists those.
 
+import { isBounds } from './core.ts'
+import { unrooted } from './base.ts'
+
 type Node = Record<string, any>
 
-const ROLE = /^(self|this|target|source|subject|actor|candidate)\./
 const isObj = (x: unknown): x is Node => !!x && typeof x === 'object' && !Array.isArray(x)
 
 export function pathReader(defs: Record<string, Node>) {
@@ -46,11 +48,11 @@ export function pathReader(defs: Record<string, Node>) {
 
   function walk(x: unknown, s: Node | undefined, out: Set<string>) {
     // A choice's candidates stand in its place; a named group's items are the place's items, and a
-    // range's bounds ({atLeast?, atMost?}: "up to your ki points") are values of the place.
+    // range's bounds ("up to your ki points") are values of the place.
     if (isObj(x) && isObj(x.choose)) {
       for (const c of Array.isArray(x.choose.from) ? x.choose.from : [])
         if (isObj(c) && Array.isArray(c.of)) c.of.forEach((y: unknown) => { walk(y, s, out); for (const b of alts(s)) walk(y, b.items, out) })
-        else if (isObj(c) && Object.keys(c).length && Object.keys(c).every((k) => k === 'atLeast' || k === 'atMost')) Object.values(c).forEach((y) => walk(y, s, out))
+        else if (isBounds(c)) Object.values(c).forEach((y) => walk(y, s, out))
         else walk(c, s, out)
       return
     }
@@ -76,7 +78,7 @@ export function pathReader(defs: Record<string, Node>) {
         || alts(s).some((b) => b.type === 'object' && at(segs[0].startsWith('{')
           ? Object.values(b.patternProperties ?? {})[0] ?? (isObj(b.additionalProperties) ? b.additionalProperties : undefined)
           : property(b, segs[0]), segs.slice(1)))
-      const segs = path.replace(ROLE, '').split('.')
+      const segs = unrooted(path).split('.')
       return declarations.some((d) => at(defs[d], segs))
     },
   }

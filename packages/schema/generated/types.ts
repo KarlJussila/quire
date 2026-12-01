@@ -253,7 +253,10 @@ from?: ("self" | "this" | "target" | "source" | "subject" | "actor")
 grounded: boolean
 } | {
 moved: {
-atLeast: Value
+atLeast?: Value
+atMost?: Value
+greaterThan?: Value
+lessThan?: Value
 toward?: ("self" | "this" | "target" | "source" | "subject" | "actor")
 straight?: true
 since?: ("turn-start" | "last-action")
@@ -474,7 +477,10 @@ key?: string
 type: "die-mod"
 to?: Who
 reroll?: {
-lessThan?: (number | Computed)
+atLeast?: Value
+atMost?: Value
+greaterThan?: Value
+lessThan?: Value
 mustUse?: boolean
 }
 extraDie?: boolean

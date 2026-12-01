@@ -2303,11 +2303,17 @@
                   "anyOf": [
                     {
                       "type": "object",
-                      "required": [
-                        "atLeast"
-                      ],
                       "properties": {
                         "atLeast": {
+                          "$ref": "#/$defs/Value"
+                        },
+                        "atMost": {
+                          "$ref": "#/$defs/Value"
+                        },
+                        "greaterThan": {
+                          "$ref": "#/$defs/Value"
+                        },
+                        "lessThan": {
                           "$ref": "#/$defs/Value"
                         },
                         "toward": {
@@ -3167,22 +3173,17 @@
                     {
                       "type": "object",
                       "properties": {
+                        "atLeast": {
+                          "$ref": "#/$defs/Value"
+                        },
+                        "atMost": {
+                          "$ref": "#/$defs/Value"
+                        },
+                        "greaterThan": {
+                          "$ref": "#/$defs/Value"
+                        },
                         "lessThan": {
-                          "anyOf": [
-                            {
-                              "anyOf": [
-                                {
-                                  "type": "integer"
-                                },
-                                {
-                                  "$ref": "#/$defs/Computed"
-                                }
-                              ]
-                            },
-                            {
-                              "$ref": "#/$defs/StandIn"
-                            }
-                          ]
+                          "$ref": "#/$defs/Value"
                         },
                         "mustUse": {
                           "anyOf": [

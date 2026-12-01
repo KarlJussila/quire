@@ -98,6 +98,12 @@ export const KindName = OneOf(
 
 export const TimeUnit = OneOf('round', 'minute', 'hour', 'day', 'week', 'month', 'year')
 export const Role = OneOf('self', 'this', 'target', 'source', 'subject', 'actor')
+/** The roles, for code that reads them (design/model/roles-and-values.md). */
+export const ROLES: string[] = Role.enum
+/** What a path may start with: a role, the candidate a filter tests, or the event being handled. */
+export const PATH_ROOTS = [...ROLES, 'candidate', 'event']
+/** A path with its root taken off: "target.hp.max" is "hp.max". */
+export const unrooted = (path: string): string => PATH_ROOTS.includes(path.split('.')[0]) ? path.slice(path.indexOf('.') + 1) : path
 
 // Book text ----------------------------------------------------------------
 

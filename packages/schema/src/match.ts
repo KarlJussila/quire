@@ -8,6 +8,7 @@
 // event's payload instead, which only the loaded vocabulary declares.
 
 import type { Problem } from './explain.ts'
+import { BOUNDS } from './core.ts'
 
 type Node = Record<string, any>
 
@@ -27,9 +28,9 @@ export function matchChecker(defs: Record<string, Node>, kinds: Record<string, s
   // A field of an object shape: a declared property, or a key a map's pattern allows (a pool's `values`).
   const property = (s: Node, k: string): Node | undefined => s.properties?.[k]
     ?? Object.entries(s.patternProperties ?? {}).find(([re]) => new RegExp(re).test(k))?.[1]
-  // A nested pattern, as opposed to a value: {chosen}, {choose}, and bounds {atLeast, atMost, above, below} are values.
+  // A nested pattern, as opposed to a value: {chosen}, {choose}, a filter's kind, and bounds are values.
   const nested = (v: unknown): v is Record<string, unknown> =>
-    !!v && typeof v === 'object' && !Array.isArray(v) && !['chosen', 'choose', 'atLeast', 'atMost', 'greaterThan', 'lessThan', 'kind'].some((k) => k in v)
+    !!v && typeof v === 'object' && !Array.isArray(v) && !['chosen', 'choose', 'kind', ...BOUNDS].some((k) => k in v)
 
   function fields(within: Node[], pattern: Record<string, unknown>, path: string, out: Problem[]) {
     for (const [k, v] of Object.entries(pattern)) {

@@ -3,7 +3,7 @@ export type { Edition, LoadOptions, Catalog, CatalogEntry, Bundle, Manifest, Ent
 export { references, rewriteReferences, candidates, isPart } from './refs.ts'
 export { applyPatch, patchMisses } from './patch.ts'
 export { enableRules } from './rules.ts'
-export { workOut } from './character.ts'
+export { workOut, facesSaid } from './character.ts'
 export type { Character, WorkedOut, Gained, Note, Conditional, Roll, Attack, Save, SpellHeld, Choice, Pool, ItemPool } from './character.ts'
 export { happen, use, applyOutcome, rollDice, type Played, type Happening, type Roller } from './play.ts'
 export { answer, addLevel, removeLevel, addItem, changeItem } from './edit.ts'

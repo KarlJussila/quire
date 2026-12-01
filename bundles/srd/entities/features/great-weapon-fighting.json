@@ -19,7 +19,7 @@
     {
       "type": "die-mod",
       "reroll": {
-        "lessThan": 3,
+        "atMost": 2,
         "mustUse": true
       },
       "when": {

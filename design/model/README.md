@@ -50,6 +50,13 @@ them; the schema document adds them everywhere when it is built
   `when` sits on the item rather than on any object inside it, so there is
   one place to write it.
 
+Other forms are declared once and taken by each field that needs them: the
+bounds that compare or range a number ([predicates.md](predicates.md)
+"Comparing"), the roles, and the roots a path may start with
+([roles-and-values.md](roles-and-values.md)). A field never keeps a copy of
+its own, and the engine and renderer read the same lists the schema
+exports, so renaming a bound or adding a role changes it everywhere.
+
 ## Notation and ids
 
 Notation is TypeScript-style: `{ a: X; b?: Y }` is an object whose `b` field is

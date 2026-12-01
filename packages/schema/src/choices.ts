@@ -4,6 +4,8 @@
 // options, so every option is checked in the field it stands in. The choice itself is
 // checked against the one Choice declaration.
 
+import { isBounds } from './core.ts'
+
 type J = any
 const isObj = (x: J) => typeof x === 'object' && x !== null && !Array.isArray(x)
 export const isChoose = (x: J) => isObj(x) && isObj(x.choose) && Object.keys(x).length === 1
@@ -11,16 +13,15 @@ const isRead = (x: J) => isObj(x) && typeof x.chosen === 'string' && Object.keys
 const isGroup = (x: J) => isObj(x) && typeof x.name === 'string' && Array.isArray(x.of) && Object.keys(x).length === 2
 
 const isFilter = (x: J) => isObj(x) && typeof x.kind === 'string' && Object.keys(x).every((k) => k === 'kind' || k === 'where')
-const isRange = (x: J) => isObj(x) && Object.keys(x).length > 0 && Object.keys(x).every((k) => k === 'atLeast' || k === 'atMost')
 
 // What an option stands for in the field: a named group for its items, spliced into a list; a
 // range ("a number from 1 to 5") for a number. A filter ("a martial weapon") stands for what
 // the choice's other options are, or for one id of its kind when they're all filters.
 function standIns(option: J, siblings: J[]): J[][] {
   if (isGroup(option)) return [option.of]
-  if (isRange(option)) return [[1]]
+  if (isBounds(option)) return [[1]]
   if (isFilter(option)) {
-    const other = siblings.find((o) => !isFilter(o) && !isRange(o))
+    const other = siblings.find((o) => !isFilter(o) && !isBounds(o))
     return other === undefined ? [[`${option.kind}:x`]] : standIns(other, [])
   }
   return [[option]]

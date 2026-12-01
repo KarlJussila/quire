@@ -119,7 +119,7 @@ type Value =
   | { chosen: string; value?: string; from?: Id }  // a pick, or a value the picked entity carries (choices.md)
   | { weapon: "damage" | "die"; of?: Role }   // the weapon's own damage dice
   | { count: Who }                            // how many the who picks right now
-  | Choose<Value | { atLeast: Value; atMost?: Value }>  // a number you pick; a range is any whole number in it
+  | Choose<Value | Bounds>                    // a number you pick; a range is any whole number in its bounds
   | { if: Predicate; then: Value; else: Value } // a number that depends on a test; these nest
   | { settled: "natural" | "total" | "mode" | "success" | "crit" | "margin" | "attack" | "spell" | "slot"
              | "against" | "spent" | "amount" | "excess" | "remaining" } // in an emits entry: what the engine settled
@@ -202,8 +202,8 @@ instead of d8 if the target is missing any hit points" is
 `{if: {compare: "hp.current", lessThan: "hp.max"}, then: 12, else: 8}`.
 
 **Picking a number is a choice.** A choice can stand where a value goes,
-and a range `{atLeast, atMost?}` among its candidates is any whole number in
-it. Other rules read the pick with `{chosen: key}`, like any choice. Healing
+and a range among its candidates, written with the bounds
+([predicates.md](predicates.md), "Comparing"), is any whole number in it. Other rules read the pick with `{chosen: key}`, like any choice. Healing
 Light's cost is `{resource: "healing-light", amount: {choose: {key: "dice",
 name: "Dice to Spend", from: [{atLeast: 1, atMost: {max: [1,
 "modifiers.ability:cha"]}}]}}}`, and its heal is `{dice: {count: {chosen: "dice"},

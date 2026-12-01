@@ -8,7 +8,7 @@ Effect types are grammar, so the union is closed. This is the full list.
 |---|---|---|
 | `roll-mod` | `mode: "advantage" \| "disadvantage"` | Rage's advantage on Strength checks |
 | `forced-result` | `success?` and `crit?`, each `true` or `false`, whatever the die says | Paralyzed's failed Str and Dex saves (`success: false`) and critical hits from within 5 feet (`crit: true`); Deafened; Adamantine Armor (`crit: false`) |
-| `die-mod` | how the dice are rolled: `reroll?: {lessThan, mustUse?}`, `extraDie?`, `maximize?`, `times?` (roll each die that many times and add them) | Great Weapon Fighting 2014, Halfling Lucky, Brutal Critical, Supreme Healing, a critical hit's damage dice |
+| `die-mod` | how the dice are rolled: `reroll?: {<bounds on the faces>, mustUse?}` (no bounds is any die), `extraDie?`, `maximize?`, `times?` (roll each die that many times and add them) | Great Weapon Fighting 2014, Halfling Lucky, Brutal Critical, Supreme Healing, a critical hit's damage dice |
 | `damage-bonus` | `amount: Value`, `damageType` | extra damage of its own type: Hex, a Flame Tongue's fire |
 | `defense` | `resist?`, `immune?`, `vulnerable?`, each a list of ids or `{all: true, except?: Id[]}` | Rage, a golem, a vampire's resistances |
 | `bypass` | `resistance?`, `immunity?` (damage types) | Boon of Irresistible Offense |

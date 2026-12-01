@@ -30,7 +30,7 @@
 // edit from the bundles it already read. Reading files is all that needs Node:
 // the rest runs anywhere, the browser included, on bundles read elsewhere.
 
-import { checkEntity, closest, EntityKinds, pathsIn, storedPath } from '@quire/schema'
+import { checkEntity, closest, EntityKinds, pathsIn, storedPath, unrooted } from '@quire/schema'
 import { references, rewriteReferences, vocabularyKinds, kindOf, candidates, isPart } from './refs.ts'
 import { applyPatch } from './patch.ts'
 import { linkProblems, activitiesOf } from './links.ts'
@@ -398,7 +398,7 @@ export function assemble(read: Bundle[], options: LoadOptions = {}, unread: Find
       if (storedPath(p.split('.*')[0], reader)) continue
       // A field of the event being handled is the event's, which its `payload` declares.
       if (p.startsWith('event.')) continue
-      const key = p.replace(/^(self|this|target|source|subject|actor|candidate)\./, '')
+      const key = unrooted(p)
       if (supplies(computed, key)) continue
       const r = readers.get(key)
       if (r) r.count++

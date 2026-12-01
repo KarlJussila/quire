@@ -9,6 +9,7 @@
 
 import { resolve, matches, type Catalog, type Entity } from './load.ts'
 import { fitsPattern, applyPatch, isBounds, within } from './patch.ts'
+import { BOUNDS, PATH_ROOTS } from '@quire/schema'
 
 type O = Record<string, unknown>
 const plain = (v: unknown): v is O => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -20,15 +21,21 @@ type Picks = Record<string, Record<string, Picked>>
 interface Place { chosen?: Picks }
 
 
+/** The faces of a die that bounds take in, in words: {lessThan: 2} is "a 1", {atMost: 3} "a die of 3 or lower", none
+ *  "any die". Faces are counted up to a d20's. */
+export function facesSaid(bounds: Record<string, unknown>): string {
+  const numbers = Object.fromEntries(BOUNDS.filter((b) => typeof bounds[b] === 'number').map((b) => [b, bounds[b]]))
+  const faces = Array.from({ length: 20 }, (_, k) => k + 1).filter((f) => within(f, numbers))
+  return faces.length === 20 ? 'any die' : faces.length <= 2 ? `a ${faces.join(' or ')}` : faces[0] === 1 ? `a die of ${faces.at(-1)} or lower`
+    : faces.at(-1) === 20 ? `a die of ${faces[0]} or higher` : `a die from ${faces[0]} to ${faces.at(-1)}`
+}
+
 /** A die-mod in words, for the note a roll carries: Luck's `reroll: {lessThan: 2, mustUse: true}` is "reroll a 1, using
- *  the new roll". */
+ *  the new roll". The faces rerolled are bounds, as any number compared is. */
 function diceSaid(how: Record<string, unknown>): string {
   const parts: string[] = []
-  const r = how.reroll as { lessThan?: number; mustUse?: boolean } | undefined
-  if (r && typeof r.lessThan === 'number') {
-    const faces = Array.from({ length: r.lessThan - 1 }, (_, k) => k + 1)
-    parts.push(`reroll ${faces.length <= 2 ? `a ${faces.join(' or ')}` : `a die below ${r.lessThan}`}${r.mustUse ? ', using the new roll' : ''}`)
-  }
+  const r = how.reroll as Record<string, unknown> | undefined
+  if (r) parts.push(`reroll ${facesSaid(r)}${r.mustUse ? ', using the new roll' : ''}`)
   if (how.maximize) parts.push('the dice count as their highest')
   if (how.extraDie) parts.push('roll one more die')
   if (typeof how.times === 'number') parts.push(`roll each die ${how.times} times and add them`)
@@ -260,8 +267,6 @@ interface Write {
 
 const DICE = /^\d*d\d+([+-]\d+)?$/
 const PATH = /^[a-z][A-Za-z]*(\.|$)/
-const ROLES = ['this', 'target', 'source', 'subject', 'actor', 'candidate']
-const BOUND = { atLeast: true, atMost: true, greaterThan: true, lessThan: true }
 const untagged = (id: string) => id.replace(/@\d{4}$/, '')
 /** How many times the proficiency bonus counts at each level of proficiency. */
 const TIMES: Record<string, number> = { proficient: 1, expertise: 2, half: 0.5 }
@@ -336,7 +341,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       return holder.picks[key]
     }
     return Object.fromEntries(Object.entries(pattern).map(([k, v]) => [k,
-      isBounds(pattern) && k in BOUND && typeof v !== 'number' && holder ? candidateBound(v, holder) : bounded(v, holder)]))
+      isBounds(pattern) && typeof v !== 'number' && holder ? candidateBound(v, holder) : bounded(v, holder)]))
   }
   /** A filter's bound, worked out for the holder. A path with no role reads the candidate, as in any test, which only
    *  the candidate shows: "of a level you have spell slots for" bounds by "self.…". */
@@ -1021,7 +1026,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       if (p.equals !== undefined) return value(p.compare, holder) === p.equals
       const own = typeof p.compare === 'string' && PATH.test(p.compare) && !p.compare.includes('{') && !/^(this|event)\./.test(p.compare) ? ranked(without(p.compare, holder)) : undefined
       const n = typeof own === 'number' ? own : number(p.compare, holder)
-      return within(n, Object.fromEntries(Object.keys(BOUND).filter((b) => p[b] !== undefined).map((b) => [b, number(p[b], holder)])))
+      return within(n, Object.fromEntries(BOUNDS.filter((b) => p[b] !== undefined).map((b) => [b, number(p[b], holder)])))
     }
     if ('has' in p && (p.chosen === undefined || plain(p.chosen)) && p.source === undefined) {
       const refs = list(p.has)
@@ -1159,7 +1164,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   function read(path: string, without?: Gained): unknown {
     let segs = path.split('.')
     if (segs[0] === 'self') segs = segs.slice(1)
-    if (ROLES.includes(segs[0])) throw new Unknown(`a read of \`${path}\`, which isn't the character's own field`)
+    if (PATH_ROOTS.includes(segs[0])) throw new Unknown(`a read of \`${path}\`, which isn't the character's own field`)
     if (segs.some((s) => s.startsWith('{'))) throw new Unknown(`a read of \`${path}\`, through a pick`)
     const key = segs.join('.')
     if (segs[0] === 'levels') {
@@ -1758,10 +1763,13 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     offered.push(one)
     const problem = (message: string) => { one.problems.push(message); picks.push({ id: g.id, message }) }
     try {
-      const range = plain(choose.count) && ('atLeast' in choose.count || 'atMost' in choose.count) ? choose.count : undefined
+      const range = isBounds(choose.count) ? Object.fromEntries(Object.entries(choose.count).map(([b, x]) => [b, number(x, g)])) : undefined
       const want = range ? undefined : value(choose.count ?? 1, g)
-      const least = range?.atLeast === undefined ? want : number(range.atLeast, g)
-      const most = range?.atMost === undefined ? want : number(range.atMost, g)
+      // A count is a whole number, so a strict bound is the next one in: more than 1 is at least 2.
+      const ends = (inclusive: number | undefined, strict: number | undefined, step: number, pick: (...n: number[]) => number) =>
+        [inclusive, strict === undefined ? undefined : strict + step].filter((n) => n !== undefined).reduce<number | undefined>((a, n) => a === undefined ? n : pick(a, n), undefined)
+      const least = range ? ends(range.atLeast, range.greaterThan, 1, Math.max) : want
+      const most = range ? ends(range.atMost, range.lessThan, -1, Math.min) : want
       one.count = { ...typeof least === 'number' && { atLeast: least }, ...typeof most === 'number' && { atMost: most } }
     } catch (e) { if (!(e instanceof Unknown)) throw e }
     const answer = g.picks[choose.key as string]

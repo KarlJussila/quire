@@ -6,6 +6,9 @@
 // basis for display, for checking transcriptions against the book, and for
 // the sentence editor (see design/authoring.md).
 
+import { BOUNDS, isBounds, PATH_ROOTS } from '@quire/schema'
+import { facesSaid } from '@quire/engine'
+
 type N = any
 
 /** Who a sentence is about, with the words that go with them. */
@@ -105,15 +108,17 @@ function eventAtoms(m: N, by: N, subject: N, event: string, inTrigger: boolean):
   return out
 }
 // A read of a field by its path ("target.hp.max"): its role, if any, and the rest.
-const ROLES = new Set(['self', 'this', 'target', 'source', 'subject', 'actor', 'candidate', 'event'])
 const PATH = /^(?!unlimited$)(?:[a-z]+\.)?[a-z][A-Za-z]*(?:\.[^.]+)*$/
 function readOf(v: N): { role?: string; segs: string[]; field: string } | undefined {
   if (typeof v !== 'string' || !PATH.test(v)) return undefined
   const segs = v.split('.')
-  const role = ROLES.has(segs[0]) && segs.length > 1 ? segs.shift() : undefined
+  const role = PATH_ROOTS.includes(segs[0]) && segs.length > 1 ? segs.shift() : undefined
   return { role, segs, field: segs.join('.') }
 }
-const BOUNDS = ['atLeast', 'atMost', 'greaterThan', 'lessThan']
+// Bounds in words, each with the words a value gets: "at least 2", "more than your level"
+const boundsSaid = (b: N, say: (v: N) => string, fewer = 'less than'): string[] => [
+  b.atLeast !== undefined && `at least ${say(b.atLeast)}`, b.greaterThan !== undefined && `more than ${say(b.greaterThan)}`,
+  b.atMost !== undefined && `at most ${say(b.atMost)}`, b.lessThan !== undefined && `${fewer} ${say(b.lessThan)}`].filter(Boolean) as string[]
 // A number worked out in play rather than written: arithmetic, a read, a pick.
 const computed = (v: N) => (typeof v === 'object' && v !== null) || !!readOf(v)
 const conj = (xs: N[]): N => (xs.length === 1 ? xs[0] : { all: xs })
@@ -333,7 +338,7 @@ export function renderer(nameOf: (id: string) => string) {
 
   // How many a choice picks: "two", "at least 1", "(3 at level 3 and 5 at 7)"
   const countText = (n: N): string => typeof n === 'number' ? (n <= 5 ? NUMBERS[n] : String(n))
-    : typeof n === 'object' && ('atLeast' in n || 'atMost' in n) ? [n.atLeast !== undefined && `at least ${value(n.atLeast)}`, n.atMost !== undefined && `at most ${value(n.atMost)}`].filter(Boolean).join(' and ')
+    : isBounds(n) ? boundsSaid(n, value, 'fewer than').join(' and ')
     : `(${value(n)})`
   const timesText = (n: N): string => n === 1 ? 'once' : n === 2 ? 'twice' : `${countText(n)} times`
   // How often one candidate can be picked: ", the same one up to twice"
@@ -642,8 +647,10 @@ export function renderer(nameOf: (id: string) => string) {
     if ('count' in v) return `the number of ${who(v.count, true)}`
     if ('choose' in v) {
       // "a number of your choice from 1 to your Charisma modifier"
-      const r = v.choose.from.length === 1 && typeof v.choose.from[0] === 'object' && 'atLeast' in v.choose.from[0] ? v.choose.from[0] : undefined
-      return r ? `a number of your choice from ${value(r.atLeast)}${r.atMost !== undefined ? ` to ${value(r.atMost)}` : ' up'}` : `${list(v.choose.from.map((x: N) => typeof x === 'string' && x.includes(':') && !readOf(x) ? name(x) : value(x)), 'or')} (your choice)`
+      const r = v.choose.from.length === 1 && isBounds(v.choose.from[0]) ? v.choose.from[0] : undefined
+      const span = r && r.atLeast !== undefined && r.greaterThan === undefined && r.lessThan === undefined
+      return span ? `a number of your choice from ${value(r.atLeast)}${r.atMost !== undefined ? ` to ${value(r.atMost)}` : ' up'}`
+        : r ? `a number of your choice ${boundsSaid(r, value).join(' and ')}` : `${list(v.choose.from.map((x: N) => typeof x === 'string' && x.includes(':') && !readOf(x) ? name(x) : value(x)), 'or')} (your choice)`
     }
     if ('value' in v) return `the ${humanize(v.value)}`
     if (typeof v.name === 'string' && 'of' in v) return v.name // a named set of several things: an option of a choice
@@ -916,7 +923,7 @@ export function renderer(nameOf: (id: string) => string) {
     if ('result' in p) return { hit: 'it hits', miss: 'it misses', crit: 'it is a critical hit', failed: 'it fails', succeeded: 'it succeeds' }[p.result as string]
       + (p.margin ? ` by ${p.margin} or more` : '')
     if ('hostile' in p) return `${h.you ? 'it' : h.s} ${p.hostile ? 'is' : 'isn\'t'} hostile`
-    if ('moved' in p) return `${h.s} ${h.you ? 'have' : 'has'} moved${p.moved.atLeast === 1 ? '' : ` at least ${value(p.moved.atLeast)} feet`}${p.moved.toward ? `${p.moved.straight ? ' straight' : ''} toward ${roleSubject(p.moved.toward).obj}` : ''} this turn`
+    if ('moved' in p) return `${h.s} ${h.you ? 'have' : 'has'} moved${p.moved.atLeast === 1 && Object.keys(p.moved).filter((k) => BOUNDS.includes(k)).length === 1 ? '' : boundsSaid(p.moved, value).map((w) => ` ${w} feet`).join(' and')}${p.moved.toward ? `${p.moved.straight ? ' straight' : ''} toward ${roleSubject(p.moved.toward).obj}` : ''} this turn`
     if ('cover' in p) return `${h.s} ${verb(h, 'have')} ${humanize(p.cover)} cover`
     if ('turn' in p) return p.turn === 'self' ? `it is ${h.poss} turn` : `it is ${roleSubject(p.turn).poss} turn`
     if ('within' in p) return isReach(p.within) ? `${h.s} ${be(h)} within ${distance(p.within)}` : `${h.s} ${be(h)} within ${distance(p.within)} of ${p.of ? who(p.of) : 'it'}`
@@ -1383,7 +1390,7 @@ export function renderer(nameOf: (id: string) => string) {
     const { roll, attack, result, rest } = splitRoll(e.when)
     const floor = e.set?.$atLeast, replace = e.set?.$replace
     if (e.reroll) {
-      const which = e.reroll.lessThan === 2 ? 'a 1' : e.reroll.lessThan ? `a ${e.reroll.lessThan - 1} or lower` : 'any die'
+      const which = BOUNDS.every((b) => e.reroll[b] === undefined || typeof e.reroll[b] === 'number') ? facesSaid(e.reroll) : `a die ${boundsSaid(e.reroll, value).join(' and ')}`
       const on = roll?.roll === 'roll:damage' ? `on a damage die${attack ? ` for ${attackNoun(attack, true)}` : ''}` : roll ? `on ${h.poss} ${rolls(roll)}` : ''
       return `When ${h.s} ${verb(h, 'roll')} ${which} ${on}, ${h.s} can reroll it${e.reroll.mustUse ? ` and must use the new roll` : ''}${gate(rest)}.`.replace(/\s+,/, ',')
     }

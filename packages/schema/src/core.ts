@@ -12,7 +12,7 @@ import {
   ActionRef, EventRef, RestRef, RestrictionRef, RollRef,
   SourceTypeRef, AreaShapeRef, EnvironmentRef, TableRef, PlaneRef, StateRef,
   ClassRef, SubclassRef, SpellRef, ItemRef, CreatureRef, StandingRef, KindName, FeatureRef,
-  TimeUnit, Role, Gap,
+  TimeUnit, Role, PATH_ROOTS, Gap,
 } from './base.ts'
 
 const Value = Ref('Value')
@@ -29,6 +29,11 @@ const Zone = Ref('Zone')
 
 // One set of bounds wherever a number is compared or ranged. A ranked id, such as a size, compares and adds as its rank.
 const Compare = { atLeast: Opt(Value), atMost: Opt(Value), greaterThan: Opt(Value), lessThan: Opt(Value) }
+/** The names of the bounds, for code that reads them: the engine, the renderer, and the schema's own checks. */
+export const BOUNDS = Object.keys(Compare)
+/** Whether an object is bounds alone: a choice's range, a count, a die's faces. */
+export const isBounds = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
+  && Object.keys(x).length > 0 && Object.keys(x).every((k) => BOUNDS.includes(k))
 
 /** Edits to stored fields, in the patch grammar of patch files (bundles.md "Patch operations"). */
 const Patch = KeyedBy('^(?!\\$|id$).+', Ref('PatchValue'), { minProperties: 1, additionalProperties: false })
@@ -91,7 +96,7 @@ const PoolPick = Type.Union([Key, Obj({ kind: Type.Literal('pool'), where: Opt(P
  *  (proficiency bonus, modifiers, levels) exists because a rule computes it, so no list of
  *  readable facts is kept (design/model/roles-and-values.md). */
 const PathDecl = Type.String({
-  pattern: '^(?!unlimited$)(?:(?:self|this|target|source|subject|actor|candidate|event)\\.)?[a-z][A-Za-z]*(?:\\.(?:[A-Za-z0-9][A-Za-z0-9/_+:@-]*|\\*|\\{[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)*\\}))*$',
+  pattern: `^(?!unlimited$)(?:(?:${PATH_ROOTS.join('|')})\\.)?[a-z][A-Za-z]*(?:\\.(?:[A-Za-z0-9][A-Za-z0-9/_+:@-]*|\\*|\\{[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)*\\}))*$`,
   description: 'A field read by its path: "target.hp.max"; with no role, the creature in question',
 })
 
@@ -211,7 +216,7 @@ const PredicateDecl = Type.Union([
   Obj({ cover: OneOf('half', 'three-quarters', 'total'), from: Opt(Role) }, 'Has at least this cover against a role'),
   Obj({ grounded: Type.Boolean() }, 'On the ground, as opposed to flying, climbing, or swimming'),
   Obj({ moved: Obj({
-    atLeast: Value,
+    ...Compare, // the feet moved
     toward: Opt(Role),
     straight: Opt(Type.Literal(true)),
     since: Opt(OneOf('turn-start', 'last-action')),
@@ -280,7 +285,8 @@ const EffectDecl = Type.Union([
   effect('forced-result', { success: Opt(Type.Boolean()), crit: Opt(Type.Boolean()) },
     'The roll succeeds or fails, or is or isn\'t a critical hit, whatever the die says: Paralyzed\'s Str and Dex saves fail (success: false) and its hits from within 5 feet are critical (crit: true); Adamantine Armor\'s critical hits become normal hits (crit: false)'),
   effect('die-mod', {
-    reroll: Opt(Obj({ lessThan: Opt(Type.Integer()), mustUse: Opt(Type.Boolean()) })),
+    // The faces rerolled, by the one set of bounds: Luck's "a 1" is {lessThan: 2}; none is any die.
+    reroll: Opt(Obj({ ...Compare, mustUse: Opt(Type.Boolean()) })),
     extraDie: Opt(Type.Boolean()),
     maximize: Opt(Type.Literal(true)),
     times: Opt(Type.Integer({ minimum: 2 })), // roll each die this many times and add them: a critical hit's damage dice

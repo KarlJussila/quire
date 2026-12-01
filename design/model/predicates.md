@@ -71,14 +71,22 @@ and stay dormant.
 
 One set of bounds compares every number: `atLeast`, `atMost`, `greaterThan`,
 and `lessThan`. Each bound is a
-Value, so it can read a path or work a number out. The same bounds go in
-three places:
+Value, so it can read a path or work a number out. The bounds are declared
+once in the schema, and every place a number is compared or ranged takes
+them; no field keeps a bound of its own:
 
 - `compare`, for any Value: `{compare: "levels.class:cleric", atLeast: 3}`;
 - a field in a `match`, for a field of the thing tested: a spell filter's
   `{match: {level: {atLeast: 1, atMost: "self.spellcasting.class:bard.spellLevel"}}}`;
 - a field in an event test's `match`, for a field of the event:
-  `{match: {natural: {atLeast: 18}}}`.
+  `{match: {natural: {atLeast: 18}}}`;
+- a choice's `count`, and a range among a choice's candidates (a number
+  you pick: [roles-and-values.md](roles-and-values.md));
+- the feet in `moved`: "moved at least 20 feet straight toward the target"
+  is `{moved: {atLeast: 20, toward: "target", straight: true}}`;
+- the faces a `die-mod` rerolls: Halfling Luck's "a 1" is
+  `{reroll: {lessThan: 2, mustUse: true}}`, and Great Weapon Fighting's "a 1
+  or 2" is `{reroll: {atMost: 2, mustUse: true}}` ([effects.md](effects.md)).
 
 A path in a bound reads what a path in the test reads (with no role, the
 thing tested), so a spell filter bounds a spell's level by the holder's

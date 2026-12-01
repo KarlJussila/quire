@@ -48,6 +48,8 @@ export function declarationFor(id: string): DeclarationName | undefined {
 }
 
 export type { Problem } from './explain.ts'
+export { BOUNDS, isBounds } from './core.ts'
+export { ROLES, PATH_ROOTS, unrooted } from './base.ts'
 export { closest } from './explain.ts'
 import type { Problem } from './explain.ts'
 
