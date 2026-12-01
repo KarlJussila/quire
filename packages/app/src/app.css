@@ -4,16 +4,21 @@
 .roll{border:1px solid var(--rule);background:rgba(251,246,236,.6);padding:0 5px;margin:0;line-height:1.35}
 .roll:hover{border-color:var(--blue);box-shadow:none}
 .roll.big{padding:0 8px}
-/* Advantage or disadvantage on a roll: a word in its colour beside the number, set before it in a column of
-   numbers so the numbers keep their line. */
-.mode{font-variant-caps:all-small-caps;letter-spacing:.08em;font-size:13px;font-weight:600;margin-left:5px;cursor:help}
-.mode.adv{color:var(--ok)}
-.mode.dis{color:var(--rubric)}
-.rb{white-space:nowrap}
-td.n .rb{position:relative}
-td.n .rb .mode{position:absolute;right:100%;margin:0 6px 0 0;top:50%;transform:translateY(-50%)}
-.tabbar.stuck.vitals .vbar .mode.adv{color:#b9e3c6}
-.tabbar.stuck.vitals .vbar .mode.dis{color:#ffb4a3}
+/* Advantage or disadvantage on a roll: the button in its colour, and a corner cut in that tells them apart
+   without colour, top right for advantage and bottom right for disadvantage. The title names the rules. */
+.roll.adv,.roll.dis{position:relative;overflow:hidden}
+.roll.adv{border-color:var(--ok);background:rgba(47,107,58,.10);color:var(--ok)}
+.roll.dis{border-color:var(--rubric);background:rgba(163,50,29,.08);color:var(--rubric)}
+.roll.adv::after,.roll.dis::after{content:"";position:absolute;right:0;width:0;height:0;border-left:7px solid transparent;pointer-events:none}
+.roll.adv::after{top:0;border-top:7px solid var(--ok)}
+.roll.dis::after{bottom:0;border-bottom:7px solid var(--rubric)}
+.roll.big.adv::after,.roll.big.dis::after{border-left-width:10px}
+.roll.big.adv::after{border-top-width:10px}
+.roll.big.dis::after{border-bottom-width:10px}
+.tabbar.stuck.vitals .vbar .roll.adv{color:#b9e3c6;border-color:#b9e3c6;background:rgba(185,227,198,.12)}
+.tabbar.stuck.vitals .vbar .roll.dis{color:#ffb4a3;border-color:#ffb4a3;background:rgba(255,180,163,.12)}
+.tabbar.stuck.vitals .vbar .roll.adv::after{border-top-color:#b9e3c6}
+.tabbar.stuck.vitals .vbar .roll.dis::after{border-bottom-color:#ffb4a3}
 .sv{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 
 /* Pools */
@@ -107,7 +112,6 @@ td.n .rb .mode{position:absolute;right:100%;margin:0 6px 0 0;top:50%;transform:t
   .vbar{column-gap:10px}
   .vbar .vbtns,.vbar .rests{gap:4px}
 }
-.rb{display:inline-flex;align-items:center;white-space:nowrap}
 @media (max-width:640px){
   .book:not([data-tab="character"]) .hpools,.book:not([data-tab="character"]) .nameln .hp1{display:none}
   .filt{gap:2px}

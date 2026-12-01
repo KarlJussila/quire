@@ -43,9 +43,8 @@ const num = (v: unknown) => (typeof v === 'number' ? v : v === undefined ? '—'
 const rollBtn = (r: RollView, label: string, cls = '') => {
   const why = [r.advantage.length ? `advantage from ${r.advantage.join(', ')}` : '', r.disadvantage.length ? `disadvantage from ${r.disadvantage.join(', ')}` : ''].filter(Boolean).join(' and ')
   const mode = r.mode ? `${r.mode[0].toUpperCase()}${r.mode.slice(1)}: ${esc(r.mode === 'advantage' ? r.advantage.join(', ') : r.disadvantage.join(', '))}` : why ? `No advantage: ${esc(why)} cancel` : ''
-  const marks = r.mode ? `<span class="mode ${r.mode === 'advantage' ? 'adv' : 'dis'}" title="${mode}">${r.mode === 'advantage' ? 'Adv' : 'Dis'}</span>` : ''
-  const btn = `<button class="roll ${cls}" data-act="d20" data-b="${r.total}" data-l="${esc(label)}" title="Roll ${esc(label)}${mode && !r.mode ? `. ${mode}` : ''}${r.atTimes.length ? `. At times: ${esc(r.atTimes.join('; '))}` : ''}">${signed(r.total)}</button>`
-  return marks ? `<span class="rb">${btn}${marks}</span>` : btn
+  const marked = r.mode ? ` ${r.mode === 'advantage' ? 'adv' : 'dis'}` : ''
+  return `<button class="roll${marked} ${cls}" data-act="d20" data-b="${r.total}" data-l="${esc(label)}" title="Roll ${esc(label)}${mode ? `. ${mode}` : ''}${r.atTimes.length ? `. At times: ${esc(r.atTimes.join('; '))}` : ''}">${signed(r.total)}</button>`
 }
 const dmgBtn = (d: DamageView, label: string) => /\d*d\d+/.test(d.dice) ? `<button class="roll" data-act="dice" data-e="${esc(d.dice)}" data-l="${esc(label)}">${esc(d.label)}</button>` : `<span>${esc(d.label)}</span>`
 const pips = (p: PoolView, shape: 'pip' | 'dia' = 'pip') => {
