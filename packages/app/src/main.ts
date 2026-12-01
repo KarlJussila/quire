@@ -61,6 +61,9 @@ function render() {
   const focus = document.activeElement?.id
   // The phone's conditions scroll sideways; a tap on one keeps them where they were scrolled to.
   const condsAt = document.getElementById('conds')?.scrollLeft ?? 0
+  // On a wide window the pages scroll on their own; a redraw of the same tab keeps both where they were.
+  const sameTab = document.querySelector<HTMLElement>('.book')?.dataset.tab === ui.tab
+  const leftAt = document.getElementById('lin')?.scrollTop ?? 0, panelAt = document.getElementById('panel')?.scrollTop ?? 0
   const caret = (document.activeElement as HTMLInputElement | null)?.selectionStart
   const book = document.querySelector('.book') as HTMLElement
   book.classList.toggle('phone', PHONE.matches)
@@ -72,6 +75,11 @@ function render() {
   onScroll()
   const conds = document.getElementById('conds')
   if (conds) conds.scrollLeft = condsAt
+  if (!NARROW.matches) {
+    const lin = document.getElementById('lin'), panel = document.getElementById('panel')
+    if (lin) lin.scrollTop = leftAt
+    if (panel && sameTab) panel.scrollTop = panelAt
+  }
   if (focus) { const el = document.getElementById(focus) as HTMLInputElement | null; if (el) { el.focus(); if (caret != null && 'setSelectionRange' in el) try { el.setSelectionRange(caret, caret) } catch { /* not text */ } } }
   $('foot').innerHTML = sheet.unevaluated ? `${sheet.unevaluated} ${sheet.unevaluated === 1 ? 'rule' : 'rules'} the engine can't work out yet ${sheet.unevaluated === 1 ? 'is' : 'are'} left out of this sheet.` : ''
   try { localStorage.setItem(UI_KEY, JSON.stringify(kept(ui))) } catch { /* not kept */ }
@@ -342,12 +350,14 @@ document.addEventListener('focusout', (e) => {
 NARROW.addEventListener('change', () => { if (sheet) render() })
 PHONE.addEventListener('change', () => { if (sheet) render() })
 
-// What stays in view: the left page sticks at its foot when it is taller than the window, and once the
-// hit points scroll away the tab bar carries them, with the ribbons, along the top.
-// Each tab keeps where it was scrolled to. A tab not yet seen opens at its heading, just under the bar that stays in view.
+// What scrolls: on a wide window the book stays put and each page's list scrolls inside it; narrower, the window
+// scrolls under the bar or head that stays at the top.
+const scroller = (): Element => (!NARROW.matches && document.getElementById('panel')) || document.scrollingElement!
+// Each tab keeps where it was scrolled to. A tab not yet seen opens at its heading, just under what stays in view.
 const tabScroll: Record<string, number> = {}
-// The bottom edge of whatever is stuck to the top of the window: the tab bar, or on the phone its head.
+// The bottom edge of whatever stays in view above the open tab: its heading on a wide window, the tab bar, or on the phone its head.
 function stuckBottom() {
+  if (!NARROW.matches) return document.querySelector('#panel .tabhead')?.getBoundingClientRect().bottom ?? 0
   let b = 0
   for (const el of document.querySelectorAll<HTMLElement>(PHONE.matches ? '.book.phone .page.l' : '#tabbar')) {
     const r = el.getBoundingClientRect(), pos = getComputedStyle(el).position
@@ -359,12 +369,21 @@ function keepInView(sel: string, was: number) {
   const el = document.querySelector(sel)
   if (!el) return
   const now = el.getBoundingClientRect().top
-  if (Math.abs(now - was) > 1) scrollBy({ top: now - was })
+  if (Math.abs(now - was) > 1) scroller().scrollBy({ top: now - was })
   const under = stuckBottom() + 8 - el.getBoundingClientRect().top
-  if (under > 0) scrollBy({ top: -under })
+  if (under > 0) scroller().scrollBy({ top: -under })
 }
 
 function goTab(t: string) {
+  // On a wide window the list scrolls in its own page, so its top is simply 0.
+  if (!NARROW.matches) {
+    if (t === ui.tab) { scroller().scrollTo({ top: 0, behavior: 'smooth' }); return }
+    tabScroll[ui.tab] = scroller().scrollTop
+    ui.tab = t
+    render()
+    scroller().scrollTop = tabScroll[t] ?? 0
+    return
+  }
   const below = () => ((PHONE.matches ? document.querySelector('.book.phone .page.l') : document.getElementById('tabbar'))?.getBoundingClientRect().bottom ?? 0) + 8
   // The tab already open goes back to its top: its heading, filters, and search.
   if (t === ui.tab) {
@@ -383,16 +402,10 @@ function goTab(t: string) {
 
 function onScroll() {
   const tb = document.getElementById('tabbar')
-  if (!tb) return
-  // The bar's vitals come in once the page's own rests and hit points start to leave view.
-  const top = document.querySelector(NARROW.matches ? '.strip .hpx' : '.page.l .top')
-  tb.classList.toggle('vitals', !!top && top.getBoundingClientRect().bottom < (NARROW.matches ? 60 : 4))
-  tb.classList.toggle('stuck', !NARROW.matches && tb.getBoundingClientRect().top <= 0.5 && scrollY > 60)
-  // On a wide window the stuck vitals sit over the left page, where the vitals are kept.
-  const l = document.querySelector('.page.l')?.getBoundingClientRect(), at = tb.getBoundingClientRect()
-  if (l) { tb.style.setProperty('--vl', `${l.left - at.left}px`); tb.style.setProperty('--vw', `${l.width}px`) }
-  const lin = document.getElementById('lin')
-  if (lin) lin.style.setProperty('--lt', `${Math.min(16, innerHeight - lin.offsetHeight - 16)}px`)
+  if (!tb || !NARROW.matches) return
+  // The bar's vitals come in once the page's own hit points start to leave view.
+  const top = document.querySelector('.strip .hpx')
+  tb.classList.toggle('vitals', !!top && top.getBoundingClientRect().bottom < 60)
 }
 addEventListener('scroll', onScroll, { passive: true })
 addEventListener('resize', onScroll)

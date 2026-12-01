@@ -15,10 +15,6 @@
 .roll.big.adv::after,.roll.big.dis::after{border-left-width:10px}
 .roll.big.adv::after{border-top-width:10px}
 .roll.big.dis::after{border-bottom-width:10px}
-.tabbar.stuck.vitals .vbar .roll.adv{color:#b9e3c6;border-color:#b9e3c6;background:rgba(185,227,198,.12)}
-.tabbar.stuck.vitals .vbar .roll.dis{color:#ffb4a3;border-color:#ffb4a3;background:rgba(255,180,163,.12)}
-.tabbar.stuck.vitals .vbar .roll.adv::after{border-top-color:#b9e3c6}
-.tabbar.stuck.vitals .vbar .roll.dis::after{border-bottom-color:#ffb4a3}
 .sv{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 
 /* Pools */
@@ -91,11 +87,6 @@
 .dialog .offer .k{flex:1 1 100%}
 .dialog .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 
-/* Desktop: the stuck bar carries the hit points over the left page; the form opens beneath it */
-.tabbar.stuck.vitals .vform{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;position:absolute;top:36px;left:var(--vl,-44px);width:var(--vw,auto);box-sizing:border-box;padding:8px 40px 10px;background:var(--paper);box-shadow:0 8px 14px -10px rgba(0,0,0,.45)}
-.tabbar.stuck.vitals .vbar .btn[data-act="hpOpen"]{display:inline-flex;border-color:#d8c6ae;color:var(--on-dark);margin-left:6px}
-.tabbar.stuck.vitals .vbar .vbtns{display:inline-flex}
-.tabbar.stuck.vitals .vbar .rests{display:none}
 /* On the phone the rests are on the bar itself, so the opened form is for hit points alone. */
 @media (max-width:1180px){ .vform .rests{display:none} }
 
@@ -214,14 +205,11 @@
 }
 .tray .find{all:unset;display:none;cursor:pointer;color:var(--paper);font-variant-caps:all-small-caps;letter-spacing:.1em;font-size:15px;padding:3px 4px}
 .tray .find .ab{font-variant-caps:normal;letter-spacing:0;font-style:italic;opacity:.8}
-/* Desktop: the left page scrolls with the window until its foot is in view, then stays while the right page's
-   list goes on; the stuck bar carries its vitals. The script sets where it stops (--lt). */
-@media (min-width:1181px){.lin{top:var(--lt,16px)}}
 
 /* The phone: a head that stays at the top (the name, the vitals, the abilities, the conditions, and the tabs), with the
    open tab scrolling beneath it on plain paper, edge to edge. */
 @media (max-width:640px){
-  body:has(.book.phone){margin:0;background:var(--paper)}
+  body:has(.book.phone){background:var(--paper)}
   .desk:has(.book.phone){padding:0 0 120px;background:var(--paper)}
   .book.phone{filter:none}
   .book.phone .page{border-radius:0;border-top:0}

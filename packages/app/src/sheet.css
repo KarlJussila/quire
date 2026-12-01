@@ -29,7 +29,7 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-body{background:var(--desk-2);color:var(--ink);font-family:var(--body);font-size:15px;font-variant-numeric:lining-nums tabular-nums}
+body{margin:0;background:var(--desk-2);color:var(--ink);font-family:var(--body);font-size:15px;font-variant-numeric:lining-nums tabular-nums}
 button{font:inherit;color:inherit}
 a{color:var(--blue)}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
@@ -251,12 +251,8 @@ button.cw.on:nth-child(2n)::after{transform:rotate(2deg);border-radius:48% 52% 4
 #spellList{margin-top:14px}
 .qty button[disabled]{opacity:.35;cursor:default}
 .vbar,.vform,.vnote{display:none}
-.tabbar.lnote .vnote{display:none!important}
-.tabbar.stuck.vitals .vbar .small{color:#d8c6ae}
-.tabbar.stuck.vitals .vnote{display:block;position:absolute;top:36px;left:var(--vl,-44px);width:var(--vw,auto);box-sizing:border-box;padding:0 40px 8px;background:var(--paper);box-shadow:0 8px 14px -10px rgba(0,0,0,.45)}
 .vnote{padding-top:8px!important}.vnote .notice{margin:0;font-size:14px;padding:6px 8px;gap:6px 8px}.vnote .notice+.notice{margin-top:6px}.vnote .notice .grow{min-width:0;flex-basis:100%}
 .big.up,.vbar b.up{color:var(--blue)}
-.tabbar.stuck.vitals .vbar b.up{color:#bcd3f2}
 .eff-chip{display:inline-flex;align-items:center;gap:2px;font-size:13px;padding:0 0 0 5px;border:1px solid var(--blue);color:var(--blue);border-radius:2px;line-height:1.35;white-space:nowrap;margin-top:2px}
 .eff-chip .x{color:inherit;font-size:12px}
 .attn.pend{color:var(--ink-2);font-style:italic}
@@ -277,19 +273,9 @@ button.cw.on:nth-child(2n)::after{transform:rotate(2deg);border-radius:48% 52% 4
 .asi{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .filt.ovf{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
 .ribbons{position:absolute;top:-70px;right:-6px;display:flex;gap:6px;transition:top .18s ease-out}
-.tabbar.stuck .ribbons{top:0;left:-44px;right:-40px;padding:0 34px 0 44px;gap:4px;justify-content:flex-end;background:var(--ribbon);box-shadow:0 8px 14px -10px rgba(0,0,0,.55)}
-.tabbar.stuck .ribbons button{clip-path:none;padding:9px 7px 9px;min-width:0}
-.tabbar.stuck.vitals .vbar{display:flex;position:absolute;top:0;left:var(--vl,-44px);width:var(--vw,auto);box-sizing:border-box;height:36px;align-items:center;gap:14px;padding:0 40px;color:var(--on-dark);z-index:2;font-size:14.5px;white-space:nowrap;background:var(--ribbon);box-shadow:0 8px 14px -10px rgba(0,0,0,.55)}
-.tabbar.stuck.vitals .vbar .k{color:#d8c6ae}
-.tabbar.stuck.vitals .vbar b{font-family:var(--display);font-size:20px;font-weight:600}
-.tabbar.stuck.vitals .vbar b.low{color:#ffb4a3}
-.tabbar.stuck.vitals .vbar .vcond{color:#ffb4a3}
-.tabbar.stuck.vitals .vbar .btn{display:none}
 .vbar .vb{display:inline-flex;align-items:baseline;gap:5px}
 button.vcond{all:unset;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 button.vcond:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-.tabbar.stuck .ribbons button[aria-selected="true"]{padding-bottom:9px;box-shadow:inset 0 -3px 0 var(--ribbon-on-ink)}
-.lin{position:sticky;top:16px}
 .ribbons button{all:unset;cursor:pointer;display:block;min-width:72px;padding:10px 8px 22px;text-align:center;font-variant-caps:all-small-caps;letter-spacing:.1em;font-size:14px;color:var(--on-dark);background:var(--ribbon);clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%);transition:padding .15s ease-out}
 .ribbons button[aria-selected="true"]{background:var(--ribbon-on);color:var(--ribbon-on-ink);padding-bottom:34px}
 .ribbons button:hover{filter:brightness(1.15)}
@@ -457,6 +443,24 @@ dialog li{margin:3px 0}
 .footnote{gap:10px 24px;flex-wrap:wrap}
 .footnote button{all:unset;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(185,169,148,.5)}
 
+/* wide: the book fills the window and never scrolls as a whole. The left page scrolls on its own if it must;
+   the right page keeps its ribbons, heading, filters, and search in place while the list beneath them scrolls. */
+@media (min-width:1181px){
+  .desk{height:100vh;height:100dvh;display:flex;flex-direction:column;padding-block:56px 0}
+  .book{flex:1;min-height:0}
+  .page{display:flex;flex-direction:column;min-height:0}
+  .page::after{z-index:4}
+  .tabbar{position:relative;flex:none}
+  .lin,#panel{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
+  .lin{margin:0 -40px -40px;padding:0 40px 40px}
+  #panel{margin:0 -40px -40px -44px;padding:0 40px 40px 44px}
+  #panel .tabhead{position:sticky;top:0;z-index:3;margin:0 -40px 14px -44px;padding:0 40px 12px 44px;
+    background:linear-gradient(90deg,var(--paper-deep) 0%,var(--paper-3) 3%,var(--paper) 10%,var(--paper) 94%,var(--paper-2) 100%)}
+  #panel .tabhead::after{content:"";position:absolute;left:44px;right:40px;bottom:0;height:1px;background:var(--rule-soft)}
+  /* The footnote's row is the band under the book; it stops short of the dice in the corner. */
+  .footnote{flex:none;width:100%;height:60px;margin-top:0;align-items:center;padding-right:max(0px,calc(110px - max(16px,(100vw - 1376px) / 2)))}
+}
+
 /* narrow: stack the pages, ribbons become a tab bar */
 .sp .meta{display:none}
 @media (max-width:1180px){
@@ -467,7 +471,6 @@ dialog li{margin:3px 0}
   .book{grid-template-columns:minmax(0,1fr)}
   .page.l{border-radius:3px 3px 0 0;background:var(--paper)}
   .page.r{border-radius:0 0 3px 3px;background:var(--paper);padding-left:40px;border-top:2px solid var(--paper-deep)}
-  .lin{position:static}
   .tabbar{position:sticky;top:env(safe-area-inset-top,0px);height:auto;margin:-28px -40px 18px;background:var(--ribbon);box-shadow:0 6px 12px -8px rgba(0,0,0,.5)}
   .tabbar.vitals .vbar{display:flex}
   .tabbar.vitals .vform{display:flex}
@@ -543,11 +546,6 @@ dialog li{margin:3px 0}
 }
 .detail .ways{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
 .detail .ways .k{margin-right:2px}
-/* What the stuck desktop bar carries besides hit points: its initiative roll and the trackers a rule needs now. */
-.tabbar.stuck.vitals .vbar .roll{background:transparent;border-color:#d8c6ae;color:var(--on-dark);font-size:15px}
-.tabbar.stuck.vitals .vbar .pip{border-color:var(--on-dark);background:var(--on-dark)}
-.tabbar.stuck.vitals .vbar .pip.o{background:transparent}
-.tabbar.stuck.vitals .vbar .vcond.none{color:var(--on-dark)}
 .vbar .vcond.none{color:inherit}
 .vbar .vnow .pips{display:inline-flex;gap:4px;align-self:center}
 .vbar .vnow .pips+.pips{margin-left:6px}
