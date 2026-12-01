@@ -73,6 +73,11 @@ An entity's `name` is the thing's own name, without the heading a book sets
 it under: "Fast Hands", not "Level 3: Fast Hands". The level it comes at is in
 the class's `levels`.
 
+Where a later book renamed a thing that both rule sets keep, the older one
+takes the newer name, so a table sees one word for it: the 2014
+`rule:inspiration` is "Heroic Inspiration". An audit against the 2014 book
+leaves these names as they are.
+
 A later book's rewrite of something shares its id and wins ("Loading"
 below), and the reprint-override warnings for it are expected. Only the
 2014/2024 split gets `@2024` ids. A subrace that a later book makes a full
