@@ -58,10 +58,7 @@
               {
                 "match": {
                   "size": {
-                    "atLeast": {
-                      "of": "self",
-                      "steps": 1
-                    }
+                    "above": "self.size"
                   }
                 }
               },
@@ -126,10 +123,7 @@
               {
                 "match": {
                   "size": {
-                    "atLeast": {
-                      "of": "self",
-                      "steps": 1
-                    }
+                    "above": "self.size"
                   }
                 }
               },

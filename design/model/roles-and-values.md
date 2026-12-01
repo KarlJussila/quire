@@ -123,7 +123,6 @@ type Value =
   | { pool: string; facet: "spent" }         // the total on the units the cost spent, or a roll of their dice (Hit Dice); a pool group's key works too
   | { count: Who }                            // how many the who picks right now
   | Choose<Value | { atLeast: Value; atMost?: Value }>  // a number you pick; a range is any whole number in it
-  | { event: string }                         // a field of the triggering event, or of the event a `when` tests
   | { if: Predicate; then: Value; else: Value } // a number that depends on a test; these nest
   | { settled: "natural" | "total" | "mode" | "success" | "crit" | "margin" | "attack" | "spell" | "slot"
              | "against" | "spent" | "amount" | "excess" | "remaining" } // in an emits entry: what the engine settled
@@ -152,10 +151,15 @@ bonus); see "What a path can read" below.
 A path may start with a role: `"target.hp.max"`. With none, it reads the
 creature the test is about, as creature atoms do
 ([predicates.md](predicates.md)): in a target filter, each candidate; in
-`{creature, where}`, that creature; everywhere else, `self`. Inside a filter,
-`self.` still means the holder: Control Undead's "an undead whose challenge
-rating is lower than your paladin level" is `{not: {compare: "cr", atLeast:
-"self.levels.class:paladin"}}`.
+`{creature, where}`, that creature; everywhere else, `self`. That holds for
+a comparison's bounds too, so inside a filter `self.` still means the holder:
+Control Undead's "an undead whose challenge rating is lower than your
+paladin level" is `{compare: "cr", below: "self.levels.class:paladin"}`.
+
+A path may instead start with `event.`: a field of the event being handled,
+or of the event a `when` tests, as the event declares it. Relentless Rage's
+"damage that doesn't reduce you below 0" reads `"event.excess"`, and a
+level-gained rule reads the level reached as `"event.level"`.
 
 **What a path can read.** Nothing lists the facts a rule may read. A path
 is checked only for its shape; it reads a fact that is either stored or
@@ -191,8 +195,7 @@ up.
 **A number that depends on a test** is `{if, then, else}`. The test reads
 what an outcome's `when` reads, the recipient: a homebrew cantrip's "d12
 instead of d8 if the target is missing any hit points" is
-`{if: {compare: "hp.current", atMost: {sum: ["hp.max", -1]}}, then: 12,
-else: 8}`.
+`{if: {compare: "hp.current", below: "hp.max"}, then: 12, else: 8}`.
 
 **Picking a number is a choice.** A choice can stand where a value goes,
 and a range `{atLeast, atMost?}` among its candidates is any whole number in

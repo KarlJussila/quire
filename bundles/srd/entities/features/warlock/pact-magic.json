@@ -127,7 +127,7 @@
                     "lists": "class:warlock",
                     "level": {
                       "atLeast": 1,
-                      "atMost": "spellcasting.class:warlock.spellLevel"
+                      "atMost": "self.spellcasting.class:warlock.spellLevel"
                     }
                   }
                 }

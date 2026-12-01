@@ -1,0 +1,11 @@
+{
+  "id": "more-wins",
+  "name": "More Advantage Wins",
+  "version": "0.1.0",
+  "kind": "homebrew",
+  "requires": [
+    {
+      "bundle": "core"
+    }
+  ]
+}

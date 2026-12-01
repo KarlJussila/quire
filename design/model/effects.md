@@ -224,7 +224,7 @@ engine owns the arithmetic. Three things handle it:
 
 | Rule | How it combines |
 |---|---|
-| Advantage and disadvantage | Any number of either counts as one; having both cancels |
+| Advantage and disadvantage | Each `roll-mod` adds one to the roll's `advantage` or `disadvantage` count. What the counts come to (the roll's `mode`) is data: core's `rule:combining-advantage-and-disadvantage` sets it with a `change` `of: "event"`, where any number of either counts as one and having both cancels. The engine settles the mode once every `roll-mod` is counted. A table that plays it another way patches that rule: "more advantage than disadvantage wins" is `{compare: "event.advantage", above: "event.disadvantage"}` |
 | Resistance and vulnerability | Multiple instances of the same type count once; resistance plus vulnerability cancel |
 | Proficiency | Applied at most once; doubled or halved at most once (Expertise, Jack of All Trades). A modifier to the proficiency bonus itself (Ioun Stone of Mastery) goes through the pipeline first. |
 | Temporary HP | Doesn't stack; keep the higher |

@@ -13,15 +13,21 @@ type O = Record<string, Json>
 const plain = (v: Json): v is O => !!v && typeof v === 'object' && !Array.isArray(v)
 const isOp = (v: Json, op: string): v is O => plain(v) && op in v
 
+const BOUNDS = ['atLeast', 'atMost', 'above', 'below']
+/** Whether a pattern is bounds on a number: {atLeast, atMost, above, below}, the last two strict. */
+export const isBounds = (pattern: Json): pattern is O => plain(pattern) && BOUNDS.some((b) => b in pattern)
+/** Whether a number is within bounds already worked out to numbers. */
+export const within = (n: number, b: O): boolean => (b.atLeast === undefined || n >= (b.atLeast as number))
+  && (b.atMost === undefined || n <= (b.atMost as number)) && (b.above === undefined || n > (b.above as number))
+  && (b.below === undefined || n < (b.below as number))
+
 /** Whether a value matches a pattern, read as in `match`: a value equals the field
  *  or is in it when the field is a list; a list of values is any of them; an object
- *  matches field by field; {atLeast, atMost} compares a number; `true` is "is set". */
+ *  matches field by field; {atLeast, atMost, above, below} compares a number; `true` is "is set". */
 export function fitsPattern(value: Json, pattern: Json): boolean {
   if (Array.isArray(pattern)) return pattern.some((p) => fitsPattern(value, p))
   if (pattern === true) return value !== undefined && value !== false
-  if (plain(pattern) && ('atLeast' in pattern || 'atMost' in pattern) && typeof value === 'number')
-    return (pattern.atLeast === undefined || value >= (pattern.atLeast as number))
-      && (pattern.atMost === undefined || value <= (pattern.atMost as number))
+  if (isBounds(pattern) && typeof value === 'number') return within(value, pattern)
   if (plain(pattern)) return Array.isArray(value) ? value.some((v) => fitsPattern(v, pattern))
     : plain(value) && Object.entries(pattern).every(([k, p]) => fitsPattern(value[k], p))
   if (Array.isArray(value)) return value.some((v) => fitsPattern(v, pattern))

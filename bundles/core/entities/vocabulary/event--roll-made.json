@@ -5,7 +5,7 @@
     "book": "core"
   },
   "text": {
-    "plain": "A creature (by) rolls; subject is who the roll is against. The die has landed and the roll can still change: rerolls, bonuses, advantage. `roll` is the kind of roll; `ability`, `skill`, and `tool` what a check uses; `natural` the d20's face; `total`; `die` each die rolled; `criticalMinimum` the lowest d20 face that scores a critical hit (20 unless changed); `mode`; `attack` what an attack is made with; `spell` and `slot` the spell it belongs to; `against` where the effect it answers comes from (sourceType, damageType, condition, state, creatureType, creature, spellLevel, qualifier). A damage roll carries the `attack`, `success`, and `crit` of the attack it belongs to. The engine fires it for rolls outside any delivery: initiative, and checks the DM calls for."
+    "plain": "A creature (by) rolls; subject is who the roll is against. The die has landed and the roll can still change: rerolls, bonuses, advantage. `roll` is the kind of roll; `ability`, `skill`, and `tool` what a check uses; `natural` the d20's face; `total`; `die` each die rolled; `criticalMinimum` the lowest d20 face that scores a critical hit (20 unless changed); `advantage` and `disadvantage`, how many rules give the roll each; `mode`, what they come to (rule:combining-advantage-and-disadvantage); `attack` what an attack is made with; `spell` and `slot` the spell it belongs to; `against` where the effect it answers comes from (sourceType, damageType, condition, state, creatureType, creature, spellLevel, qualifier). A damage roll carries the `attack`, `success`, and `crit` of the attack it belongs to. The engine fires it for rolls outside any delivery: initiative, and checks the DM calls for."
   },
   "payload": [
     "roll",
@@ -16,6 +16,8 @@
     "total",
     "die",
     "criticalMinimum",
+    "advantage",
+    "disadvantage",
     "mode",
     "success",
     "crit",

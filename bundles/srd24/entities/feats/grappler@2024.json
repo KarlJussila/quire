@@ -89,10 +89,7 @@
             {
               "match": {
                 "size": {
-                  "atMost": {
-                    "of": "self",
-                    "steps": 0
-                  }
+                  "atMost": "self.size"
                 }
               }
             }
@@ -168,8 +165,10 @@
                   "match": {
                     "size": {
                       "atMost": {
-                        "of": "source",
-                        "steps": 1
+                        "sum": [
+                          "source.size",
+                          1
+                        ]
                       }
                     }
                   }

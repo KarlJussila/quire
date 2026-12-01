@@ -95,13 +95,8 @@
         "compare": {
           "stackLevel": "state:days-without-food"
         },
-        "atLeast": {
-          "sum": [
-            {
-              "value": "food-limit"
-            },
-            1
-          ]
+        "above": {
+          "value": "food-limit"
         }
       },
       "step": {

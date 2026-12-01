@@ -27,7 +27,9 @@ const Duration = Ref('Duration')
 const Uses = Ref('Uses')
 const Zone = Ref('Zone')
 
-const Compare = { atLeast: Opt(Value), atMost: Opt(Value) }
+// One set of bounds wherever a number is compared or ranged. `above` and `below` are strict: "more than", "lower than".
+// A ranked id, such as a size, compares and adds as its rank.
+const Compare = { atLeast: Opt(Value), atMost: Opt(Value), above: Opt(Value), below: Opt(Value) }
 
 /** Edits to stored fields, in the patch grammar of patch files (bundles.md "Patch operations"). */
 const Patch = KeyedBy('^(?!\\$|id$).+', Ref('PatchValue'), { minProperties: 1, additionalProperties: false })
@@ -83,14 +85,14 @@ const PoolPick = Type.Union([Key, Obj({ kind: Type.Literal('pool'), where: Opt(P
 // Values -------------------------------------------------------------------
 
 /** A read of a field by its path: "target.hp.max", "modifiers.ability:wis", "levels.class:cleric".
- *  The first segment is a role (or `candidate`); with none, the path reads the creature in
- *  question, as `match` does: each candidate in a filter, the recipient in an outcome's `when`,
- *  otherwise self. A segment in braces reads a pick: "speeds.{speed}.speed"; a `*` reads every entry, as a list for `sum`, `max`, or `min`. What is read is the
+ *  The first segment is a role (or `candidate`, or `event`: a field of the event being handled,
+ *  "event.amount"); with none, the path reads the thing in question, in a test and in its bounds
+ *  alike: each candidate in a filter, the recipient in an outcome's `when`, otherwise self. A segment in braces reads a pick: "speeds.{speed}.speed"; a `*` reads every entry, as a list for `sum`, `max`, or `min`. What is read is the
  *  field with every effect applied. A stored field is in the kind's schema; a computed one
  *  (proficiency bonus, modifiers, levels) exists because a rule computes it, so no list of
  *  readable facts is kept (design/model/roles-and-values.md). */
 const PathDecl = Type.String({
-  pattern: '^(?!unlimited$)(?:(?:self|this|target|source|subject|actor|candidate)\\.)?[a-z][A-Za-z]*(?:\\.(?:[A-Za-z0-9][A-Za-z0-9/_+:@-]*|\\*|\\{[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)*\\}))*$',
+  pattern: '^(?!unlimited$)(?:(?:self|this|target|source|subject|actor|candidate|event)\\.)?[a-z][A-Za-z]*(?:\\.(?:[A-Za-z0-9][A-Za-z0-9/_+:@-]*|\\*|\\{[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)*\\}))*$',
   description: 'A field read by its path: "target.hp.max"; with no role, the creature in question',
 })
 
@@ -113,7 +115,6 @@ const ValueDecl = Type.Union([
   Obj({ stackLevel: StateRef }, 'The level of a stacking state, such as exhaustion; for a state that stacks separately, how many copies the creature has, such as two spells held in concentration'),
   Obj({ pool: Key, facet: Type.Literal('spent') }, 'The total on the units of this pool that this use\'s cost spent: their kept numbers in a `rolled` pool, or a roll of their dice (Hit Dice). `pool` can name a group. A fact of the moment, not a field, like an event\'s'),
   Obj({ count: Who }, 'How many creatures or objects the who picks right now: "the number of allies you can see within 30 feet"'),
-  Obj({ event: Type.String() }, 'A field of the triggering event, or of the event a `when` tests'),
   Obj({ bonus: Type.Record(Type.String(), Type.Unknown()) },
     'What the creature\'s rules add to a roll with these fields, as an event test\'s `match` names them: {bonus: {roll: "roll:check", skill: "skill:perception"}} is its Wisdom (Perception) bonus. A skill with no ability named uses its own; a field in braces is a pick or the key a `$at` is at'),
   Obj({ if: Predicate, then: Value, else: Value },
@@ -165,7 +166,7 @@ const PredicateDecl = Type.Union([
   Obj({ any: Type.Array(Predicate, { minItems: 1 }) }),
   Obj({ not: Predicate }),
   Obj({ match: Type.Record(Type.String(), Type.Unknown(), { minProperties: 1 }) },
-    'Fields of the thing tested. In a filter, the candidate\'s: {match: {school: "spell-school:evocation", level: 0}}; elsewhere, the creature in question\'s, as a path with no role reads: "a Large or smaller beast" is {match: {creatureType: "creature-type:beast", size: {atMost: "size:large"}}}. A value equals the field, or is in it when the field is a list; a list of values is any of them; an object matches a nested field the same way; {atLeast, atMost} compares a number, or a ranked id such as a size by its rank; a bound {of: role, steps?} is that creature\'s own value of the field, `steps` ranks away ("larger than you" is {atLeast: {of: "self", steps: 1}}); `true` matches any field that is set; {chosen} and {choose} stand for a pick. The fields are checked against the kind\'s schema, a creature\'s outside a filter'),
+    'Fields of the thing tested. In a filter, the candidate\'s: {match: {school: "spell-school:evocation", level: 0}}; elsewhere, the creature in question\'s, as a path with no role reads: "a Large or smaller beast" is {match: {creatureType: "creature-type:beast", size: {atMost: "size:large"}}}. A value equals the field, or is in it when the field is a list; a list of values is any of them; an object matches a nested field the same way; bounds {atLeast, atMost, above, below} compare a number, or a ranked id such as a size by its rank, and each bound is a Value whose paths read as the test\'s do, so "larger than you" is {above: "self.size"} and "of a level you have spell slots for" bounds a spell\'s level by "self.…"; `true` matches any field that is set; {chosen} and {choose} stand for a pick. The fields are checked against the kind\'s schema, a creature\'s outside a filter'),
 
   // Build
   Obj({ class: Type.Union([ClassRef, SubclassRef]) }, 'Has a level in this class, or has this subclass. A level threshold is a `compare`: {compare: "levels.class:cleric", atLeast: 3}'),
@@ -187,7 +188,7 @@ const PredicateDecl = Type.Union([
   Obj({ restricted: RestrictionRef }, 'Is under this restriction: "can\'t speak"'),
   Obj({ defense: Obj({ resist: Opt(AnyId), immune: Opt(AnyId), vulnerable: Opt(AnyId) }) },
     'Has this defense once all its sources combine: "a creature that can\'t be blinded" is {defense: {immune: "condition:blinded"}}'),
-  Obj({ compare: Value, ...Compare, equals: Opt(Type.Union([Type.String(), Type.Number(), Type.Boolean()])) }, 'What a Value reads equals this (a field that holds a flag or an id: "a weapon you have mastered" is {compare: "masteries.{attack.item}", equals: true}), or a number it reads is at least or at most another: "Cleric level 3 or higher" is {compare: "levels.class:cleric", atLeast: 3}; "Strength 13 or higher" is {compare: "abilities.ability:str", atLeast: 13}; "while the item has at least 1 charge" is {compare: "this.pools.charges.current", atLeast: 1}; "half its hit points or fewer" is {compare: "hp.current", atMost: {times: "hp.max", by: 0.5}}. A path with no role reads the creature the test is about'),
+  Obj({ compare: Value, ...Compare, equals: Opt(Type.Union([Type.String(), Type.Number(), Type.Boolean()])) }, 'What a Value reads equals this (a field that holds a flag or an id: "a weapon you have mastered" is {compare: "masteries.{attack.item}", equals: true}), or a number it reads is at least, at most, above, or below another: "Cleric level 3 or higher" is {compare: "levels.class:cleric", atLeast: 3}; "Strength 13 or higher" is {compare: "abilities.ability:str", atLeast: 13}; "while the item has at least 1 charge" is {compare: "this.pools.charges.current", atLeast: 1}; "half its hit points or fewer" is {compare: "hp.current", atMost: {times: "hp.max", by: 0.5}}; "more advantage than disadvantage" is {compare: "event.advantage", above: "event.disadvantage"}. A path with no role reads the creature the test is about'),
 
   // What is happening in play
   Obj({ event: OneOrMany(EventRef), by: Opt(Who), subject: Opt(Who), match: TriggerProps.match },

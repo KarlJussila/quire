@@ -33,9 +33,7 @@
                     "min": [
                       20,
                       {
-                        "divide": {
-                          "event": "distance"
-                        },
+                        "divide": "event.distance",
                         "by": 10,
                         "round": "down"
                       }

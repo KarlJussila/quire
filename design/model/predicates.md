@@ -18,9 +18,9 @@ from three contexts, and the engine does what it can with each:
 | Build | `class` (has a level in the class, or has the subclass), `has` (a feature, feat, spell known, item, state, or condition id; see State; for an item, `match` says how it's carried, by the fields a saved character keeps on it: wearing armor is `{has: "group:armor", match: {worn: true}}`, attuned to and holding this item `{has: "this", match: {attuned: true, held: true}}`, and with no `match`, carrying it at all; `chosen` narrows it to one whose pick is this, as a Circle of the Land druid whose land is the desert is `{has: "feature:druid/circle-of-the-land/circle-of-the-land-spells", chosen: {"land": "Arid"}}`), `proficient`, `spellcaster` (can cast at least one spell). Like every id, theirs take a group, a filter, `"this"`, or `"candidate"` (see "Ids, groups, and filters" below): "a finesse weapon you are proficient with", "an object inscribed with this rune", "a skill you are proficient in", "an item you are attuned to". |
 | Defense | `defense: {resist?, immune?, vulnerable?}`, each an id or a list: the creature has it once all its sources combine. "An attacker that can't be blinded" is `{not: {defense: {immune: "condition:blinded"}}}`. Like size and type, defenses change in play, so this is a named atom, not `match`. `restricted` (is under a `restriction:`, "can't speak") |
 | State | `has` with a state or condition id (matching anything that isA it), with `source: Role` for "grappled by this creature" and "charmed by the source": `{has: "condition:grappled", source: "self"}`. A state is one more thing a creature has, so it uses the same atom as a feature. In a state filter, `lowers` (a list of paths) picks the states whose changes lower one of them: "any reduction to your ability scores" |
-| Value | `{compare: Value, atLeast?, atMost?, equals?}`: any number a Value reads is at least or at most another Value, and a field is read by its path. `equals` tests a worked-out field that holds a flag or an id. `match` tests only the fields an entity stores, so it can't read what the rules work out for a character: "a weapon you have mastered" is `{compare: "masteries.{attack.item}", equals: true}`. "Cleric level 3 or higher" is `{compare: "levels.class:cleric", atLeast: 3}`; character level is `"levels.total"`; "Strength 13 or higher" is `{compare: "abilities.ability:str", atLeast: 13}`; "while the item has at least 1 charge" is `{compare: "pools.charges.current", atLeast: 1}`; "half its hit points or fewer" is `{compare: "hp.current", atMost: {times: "hp.max", by: 0.5}}`; "exhaustion level 3 or higher" reads `{stackLevel}`; challenge rating, speed, and renown or piety read `"cr"`, `"speeds.movement-mode:walk.speed"`, and `"standings.…"`. There is no separate atom per number |
+| Value | `{compare: Value, atLeast?, atMost?, above?, below?, equals?}`: any number a Value reads is at least, at most, above, or below another Value, and a field is read by its path (see "Comparing" below). `equals` tests a worked-out field that holds a flag or an id. `match` tests only the fields an entity stores, so it can't read what the rules work out for a character: "a weapon you have mastered" is `{compare: "masteries.{attack.item}", equals: true}`. "Cleric level 3 or higher" is `{compare: "levels.class:cleric", atLeast: 3}`; character level is `"levels.total"`; "Strength 13 or higher" is `{compare: "abilities.ability:str", atLeast: 13}`; "while the item has at least 1 charge" is `{compare: "pools.charges.current", atLeast: 1}`; "half its hit points or fewer" is `{compare: "hp.current", atMost: {times: "hp.max", by: 0.5}}`; "more advantage than disadvantage" is `{compare: "event.advantage", above: "event.disadvantage"}`; "exhaustion level 3 or higher" reads `{stackLevel}`; challenge rating, speed, and renown or piety read `"cr"`, `"speeds.movement-mode:walk.speed"`, and `"standings.…"`. There is no separate atom per number |
 | Event | `{event, by?, subject?, match?}`, a trigger's shape: true while that event is being handled, or something that happens because of it (a damage roll while its attack resolves). `match` tests the event's fields, which each event declares ([triggers-and-events.md](triggers-and-events.md) "Event fields"). No `by` means anyone, so "your saving throws" says `by: "self"`, and "attack rolls against you" is `{event: "event:roll-made", by: {pool: "any"}, subject: "self", match: {roll: "roll:attack"}}`. See "Event tests" below |
-| Creature or object | `kind` (`creature` or `object`); a creature's own fields are a `match`, as a candidate's are: "a Large or smaller beast" is `{match: {creatureType: "creature-type:beast", size: {atMost: "size:large"}}}`, "larger than you" is `{match: {size: {atLeast: {of: "self", steps: 1}}}}`, "has a fly speed" is `{match: {speeds: {"movement-mode:fly": true}}}` (`{hover: true}` in place of `true`: and can hover with it), and "has blindsight" is `{match: {senses: {"sense:blindsight": true}}}`; `within` (feet, `of` a role or any member of a pool: "within 5 feet of an ally"), `cover` (from a role), `grounded`, `moved` (`{atLeast, toward?, straight?, since?}`: a charge), `perceived` and `perceives` (`{sense?, of?: Role}`), `willing`, `hostile`, `is` (a role: "not you" is `{not: {is: "self"}}`), `turn` (it is this role's turn: "on your turn"). A test no atom can say yet is prose, as anywhere (README "What every field and part takes"): `{prose: {text: "you have a hand free", gap: {category: "test", name: "free-hand"}}}`. `size` compares with `atLeast` and `atMost`, and can compare to a role ("no more than one size larger than you"); hit points and challenge rating are a `compare` (see Number). |
+| Creature or object | `kind` (`creature` or `object`); a creature's own fields are a `match`, as a candidate's are: "a Large or smaller beast" is `{match: {creatureType: "creature-type:beast", size: {atMost: "size:large"}}}`, "larger than you" is `{match: {size: {above: "self.size"}}}`, "has a fly speed" is `{match: {speeds: {"movement-mode:fly": true}}}` (`{hover: true}` in place of `true`: and can hover with it), and "has blindsight" is `{match: {senses: {"sense:blindsight": true}}}`; `within` (feet, `of` a role or any member of a pool: "within 5 feet of an ally"), `cover` (from a role), `grounded`, `moved` (`{atLeast, toward?, straight?, since?}`: a charge), `perceived` and `perceives` (`{sense?, of?: Role}`), `willing`, `hostile`, `is` (a role: "not you" is `{not: {is: "self"}}`), `turn` (it is this role's turn: "on your turn"). A test no atom can say yet is prose, as anywhere (README "What every field and part takes"): `{prose: {text: "you have a hand free", gap: {category: "test", name: "free-hand"}}}`. `size` compares by its rank, to a size or to a role's own ("no more than one size larger than you" is `{atMost: {sum: ["self.size", 1]}}`); hit points and challenge rating are a `compare` (see Number). |
 | Other creature | `{creature: Role, where: Predicate}` evaluates creature atoms against another role: "if you are evil", "while the grappler is within 5 feet" |
 | Activity | over an activity being cast or used: `activity` is one by its key, any activity of an entity by the entity's id (the Attack action runs `{activity: "rule:grappling"}`), or any activity matching a filter, whose `match` reads the activity's stored fields: "the Attack action" is `{activity: {kind: "activity", where: {match: {action: "action:attack"}}}}`, and "a spell that calls for a saving throw" is `{match: {delivery: {save: true}}}` in that `where`. Also `spell` (spell ids, or a spell filter: "an evocation spell" is `{spell: {kind: "spell", where: {match: {school: "spell-school:evocation"}}}}`), `prepared`, `stored` (in a filter, the candidate is held in this pool: "a spell in your spellbook"), and `dealsDamage` (read from the outcomes, nested steps, and the damage type chosen when cast). On a state, `spell` is the spell it came from: Cleansing Touch ends `{kind: "state", where: {spell: {kind: "spell"}}}`. What an activity costs and how it attacks are stored fields, read with `match`: "an activity that costs ki" is `{match: {cost: {resource: "ki"}}}`, "a spell with a casting time of an action" is `{match: {activities: {key: "cast", cost: {resource: "action"}}}}` in a spell filter, and "three melee attacks" is `{match: {delivery: {attack: {range: "melee"}}}}`. The same filter picks activities in `change`'s `of`, `runs`, `grant`, `forbid`, and `compel`. |
 | Choices | `group` (the candidate is in this group, with `for` a class: [vocabulary.md](vocabulary.md) "Groups"), `grantedBy` (the candidate, or the spell being cast, is something this entity gave you: [choices.md](choices.md)) |
@@ -35,8 +35,9 @@ question: each candidate, in a target filter; the recipient, in an outcome's
 
 A test on what is happening has a trigger's shape inside a `when`. The roll
 events' fields are `roll` (with `ability` and `skill`; matches anything that
-isA it), `natural` (a die value or range), `total`, `mode` (advantage or
-disadvantage), `success` (the attack hit, or the save or check succeeded)
+isA it), `natural` (a die value or range), `total`, `advantage` and
+`disadvantage` (how many rules give the roll each), `mode` (what they come
+to: advantage, disadvantage, or neither), `success` (the attack hit, or the save or check succeeded)
 with `margin` ("fails by 5 or more"), `crit` (the attack roll scored a
 critical hit, which is also a success), `attack`, `spell`, `slot`, and
 `against`:
@@ -65,6 +66,27 @@ you haven't attacked a hostile creature since your last turn" is a question
 about the log, so it reuses the trigger grammar instead of a list of flag
 names. The engine may not keep an event log at first; those rules validate
 and stay dormant.
+
+## Comparing
+
+One set of bounds compares every number: `atLeast`, `atMost`, `above`, and
+`below`, the last two strict ("more than", "lower than"). Each bound is a
+Value, so it can read a path or work a number out. The same bounds go in
+three places:
+
+- `compare`, for any Value: `{compare: "levels.class:cleric", atLeast: 3}`;
+- a field in a `match`, for a field of the thing tested: a spell filter's
+  `{match: {level: {atLeast: 1, atMost: "self.spellcasting.class:bard.spellLevel"}}}`;
+- a field in an event test's `match`, for a field of the event:
+  `{match: {natural: {atLeast: 18}}}`.
+
+A path in a bound reads what a path in the test reads (with no role, the
+thing tested), so a spell filter bounds a spell's level by the holder's
+spellcasting with `self.`. A ranked id, such as a size, compares and adds as
+its rank: "larger than you" is `{above: "self.size"}`, and "two or more
+sizes smaller than the grappler" is `{atMost: {sum: ["source.size", -2]}}`.
+`equals` is for a flag or an id, in `compare` only, since a `match` value
+already means "equals".
 
 ## Ids, groups, and filters
 
@@ -109,7 +131,7 @@ without a named atom for it:
   `{match: {weapon: {properties: "weapon-property:finesse"}}}`, and
   Forcebreaker's "a weapon that deals bludgeoning damage" is
   `{match: {weapon: {damage: {type: "damage-type:bludgeoning"}}}}`.
-- `{atLeast, atMost}` compares a number (`{match: {level: {atLeast: 1}}}`);
+- Bounds compare a number, as anywhere (see "Comparing"): `{match: {level: {atLeast: 1}}}`;
   `true` matches any field that is set (`{match: {components: {material:
   true}}}`); `{chosen}` and `{choose}` stand for a pick, as in Magic
   Initiate's `{match: {lists: {chosen: "class"}, level: 0}}`.

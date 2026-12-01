@@ -63,7 +63,7 @@
                     "lists": "class:paladin",
                     "level": {
                       "atLeast": 1,
-                      "atMost": "spellcasting.class:paladin.spellLevel"
+                      "atMost": "self.spellcasting.class:paladin.spellLevel"
                     }
                   }
                 }

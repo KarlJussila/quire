@@ -169,9 +169,7 @@
                   "atLeast": 3
                 },
                 {
-                  "compare": {
-                    "event": "amount"
-                  },
+                  "compare": "event.amount",
                   "atLeast": "hp.max"
                 }
               ]

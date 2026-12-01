@@ -107,9 +107,7 @@
             "intercept": {
               "set": {
                 "$replace": {
-                  "divide": {
-                    "event": "amount"
-                  },
+                  "divide": "event.amount",
                   "by": 2,
                   "round": "down"
                 }

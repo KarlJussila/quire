@@ -194,7 +194,7 @@ spells in the spellbook) is a choice too: `{pool: {resource: "spellbook",
 add: …, store: {choose: …}}, to: "target"}`, with a target that `is` the
 item. The levels' picks are one list, kept in the item's `holds`, so the
 engine sums the choice's `count` over each level of the trigger's class,
-read with `{event: "level"}` (six at the first Wizard level, two at each
+read with `"event.level"` (six at the first Wizard level, two at each
 after). A book that holds fewer is reported, and one that holds more is
 fine (spells copied into it), so long as each is one of the choice's
 options. A character with no such item is told it needs one.

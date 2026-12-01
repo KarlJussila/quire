@@ -84,7 +84,7 @@ test('match: fields are checked against the filtered kind', () => {
   // Outside a filter, a match tests the creature in question's fields.
   const loose = (match: unknown) => ({ ...spell, effects: [{ type: 'change', set: { ac: { $add: 1 } }, when: { match } }] })
   assert.match(checkEntity(loose({ level: 1 }))[0].message, /no field "level"/)
-  assert.deepEqual(checkEntity(loose({ creatureType: 'creature-type:beast', size: { atMost: { of: 'self', steps: 1 } }, tags: 'creature-tag:goblinoid' })), [])
+  assert.deepEqual(checkEntity(loose({ creatureType: 'creature-type:beast', size: { atMost: { sum: ['self.size', 1] } }, tags: 'creature-tag:goblinoid' })), [])
 })
 
 test('change: fields are checked against the changed kind', () => {

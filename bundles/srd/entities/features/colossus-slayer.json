@@ -36,10 +36,8 @@
         "when": {
           "creature": "subject",
           "where": {
-            "not": {
-              "compare": "hp.current",
-              "atLeast": "hp.max"
-            }
+            "compare": "hp.current",
+            "below": "hp.max"
           }
         }
       },

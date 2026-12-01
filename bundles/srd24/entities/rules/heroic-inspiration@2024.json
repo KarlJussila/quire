@@ -54,10 +54,8 @@
         "who": {
           "pool": "ally",
           "where": {
-            "not": {
-              "compare": "pools.heroic-inspiration.current",
-              "atLeast": 1
-            }
+            "compare": "pools.heroic-inspiration.current",
+            "below": 1
           }
         }
       },

@@ -196,6 +196,10 @@ test('a roll lists its advantage, critical range, and least die, and what holds 
   // Restrained gives disadvantage on Dexterity saves; with Danger Sense's advantage, the two cancel
   const held = workOut(load(ilsa.bundles as string[]), { ...barbarian, states: [{ state: 'condition:restrained@2024' }] }).roll({ roll: 'roll:save', ability: 'ability:dex' })
   assert.deepEqual([held.advantage, held.disadvantage, held.mode], [['feature:barbarian/danger-sense@2024'], ['condition:restrained@2024'], undefined])
+  // The combining is core's rule, so a table that plays "more advantage than disadvantage wins" patches it: two to one is advantage.
+  const steady = { ...barbarian, bundles: ['core', 'srd24', 'more-wins'], states: [{ state: 'condition:restrained@2024' }, { state: 'state:sure-footed' }] } as Character
+  const twoToOne = (bundles: string[]) => workOut(loadDirs([...['core', 'srd24'].map(bundleDir), ...bundles]), steady).roll({ roll: 'roll:save', ability: 'ability:dex' }).mode
+  assert.equal(twoToOne([new URL('./fixtures/bundles/more-wins', import.meta.url).pathname]), 'advantage')
   // Not while Incapacitated, which an Unconscious creature is too
   const out = workOut(load(ilsa.bundles as string[]), { ...barbarian, states: [{ state: 'condition:unconscious@2024' }] })
   assert.deepEqual(out.roll({ roll: 'roll:save', ability: 'ability:dex' }).advantage, [])

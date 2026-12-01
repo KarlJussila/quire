@@ -62,8 +62,10 @@
               "match": {
                 "size": {
                   "atMost": {
-                    "of": "source",
-                    "steps": -2
+                    "sum": [
+                      "source.size",
+                      -2
+                    ]
                   }
                 }
               }

@@ -73,9 +73,7 @@
                   }
                 },
                 {
-                  "compare": {
-                    "event": "excess"
-                  },
+                  "compare": "event.excess",
                   "atLeast": "hp.max"
                 }
               ]

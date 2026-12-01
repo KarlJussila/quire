@@ -78,12 +78,7 @@
           },
           {
             "compare": "this.armor.strength",
-            "atLeast": {
-              "sum": [
-                "abilities.ability:str",
-                1
-              ]
-            }
+            "above": "abilities.ability:str"
           }
         ]
       }

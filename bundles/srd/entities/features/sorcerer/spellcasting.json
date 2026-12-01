@@ -98,7 +98,7 @@
                     "lists": "class:sorcerer",
                     "level": {
                       "atLeast": 1,
-                      "atMost": "spellcasting.class:sorcerer.spellLevel"
+                      "atMost": "self.spellcasting.class:sorcerer.spellLevel"
                     }
                   }
                 }

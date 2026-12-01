@@ -592,6 +592,12 @@
                     },
                     "atMost": {
                       "$ref": "#/$defs/Value"
+                    },
+                    "above": {
+                      "$ref": "#/$defs/Value"
+                    },
+                    "below": {
+                      "$ref": "#/$defs/Value"
                     }
                   },
                   "additionalProperties": false
@@ -981,26 +987,6 @@
             {
               "type": "object",
               "required": [
-                "event"
-              ],
-              "properties": {
-                "event": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "$ref": "#/$defs/StandIn"
-                    }
-                  ]
-                }
-              },
-              "additionalProperties": false,
-              "description": "A field of the triggering event, or of the event a `when` tests"
-            },
-            {
-              "type": "object",
-              "required": [
                 "bonus"
               ],
               "properties": {
@@ -1364,7 +1350,7 @@
       "anyOf": [
         {
           "type": "string",
-          "pattern": "^(?!unlimited$)(?:(?:self|this|target|source|subject|actor|candidate)\\.)?[a-z][A-Za-z]*(?:\\.(?:[A-Za-z0-9][A-Za-z0-9/_+:@-]*|\\*|\\{[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)*\\}))*$",
+          "pattern": "^(?!unlimited$)(?:(?:self|this|target|source|subject|actor|candidate|event)\\.)?[a-z][A-Za-z]*(?:\\.(?:[A-Za-z0-9][A-Za-z0-9/_+:@-]*|\\*|\\{[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)*\\}))*$",
           "description": "A field read by its path: \"target.hp.max\"; with no role, the creature in question"
         },
         {
@@ -1557,7 +1543,7 @@
                 }
               },
               "additionalProperties": false,
-              "description": "Fields of the thing tested. In a filter, the candidate's: {match: {school: \"spell-school:evocation\", level: 0}}; elsewhere, the creature in question's, as a path with no role reads: \"a Large or smaller beast\" is {match: {creatureType: \"creature-type:beast\", size: {atMost: \"size:large\"}}}. A value equals the field, or is in it when the field is a list; a list of values is any of them; an object matches a nested field the same way; {atLeast, atMost} compares a number, or a ranked id such as a size by its rank; a bound {of: role, steps?} is that creature's own value of the field, `steps` ranks away (\"larger than you\" is {atLeast: {of: \"self\", steps: 1}}); `true` matches any field that is set; {chosen} and {choose} stand for a pick. The fields are checked against the kind's schema, a creature's outside a filter"
+              "description": "Fields of the thing tested. In a filter, the candidate's: {match: {school: \"spell-school:evocation\", level: 0}}; elsewhere, the creature in question's, as a path with no role reads: \"a Large or smaller beast\" is {match: {creatureType: \"creature-type:beast\", size: {atMost: \"size:large\"}}}. A value equals the field, or is in it when the field is a list; a list of values is any of them; an object matches a nested field the same way; bounds {atLeast, atMost, above, below} compare a number, or a ranked id such as a size by its rank, and each bound is a Value whose paths read as the test's do, so \"larger than you\" is {above: \"self.size\"} and \"of a level you have spell slots for\" bounds a spell's level by \"self.…\"; `true` matches any field that is set; {chosen} and {choose} stand for a pick. The fields are checked against the kind's schema, a creature's outside a filter"
             },
             {
               "type": "object",
@@ -1852,6 +1838,12 @@
                 "atMost": {
                   "$ref": "#/$defs/Value"
                 },
+                "above": {
+                  "$ref": "#/$defs/Value"
+                },
+                "below": {
+                  "$ref": "#/$defs/Value"
+                },
                 "equals": {
                   "anyOf": [
                     {
@@ -1874,7 +1866,7 @@
                 }
               },
               "additionalProperties": false,
-              "description": "What a Value reads equals this (a field that holds a flag or an id: \"a weapon you have mastered\" is {compare: \"masteries.{attack.item}\", equals: true}), or a number it reads is at least or at most another: \"Cleric level 3 or higher\" is {compare: \"levels.class:cleric\", atLeast: 3}; \"Strength 13 or higher\" is {compare: \"abilities.ability:str\", atLeast: 13}; \"while the item has at least 1 charge\" is {compare: \"this.pools.charges.current\", atLeast: 1}; \"half its hit points or fewer\" is {compare: \"hp.current\", atMost: {times: \"hp.max\", by: 0.5}}. A path with no role reads the creature the test is about"
+              "description": "What a Value reads equals this (a field that holds a flag or an id: \"a weapon you have mastered\" is {compare: \"masteries.{attack.item}\", equals: true}), or a number it reads is at least, at most, above, or below another: \"Cleric level 3 or higher\" is {compare: \"levels.class:cleric\", atLeast: 3}; \"Strength 13 or higher\" is {compare: \"abilities.ability:str\", atLeast: 13}; \"while the item has at least 1 charge\" is {compare: \"this.pools.charges.current\", atLeast: 1}; \"half its hit points or fewer\" is {compare: \"hp.current\", atMost: {times: \"hp.max\", by: 0.5}}; \"more advantage than disadvantage\" is {compare: \"event.advantage\", above: \"event.disadvantage\"}. A path with no role reads the creature the test is about"
             },
             {
               "type": "object",
@@ -5253,6 +5245,12 @@
                                 },
                                 "atMost": {
                                   "$ref": "#/$defs/Value"
+                                },
+                                "above": {
+                                  "$ref": "#/$defs/Value"
+                                },
+                                "below": {
+                                  "$ref": "#/$defs/Value"
                                 }
                               },
                               "additionalProperties": false
@@ -5592,6 +5590,12 @@
                                                       "$ref": "#/$defs/Value"
                                                     },
                                                     "atMost": {
+                                                      "$ref": "#/$defs/Value"
+                                                    },
+                                                    "above": {
+                                                      "$ref": "#/$defs/Value"
+                                                    },
+                                                    "below": {
                                                       "$ref": "#/$defs/Value"
                                                     }
                                                   },
@@ -6363,6 +6367,12 @@
                                 },
                                 "atMost": {
                                   "$ref": "#/$defs/Value"
+                                },
+                                "above": {
+                                  "$ref": "#/$defs/Value"
+                                },
+                                "below": {
+                                  "$ref": "#/$defs/Value"
                                 }
                               },
                               "additionalProperties": false
@@ -6702,6 +6712,12 @@
                                                       "$ref": "#/$defs/Value"
                                                     },
                                                     "atMost": {
+                                                      "$ref": "#/$defs/Value"
+                                                    },
+                                                    "above": {
+                                                      "$ref": "#/$defs/Value"
+                                                    },
+                                                    "below": {
                                                       "$ref": "#/$defs/Value"
                                                     }
                                                   },
@@ -25404,26 +25420,6 @@
               },
               "additionalProperties": false,
               "description": "How many creatures or objects the who picks right now: \"the number of allies you can see within 30 feet\""
-            },
-            {
-              "type": "object",
-              "required": [
-                "event"
-              ],
-              "properties": {
-                "event": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "$ref": "#/$defs/StandIn"
-                    }
-                  ]
-                }
-              },
-              "additionalProperties": false,
-              "description": "A field of the triggering event, or of the event a `when` tests"
             },
             {
               "type": "object",

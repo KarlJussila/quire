@@ -8,7 +8,7 @@
 // and listed in `unevaluated`, so the list shows what the engine has still to learn.
 
 import { resolve, matches, type Catalog, type Entity } from './load.ts'
-import { fitsPattern, applyPatch } from './patch.ts'
+import { fitsPattern, applyPatch, isBounds, within } from './patch.ts'
 
 type O = Record<string, unknown>
 const plain = (v: unknown): v is O => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -110,7 +110,7 @@ export interface Roll {
   /** The rules that give the roll advantage, and those that give it disadvantage. */
   advantage: string[]
   disadvantage: string[]
-  /** How the d20 is rolled once those combine: any number of either counts as one, and having both cancels. */
+  /** How the d20 is rolled once those combine, as the loaded rules say (core's rule:combining-advantage-and-disadvantage). */
   mode?: 'advantage' | 'disadvantage'
   /** The lowest die that is a critical hit, when a rule lowers it from 20. */
   criticalMinimum?: number
@@ -261,6 +261,7 @@ interface Write {
 const DICE = /^\d*d\d+([+-]\d+)?$/
 const PATH = /^[a-z][A-Za-z]*(\.|$)/
 const ROLES = ['this', 'target', 'source', 'subject', 'actor', 'candidate']
+const BOUND = { atLeast: true, atMost: true, above: true, below: true }
 const untagged = (id: string) => id.replace(/@\d{4}$/, '')
 /** How many times the proficiency bonus counts at each level of proficiency. */
 const TIMES: Record<string, number> = { proficient: 1, expertise: 2, half: 0.5 }
@@ -335,7 +336,13 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       return holder.picks[key]
     }
     return Object.fromEntries(Object.entries(pattern).map(([k, v]) => [k,
-      (k === 'atLeast' || k === 'atMost') && typeof v !== 'number' && holder ? number(v, holder) : bounded(v, holder)]))
+      isBounds(pattern) && k in BOUND && typeof v !== 'number' && holder ? candidateBound(v, holder) : bounded(v, holder)]))
+  }
+  /** A filter's bound, worked out for the holder. A path with no role reads the candidate, as in any test, which only
+   *  the candidate shows: "of a level you have spell slots for" bounds by "self.…". */
+  const candidateBound = (v: unknown, holder: Gained): number => {
+    if (typeof v === 'string' && PATH.test(v) && !/^(self|event)\./.test(v)) throw new Unknown(`a bound \`${v}\` read from each candidate`)
+    return number(v, holder)
   }
   /** A spell with the lists the character's rules add it to: a spell a patron adds to the Warlock list is a Warlock spell for them. */
   let listing = false
@@ -812,8 +819,13 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   const memo = new Map<string, unknown>()
   const reading = new Set<string>()
 
+  /** A ranked id, such as a size, as a number: its rank. Anything else as it is. */
+  const ranked = (x: unknown): unknown => {
+    const rank = typeof x === 'string' && x.includes(':') ? resolve(catalog, x)?.entity.rank : undefined
+    return typeof rank === 'number' ? rank : x
+  }
   const number = (v: unknown, holder: Gained): number => {
-    const n = value(v, holder)
+    const n = ranked(value(v, holder))
     if (n === undefined && typeof v === 'string') return 0 // a path that reads nothing counts as 0, as a missing field does for `$add`
     if (typeof n !== 'number') throw new Unknown(`a number from ${JSON.stringify(v).slice(0, 60)}`)
     return n
@@ -867,6 +879,12 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       if (at === undefined) throw new Unknown(`\`${v}\`, which ${(holder.item ?? holder.entity).id} doesn't have`)
       return typeof at === 'number' ? at : value(at, holder)
     }
+    if (typeof v === 'string' && v.startsWith('event.')) {
+      // A field of the event being handled: the damage taken, the level a level gained reaches.
+      const x = v.split('.').slice(1).reduce<unknown>((at, s) => (plain(at) ? at[s] : undefined), holder.event)
+      if (x === undefined) throw new Unknown(`\`${v}\`, which only the event shows`)
+      return x
+    }
     if (typeof v === 'string' && v.includes('{')) {
       // A segment in braces is a pick, a field of the roll being tested, or the key a `$at` is at
       let missing = false
@@ -890,7 +908,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     }
     if ('sum' in v && Array.isArray(v.sum)) {
       // Dice stay dice, with the numbers added up after them: "1d6+3"
-      const parts = v.sum.map((x) => value(x, holder) ?? 0)
+      const parts = v.sum.map((x) => ranked(value(x, holder)) ?? 0)
       const n = parts.filter((x) => typeof x === 'number').reduce<number>((a, x) => a + x, 0)
       const dice = parts.filter((x) => typeof x === 'string' && DICE.test(x))
       if (dice.length + parts.filter((x) => typeof x === 'number').length !== parts.length) throw new Unknown(`a sum of ${JSON.stringify(v.sum).slice(0, 60)}`)
@@ -981,12 +999,6 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       if (typeof x !== 'number') throw new Unknown(`the number rolled on the ${v.pool} spent, which only using it shows`)
       return x
     }
-    // A field of the event a triggered rule answers: the level a level gained reaches.
-    if (typeof v.event === 'string' && Object.keys(v).length === 1) {
-      const x = holder.event?.[v.event]
-      if (x === undefined) throw new Unknown(`the event's ${v.event}, which only the event shows`)
-      return x
-    }
     throw new Unknown(`the value {${Object.keys(v).join(', ')}}`)
   }
 
@@ -1016,9 +1028,9 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       // A field the entity doesn't have passes no comparison: armor with no Strength requirement.
       if (typeof p.compare === 'string' && p.compare.startsWith('this.') && thisField(p.compare, holder) === undefined) return false
       if (p.equals !== undefined) return value(p.compare, holder) === p.equals
-      const own = typeof p.compare === 'string' && PATH.test(p.compare) && !p.compare.includes('{') && !p.compare.startsWith('this.') ? without(p.compare, holder) : undefined
+      const own = typeof p.compare === 'string' && PATH.test(p.compare) && !p.compare.includes('{') && !/^(this|event)\./.test(p.compare) ? ranked(without(p.compare, holder)) : undefined
       const n = typeof own === 'number' ? own : number(p.compare, holder)
-      return (p.atLeast === undefined || n >= number(p.atLeast, holder)) && (p.atMost === undefined || n <= number(p.atMost, holder))
+      return within(n, Object.fromEntries(Object.keys(BOUND).filter((b) => p[b] !== undefined).map((b) => [b, number(p[b], holder)])))
     }
     if ('has' in p && (p.chosen === undefined || plain(p.chosen)) && p.source === undefined) {
       const refs = list(p.has)
@@ -1044,9 +1056,11 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     if ('class' in p && typeof p.class === 'string' && p.class.startsWith('class:')) return (levels[untagged(p.class)] ?? 0) > 0
     if ('match' in p && plain(p.match) && !('event' in p)) {
       return Object.entries(p.match).every(([field, pattern]) => {
-        if (plain(pattern) && !('atLeast' in pattern || 'atMost' in pattern)) throw new Unknown(`a match on \`${field}\` by its parts`)
-        if (plain(pattern) && [pattern.atLeast, pattern.atMost].some((b) => b !== undefined && typeof b !== 'number'))
-          throw new Unknown(`a match on \`${field}\` by rank`)
+        if (plain(pattern) && !isBounds(pattern)) throw new Unknown(`a match on \`${field}\` by its parts`)
+        if (isBounds(pattern)) {
+          const n = ranked(without(field, holder))
+          return typeof n === 'number' && within(n, Object.fromEntries(Object.entries(pattern).map(([b, x]) => [b, number(x, holder)])))
+        }
         return fitsPattern(without(field, holder), pattern)
       })
     }
@@ -1064,6 +1078,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         }
         if (pattern === true) return have !== undefined
         if (plain(pattern) && field === 'attack') return plain(have) && withAttack(have, pattern, holder)
+        if (isBounds(pattern)) return typeof have === 'number' && within(have, Object.fromEntries(Object.entries(pattern).map(([b, x]) => [b, number(x, holder)])))
         if (plain(pattern)) return false // a part of the roll the sheet doesn't have
         return list(pattern).some((want) => typeof want === 'string' && typeof have === 'string' ? isA(have, want) : want === have)
       })
@@ -1232,6 +1247,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     sheetRolls.add(event)
     const out: Roll = { total: 0, parts: [], advantage: [], disadvantage: [], dice: [], conditional: [], ...typeof fields.ability === 'string' && { ability: fields.ability } }
     const said = (v: unknown) => (typeof v === 'number' || typeof v === 'string' && /^\d*d\d+$/.test(v) ? String(v) : 'a number')
+    // What the advantage and disadvantage come to is a rule's to say, once every rule giving either is counted.
+    const modes: { g: Gained; effect: O }[] = []
     for (const g of gained)
       for (const effect of effectsOf(g)) {
         if (!plain(effect) || effect.to !== undefined) continue
@@ -1260,6 +1277,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         } else if (effect.type === 'die-mod') {
           const { type, when, key, ...how } = effect
           say = diceSaid(how); apply = () => out.dice.push({ id: g.id, ...how })
+        } else if (effect.type === 'change' && effect.of === 'event' && plain(effect.set) && 'mode' in effect.set) {
+          modes.push({ g, effect })
         } else if (effect.type === 'change' && effect.of === 'event' && plain(effect.set)) {
           const { total, die, criticalMinimum: crit } = effect.set
           if (plain(total) && ('$add' in total || '$subtract' in total)) {
@@ -1293,8 +1312,12 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
           finally { aboutRoll = false }
         }
       }
-    if (out.advantage.length && !out.disadvantage.length) out.mode = 'advantage'
-    if (out.disadvantage.length && !out.advantage.length) out.mode = 'disadvantage'
+    Object.assign(event, { advantage: out.advantage.length, disadvantage: out.disadvantage.length })
+    for (const { g, effect } of modes) {
+      const mode = (effect.set as O).mode
+      try { if ((mode === 'advantage' || mode === 'disadvantage') && (effect.when === undefined || test(effect.when, { ...g, event }))) out.mode = mode }
+      catch (e) { if (!(e instanceof Unknown)) throw e }
+    }
     return out
   }
   /** The abilities a roll may use: the one it names, and any a rule lets stand in for it on such a roll. */

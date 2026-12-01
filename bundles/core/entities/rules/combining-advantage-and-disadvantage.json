@@ -1,0 +1,60 @@
+{
+  "id": "rule:combining-advantage-and-disadvantage",
+  "name": "Combining Advantage and Disadvantage",
+  "source": {
+    "book": "core"
+  },
+  "text": {
+    "plain": "A roll has advantage when at least one rule gives it advantage and none gives it disadvantage, and disadvantage the other way round. Any number of either counts as one, and having both cancels. A table that plays it another way replaces this rule: \"more advantage than disadvantage wins\" compares the two counts with `above`."
+  },
+  "group": "group:combat",
+  "appliesTo": {
+    "pool": "any"
+  },
+  "effects": [
+    {
+      "type": "change",
+      "of": "event",
+      "set": {
+        "mode": "advantage"
+      },
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-made"
+          },
+          {
+            "compare": "event.advantage",
+            "atLeast": 1
+          },
+          {
+            "compare": "event.disadvantage",
+            "equals": 0
+          }
+        ]
+      }
+    },
+    {
+      "type": "change",
+      "of": "event",
+      "set": {
+        "mode": "disadvantage"
+      },
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-made"
+          },
+          {
+            "compare": "event.disadvantage",
+            "atLeast": 1
+          },
+          {
+            "compare": "event.advantage",
+            "equals": 0
+          }
+        ]
+      }
+    }
+  ]
+}

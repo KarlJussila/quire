@@ -1,0 +1,21 @@
+{
+  "id": "state:sure-footed",
+  "name": "Sure-Footed",
+  "source": {
+    "book": "homebrew"
+  },
+  "effects": [
+    {
+      "type": "roll-mod",
+      "mode": "advantage",
+      "when": {
+        "event": "event:roll-made",
+        "by": "self",
+        "match": {
+          "roll": "roll:save",
+          "ability": "ability:dex"
+        }
+      }
+    }
+  ]
+}

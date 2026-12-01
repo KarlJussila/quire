@@ -20,12 +20,8 @@
           "remaining": 0
         },
         "when": {
-          "not": {
-            "compare": {
-              "event": "excess"
-            },
-            "atLeast": "hp.max"
-          }
+          "compare": "event.excess",
+          "below": "hp.max"
         }
       },
       "uses": {

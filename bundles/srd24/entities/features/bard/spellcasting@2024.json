@@ -121,7 +121,7 @@
                     "lists": "class:bard",
                     "level": {
                       "atLeast": 1,
-                      "atMost": "spellcasting.class:bard.spellLevel"
+                      "atMost": "self.spellcasting.class:bard.spellLevel"
                     }
                   }
                 }

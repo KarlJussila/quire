@@ -126,9 +126,7 @@
             "resource": "spellbook",
             "add": {
               "if": {
-                "compare": {
-                  "event": "level"
-                },
+                "compare": "event.level",
                 "atMost": 1
               },
               "then": 6,
@@ -140,9 +138,7 @@
                 "name": "Spells to Add",
                 "count": {
                   "if": {
-                    "compare": {
-                      "event": "level"
-                    },
+                    "compare": "event.level",
                     "atMost": 1
                   },
                   "then": 6,
@@ -157,7 +153,7 @@
                         "lists": "class:wizard",
                         "level": {
                           "atLeast": 1,
-                          "atMost": "spellcasting.class:wizard.spellLevel"
+                          "atMost": "self.spellcasting.class:wizard.spellLevel"
                         }
                       }
                     }

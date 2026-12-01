@@ -65,7 +65,7 @@
                     "lists": "class:ranger",
                     "level": {
                       "atLeast": 1,
-                      "atMost": "spellcasting.class:ranger.spellLevel"
+                      "atMost": "self.spellcasting.class:ranger.spellLevel"
                     }
                   }
                 }

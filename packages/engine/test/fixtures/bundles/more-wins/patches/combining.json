@@ -1,0 +1,52 @@
+{
+  "source": {
+    "book": "homebrew"
+  },
+  "patches": [
+    {
+      "target": "rule:combining-advantage-and-disadvantage",
+      "set": {
+        "effects": {
+          "$replace": [
+            {
+              "type": "change",
+              "of": "event",
+              "set": {
+                "mode": "advantage"
+              },
+              "when": {
+                "all": [
+                  {
+                    "event": "event:roll-made"
+                  },
+                  {
+                    "compare": "event.advantage",
+                    "above": "event.disadvantage"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "change",
+              "of": "event",
+              "set": {
+                "mode": "disadvantage"
+              },
+              "when": {
+                "all": [
+                  {
+                    "event": "event:roll-made"
+                  },
+                  {
+                    "compare": "event.disadvantage",
+                    "above": "event.advantage"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

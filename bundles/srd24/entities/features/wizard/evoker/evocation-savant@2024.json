@@ -117,7 +117,7 @@
                           "school": "spell-school:evocation",
                           "level": {
                             "atLeast": 1,
-                            "atMost": "spellcasting.class:wizard.spellLevel"
+                            "atMost": "self.spellcasting.class:wizard.spellLevel"
                           }
                         }
                       }

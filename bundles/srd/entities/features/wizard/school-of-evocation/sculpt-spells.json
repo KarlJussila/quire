@@ -32,9 +32,7 @@
           "atMost": {
             "sum": [
               1,
-              {
-                "event": "slot"
-              }
+              "event.slot"
             ]
           }
         },

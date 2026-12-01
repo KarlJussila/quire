@@ -396,6 +396,8 @@ export function assemble(read: Bundle[], options: LoadOptions = {}, unread: Find
       const reader = (e.entity.appliesTo as { pool?: string } | undefined)?.pool === 'object' ? { id: 'item:any' } : e.entity
       // A path through every entry (`classes.*.*.hp`) is stored when the field it enters is.
       if (storedPath(p.split('.*')[0], reader)) continue
+      // A field of the event being handled is the event's, which its `payload` declares.
+      if (p.startsWith('event.')) continue
       const key = p.replace(/^(self|this|target|source|subject|actor|candidate)\./, '')
       if (supplies(computed, key)) continue
       const r = readers.get(key)

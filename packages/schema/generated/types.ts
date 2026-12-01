@@ -52,8 +52,6 @@ facet: "spent"
 } | {
 count: Who
 } | {
-event: string
-} | {
 bonus: {
 /**
  * This interface was referenced by `undefined`'s JSON-Schema definition
@@ -206,6 +204,8 @@ vulnerable?: string
 compare: Value
 atLeast?: Value
 atMost?: Value
+above?: Value
+below?: Value
 equals?: (string | number | boolean)
 } | {
 event: (string | [string, ...(string)[]])
@@ -358,8 +358,6 @@ pool: string
 facet: "spent"
 } | {
 count: Who
-} | {
-event: string
 } | {
 bonus: {
 /**
@@ -1744,6 +1742,8 @@ name: string
 count?: (Value | {
 atLeast?: Value
 atMost?: Value
+above?: Value
+below?: Value
 })
 /**
  * @minItems 1
@@ -1868,6 +1868,8 @@ count?: Value
 count?: (Value | {
 atLeast?: Value
 atMost?: Value
+above?: Value
+below?: Value
 } | "all")
 select?: ("chosen" | "nearest" | "random")
 distinct?: boolean
@@ -1938,6 +1940,8 @@ name: string
 count?: (Value | {
 atLeast?: Value
 atMost?: Value
+above?: Value
+below?: Value
 })
 /**
  * @minItems 1
@@ -2200,6 +2204,8 @@ count?: Value
 count?: (Value | {
 atLeast?: Value
 atMost?: Value
+above?: Value
+below?: Value
 } | "all")
 select?: ("chosen" | "nearest" | "random")
 distinct?: boolean
@@ -2270,6 +2276,8 @@ name: string
 count?: (Value | {
 atLeast?: Value
 atMost?: Value
+above?: Value
+below?: Value
 })
 /**
  * @minItems 1

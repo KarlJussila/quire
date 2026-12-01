@@ -7,12 +7,10 @@
   "ends": [
     {
       "becomes": {
-        "not": {
-          "compare": "hp.current",
-          "atMost": {
-            "times": "hp.max",
-            "by": 0.5
-          }
+        "compare": "hp.current",
+        "above": {
+          "times": "hp.max",
+          "by": 0.5
         }
       },
       "subject": "self"

@@ -90,7 +90,7 @@
                     "lists": "class:cleric",
                     "level": {
                       "atLeast": 1,
-                      "atMost": "spellcasting.class:cleric.spellLevel"
+                      "atMost": "self.spellcasting.class:cleric.spellLevel"
                     }
                   }
                 }

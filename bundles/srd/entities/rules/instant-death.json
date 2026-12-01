@@ -31,9 +31,7 @@
             "kill": {},
             "to": "self",
             "when": {
-              "compare": {
-                "event": "excess"
-              },
+              "compare": "event.excess",
               "atLeast": "hp.max"
             }
           }

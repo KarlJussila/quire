@@ -78,8 +78,10 @@
                 "match": {
                   "size": {
                     "atMost": {
-                      "of": "self",
-                      "steps": 1
+                      "sum": [
+                        "self.size",
+                        1
+                      ]
                     }
                   }
                 }
@@ -153,8 +155,10 @@
                 "match": {
                   "size": {
                     "atMost": {
-                      "of": "self",
-                      "steps": 1
+                      "sum": [
+                        "self.size",
+                        1
+                      ]
                     }
                   }
                 }
