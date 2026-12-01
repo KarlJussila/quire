@@ -4,6 +4,9 @@
   --paper:#f4ede0; --paper-edge:#e6dccb; --paper-deep:#d7cab5;
   --ink:#2b2420; --ink-2:#4e423a; --muted:#6b5d52; --faint:#9a8b7c;
   --rule:#cbbda7; --rule-soft:#e3d8c6;
+  /* Sealing wax: vermilion on the cream page */
+  --wax-hi:#c9573a; --wax:#a3321d; --wax-lo:#7e2413; --wax-edge:#6f1f10; --wax-well:#8f2916; --wax-shade:#5e190c; --wax-lit:#d2654a;
+  --wax-lip:rgba(255,196,170,.28); --wax-shadow:rgba(60,24,12,.4);
   --rubric:#a3321d; --blue:#1f4c86; --blue-soft:color-mix(in srgb,var(--blue) 9%,transparent);
   --ribbon:#6b2a1f; --desk-1:#3a2d25; --desk-2:#16110e;
   --card:#fbf6ec; --ok:#2f6b3a; --bad:#a3321d;
@@ -21,6 +24,9 @@
   --ink:#e8e4ec; --ink-2:#cfc8d4; --muted:#a99db0; --faint:#7f7387;
   --ink-body:#dad4df; --ink-head:#f2eef5; --ink-soft:#8f8396;
   --rule:#4a3c4c; --rule-soft:#382d3a; --rule-strong:#6a5a6c; --edge:#877a8b;
+  /* Sealing wax in garnet, the ribbons' colour, and matte: a flatter fall of light and almost no shine on its lip */
+  --wax-hi:#7d2a4b; --wax:#6b2340; --wax-lo:#521a31; --wax-edge:#3a1122; --wax-well:#5e1e38; --wax-shade:#3a1122; --wax-lit:#c27a95;
+  --wax-lip:rgba(246,214,226,.08); --wax-shadow:rgba(0,0,0,.5);
   --rubric:#e58fa8; --bad:#e58fa8; --blue:#a9c0ec; --ok:#a6cf9e;
   --ribbon:#6b2340; --ribbon-on:#a3365f; --ribbon-on-ink:#f6eef3; --card:#342836;
   --desk-1:#170f18; --desk-mid:#100b11; --desk-2:#080509; --on-accent:#1f1720; --bar:#3d2f3f; --bar-ink:#e8e4ec;
@@ -113,17 +119,17 @@ input.line::placeholder{color:var(--faint)}
 .seal:hover .wax{stroke:var(--rubric);stroke-dasharray:none}
 .seal:hover .lit{stroke:var(--rubric);opacity:.75}
 .seal:hover .lit circle{fill:var(--rubric)}
-.seal .w0{stop-color:#c9573a}
-.seal .w1{stop-color:var(--rubric)}
-.seal .w2{stop-color:#7e2413}
-.seal.on .wax{fill:url(#sealWax);stroke:#6f1f10;stroke-width:.8;stroke-dasharray:none;filter:drop-shadow(0 1.5px 1.2px rgba(60,24,12,.4))}
-.seal.on .well{display:block;fill:#8f2916;stroke:#6a1d0f;stroke-width:.9}
-.seal.on .lip{display:block;fill:none;stroke:rgba(255,196,170,.28);stroke-width:.8}
-.seal.on .shade{display:block;stroke:#5e190c;transform:translate(.6px,.7px)}
-.seal.on .shade circle{fill:#5e190c}
-.seal.on .lit{stroke:#d2654a;opacity:1}
-.seal.on .lit circle{fill:#d2654a}
-.seal.on:hover .wax{filter:drop-shadow(0 2px 2px rgba(60,24,12,.45)) brightness(1.06)}
+.seal .w0{stop-color:var(--wax-hi)}
+.seal .w1{stop-color:var(--wax)}
+.seal .w2{stop-color:var(--wax-lo)}
+.seal.on .wax{fill:url(#sealWax);stroke:var(--wax-edge);stroke-width:.8;stroke-dasharray:none;filter:drop-shadow(0 1.5px 1.2px var(--wax-shadow))}
+.seal.on .well{display:block;fill:var(--wax-well);stroke:var(--wax-edge);stroke-width:.9}
+.seal.on .lip{display:block;fill:none;stroke:var(--wax-lip);stroke-width:.8}
+.seal.on .shade{display:block;stroke:var(--wax-shade);transform:translate(.6px,.7px)}
+.seal.on .shade circle{fill:var(--wax-shade)}
+.seal.on .lit{stroke:var(--wax-lit);opacity:1}
+.seal.on .lit circle{fill:var(--wax-lit)}
+.seal.on:hover .wax{filter:drop-shadow(0 2px 2px var(--wax-shadow)) brightness(1.06)}
 .seal:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 /* Its label folds a word to a line beside the pip, no taller than the name, so a long one never pushes onto a line
    of its own. */

@@ -254,11 +254,11 @@
   .ptabs button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 
   /* The campfire by the name, which opens the rests */
-  .fire{all:unset;cursor:pointer;flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:50%}
-  .fire svg{width:26px;height:26px;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-  .fire .flame{stroke:var(--rubric);fill:color-mix(in srgb,var(--rubric) 14%,transparent)}
-  .fire .logs{stroke:var(--ink-2);stroke-width:2.2}
-  .fire:hover{background:color-mix(in srgb,var(--rubric) 8%,transparent)}
+  /* A button like the sheet's others: framed in ink, and inked in when pressed. */
+  .fire{all:unset;cursor:pointer;flex:none;box-sizing:border-box;width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--ink);border-radius:2px;color:var(--ink)}
+  .fire svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .fire .logs{stroke-width:2.1}
+  .fire:hover,.fire:active{background:var(--ink);color:var(--paper)}
   .fire:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
   /* The Skills tab opens on the proficiency bonus */
   .pbonus{display:flex;align-items:baseline;gap:8px;margin:0 0 12px}
