@@ -19,6 +19,8 @@ export interface Ui {
   pick: Record<string, string>
   /** A rest being taken: what it will change, then what it changed and what it makes available. */
   rest?: RestUi
+  /** The narrow sheet's rests, opened from the campfire by the name: the rests, and what they spend. */
+  resting?: boolean
 }
 
 export interface RestUi {
@@ -150,7 +152,7 @@ const restBtns = (s: Sheet) => s.rests.length ? `<span class="rests">${s.rests.m
 /** A rest: what taking it will change, then what it changed and what it lets the character do now. */
 export function restDialog(s: Sheet, ui: Ui): string {
   const r = ui.rest
-  if (!r) return ''
+  if (!r) return ui.resting ? restChoice(s) : ''
   const list = (xs: string[]) => xs.length ? `<ul class="chg">${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''
   const offers = r.done ? r.offered.map((o) => `<div class="offer"><span class="k">${esc(o.name)}</span>${o.pools.length ? o.pools.map((p) => `<button class="btn" data-act="offer" data-from="${esc(o.from)}" data-a="${esc(o.activity)}" data-pool="${esc(p.key)}" ${p.current ? '' : 'disabled'}>${esc(p.die ?? 'Use')} <span class="ab">${p.current} left</span></button>`).join('') : `<button class="btn" data-act="offer" data-from="${esc(o.from)}" data-a="${esc(o.activity)}">Use</button>`}</div>`).join('') : ''
   return `<div class="scrim" data-act="restClose"></div><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="restTitle">
@@ -160,6 +162,15 @@ export function restDialog(s: Sheet, ui: Ui): string {
   ${r.done ? offers : r.offered.length ? `<p class="small">Then you can spend:</p><ul class="chg">${r.offered.map((o) => `<li>${esc(o.name)}${o.pools.length ? ` <span class="ab">${esc(o.pools.map((p) => `${p.die ? `${p.die}, ` : ''}${p.current} left`).join(' · '))}</span>` : ''}</li>`).join('')}</ul>` : ''}
   ${r.left.length ? `<p class="small">To do by hand:</p>${list(r.left)}` : ''}
   <div class="foot">${r.done ? '<button class="btn" data-act="restClose">Done</button>' : `<button class="btn quiet" data-act="restClose">Cancel</button><button class="btn" data-act="restTake">${esc(r.name)}</button>`}</div></div>`
+}
+
+/** The narrow sheet's rests: what they spend (Hit Dice) with what's left, then a rest to take. */
+const restChoice = (s: Sheet) => {
+  const spent = s.pools.filter((p) => p.shown && !p.now && !deathSaves.includes(p.key))
+  return `<div class="scrim" data-act="restClose"></div><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="restTitle">
+  <h3 id="restTitle">Rest<button class="x" data-act="restClose" aria-label="Close">×</button></h3>
+  ${spent.length ? `<div class="rpools">${spent.map(headPool).join('')}</div>` : ''}
+  <div class="foot">${s.rests.map((r) => `<button class="btn" data-act="rest" data-id="${esc(r.id)}" data-k="${esc(r.key)}">${esc(r.label)}</button>`).join('')}</div></div>`
 }
 
 // Right page --------------------------------------------------------------------------------
@@ -378,7 +389,8 @@ export function right(s: Sheet, ui: Ui): string {
 
 // The phone ------------------------------------------------------------------------------------
 // A head that stays at the top: the name, the vitals, the abilities, the conditions, and the tabs. The open tab scrolls
-// beneath it. The Skills tab holds what the book's left page has below the abilities.
+// beneath it. The Skills tab holds what the book's left page has below the abilities, except the rests and the Hit
+// Dice they spend, which a campfire by the name opens.
 
 /** Hit points between − and +. A tap on either opens the phone's own number pad in the cell, where the typed number
  *  takes the hit points' place until it is applied or cancelled. At 0 hit points the death saves take the number's place. */
@@ -407,7 +419,7 @@ export function phoneHead(s: Sheet, ui: Ui, two = false): string {
   </div>`
   // Each ability on a card: its name, then the check, the score, and the save, each roll labelled beneath its number.
   const abil = `<div class="pab">${s.abilities.map((a) => `<div class="au"><span class="k">${esc(a.name)}</span><div class="ar">${rollBtn(a.check, `${a.name} check`, 'cv', 'Check')}<span class="asc">${num(a.score)}</span>${rollBtn(a.save, `${a.name} save`, `cv${a.saveProficient ? ' p' : ''}`, 'Save')}</div></div>`).join('')}</div>`
-  const head = `<div class="nameln"><h1>${esc(s.name)}</h1>${now.map(headPool).join('')}${s.inspiration ? seal(s.inspiration) : ''}</div>
+  const head = `<div class="nameln"><h1>${esc(s.name)}</h1>${now.map(headPool).join('')}${s.rests.length ? campfire : ''}${s.inspiration ? seal(s.inspiration) : ''}</div>
   <p class="ident">${esc(s.ident)}</p>${vitals}${abil}
   <div class="conds" id="conds" role="group" aria-label="Conditions">${condList(s)}</div>
   ${two ? phoneSkills(s) : ptabs(s, ui, true)}`
@@ -415,17 +427,20 @@ export function phoneHead(s: Sheet, ui: Ui, two = false): string {
   return two ? `<div class="lin" id="lin">${head}</div>` : head
 }
 
+/** A campfire by the name opens the rests. */
+const campfire = `<button class="fire" data-act="resting" aria-label="Rest" title="Rest"><svg viewBox="0 0 24 24" aria-hidden="true">
+  <path class="flame" d="M12 2.8c.6 2.7 4.3 4.5 4.3 8.3a4.3 4.3 0 0 1-8.6 0c0-2 1.1-3.3 2.1-4.2.2 1.5 1 2.5 2.2 2.8-.8-2.1-.9-4.6 0-6.9z"/>
+  <path class="logs" d="M4 21l16-4.2M4 16.8L20 21"/></svg></button>`
+
 /** The phone's tabs: Skills is one on a single page, and on two pages it has the left page to itself. */
 const ptabs = (s: Sheet, ui: Ui, skills: boolean) => {
   const tabs = TABS.filter((t) => (t[0] !== 'character' || skills) && (t[0] !== 'spells' || s.spells.length))
   return `<nav class="ptabs" role="tablist" aria-label="Sheet sections">${tabs.map(([id, l]) => `<button role="tab" id="tab-${id}" aria-controls="panel" aria-selected="${ui.tab === id}" tabindex="${ui.tab === id ? 0 : -1}" data-act="tab" data-t="${id}">${id === 'character' ? 'Skills' : l}</button>`).join('')}</nav>`
 }
 
-// The Skills tab: the rests and what they spend, the proficiency bonus, then the skills, senses, and defenses.
+// The Skills tab: the proficiency bonus, then the skills, senses, and defenses.
 const phoneSkills = (s: Sheet) => {
-  const shown = s.pools.filter((p) => p.shown && !p.now && !deathSaves.includes(p.key))
-  return `<div class="prest">${restBtns(s)}${shown.map(headPool).join('')}</div>
-  <p class="pbonus"><span>Proficiency Bonus</span><b>${typeof s.proficiencyBonus === 'number' ? signed(s.proficiencyBonus) : num(s.proficiencyBonus)}</b></p>
+  return `<p class="pbonus"><span>Proficiency Bonus</span><b>${typeof s.proficiencyBonus === 'number' ? signed(s.proficiencyBonus) : num(s.proficiencyBonus)}</b></p>
   ${skillsAndMore(s, s.speeds.slice(1).map((m) => [`${m.name} Speed`, `${num(m.speed)} ft`] as [string, string]))}`
 }
 

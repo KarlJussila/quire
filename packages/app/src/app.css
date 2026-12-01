@@ -76,6 +76,10 @@
 .dialog .offer{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 0;border-top:1px solid var(--rule-soft)}
 .dialog .offer .k{flex:1 1 100%}
 .dialog .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+/* The rests opened from the campfire: what they spend, then the rests, side by side */
+.dialog .rpools{display:flex;flex-wrap:wrap;gap:8px 18px;padding:4px 0 10px;border-bottom:1px solid var(--rule-soft)}
+.dialog .rpools .hp1 .k{font-variant-caps:all-small-caps;letter-spacing:.08em;color:var(--muted)}
+.dialog .foot .btn{min-height:40px;box-sizing:border-box}
 
 @media (max-width:1180px){
   /* Every filter in view: they wrap rather than scroll out of sight */
@@ -249,9 +253,14 @@
   .ptabs button[aria-selected="true"]{color:var(--ink);font-weight:600;border-bottom-color:var(--rubric)}
   .ptabs button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 
-  /* The Skills tab: the rests and what they spend, then the proficiency bonus */
-  .prest{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:10px}
-  .prest .btn{min-height:36px;box-sizing:border-box}
+  /* The campfire by the name, which opens the rests */
+  .fire{all:unset;cursor:pointer;flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:50%}
+  .fire svg{width:26px;height:26px;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  .fire .flame{stroke:var(--rubric);fill:color-mix(in srgb,var(--rubric) 14%,transparent)}
+  .fire .logs{stroke:var(--ink-2);stroke-width:2.2}
+  .fire:hover{background:color-mix(in srgb,var(--rubric) 8%,transparent)}
+  .fire:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  /* The Skills tab opens on the proficiency bonus */
   .pbonus{display:flex;align-items:baseline;gap:8px;margin:0 0 12px}
   .pbonus span{font-variant-caps:all-small-caps;letter-spacing:.08em;color:var(--muted)}
   .pbonus::after{content:"";flex:1;order:1;border-bottom:1px dotted var(--rule)}

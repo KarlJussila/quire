@@ -19,7 +19,7 @@ let character: Character
 let sheet: Sheet
 let out: WorkedOut
 const ui: Ui = { tab: 'actions', afilt: 'all', sfilt: 'all', ifilt: 'all', ffilt: 'all', sq: '', fq: '', iq: '', open: {}, pick: {}, hpAt0: false }
-const kept = (u: Ui) => ({ ...u, open: {}, pick: {}, rest: undefined })
+const kept = (u: Ui) => ({ ...u, open: {}, pick: {}, rest: undefined, resting: false })
 try { Object.assign(ui, JSON.parse(localStorage.getItem(UI_KEY) ?? '{}'), kept(ui)) } catch { /* the defaults */ }
 
 const json = async <T>(url: string, init?: RequestInit): Promise<T> => {
@@ -254,9 +254,10 @@ document.addEventListener('click', (e) => {
     }
     case 'qty': edit((c) => changeItem(c, Number(d.i), { quantity: Number(d.n) })); break
     case 'remove': { const i = sheet.items[Number(d.i)]; edit((c) => changeItem(c, Number(d.i), undefined), `Removed ${i.name}`); break }
-    case 'rest': openRest(d.id!, d.k!); break
+    case 'resting': ui.resting = true; render(); break
+    case 'rest': ui.resting = false; openRest(d.id!, d.k!); break
     case 'restTake': takeRest(); break
-    case 'restClose': ui.rest = undefined; render(); break
+    case 'restClose': ui.rest = undefined; ui.resting = false; render(); break
     case 'offer': offer(d.from!, d.a!, d.pool); break
     case 'use': { const a = [...sheet.turn.flatMap((t) => t.activities), ...sheet.other].find((x) => x.id === d.from && x.key === d.a); play((c) => use(catalog, c, { from: d.from!, activity: d.a! }, dice), a?.name ?? 'Used'); break }
     case 'cast': play((c) => use(catalog, c, { from: d.from!, activity: d.a!, ...d.ab && { ability: d.ab }, ...d.pool && { pools: { 'spell-slots': d.pool } } }, dice), `Cast ${d.n}`); break
@@ -291,7 +292,7 @@ document.addEventListener('input', (e) => {
 })
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && (e.target as HTMLElement).id === 'hpIn') { hpCancel = true; (e.target as HTMLElement).blur(); return }
-  if (e.key === 'Escape' && ui.rest) { ui.rest = undefined; render() }
+  if (e.key === 'Escape' && (ui.rest || ui.resting)) { ui.rest = undefined; ui.resting = false; render() }
 })
 
 // The phone's hit points: − or + opens the phone's number pad in the cell, and the typed number shows there in place of
