@@ -15,7 +15,7 @@ export const titled = (key: string) => key.replace(/^[a-z-]+:/, '').replace(/@\d
   .map((w, i) => (i && SMALL.has(w) ? w : w[0].toUpperCase() + w.slice(1))).join(' ')
 export const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)
 
-export interface RollView { total: number; advantage: string[]; disadvantage: string[]; atTimes: string[] }
+export interface RollView { total: number; mode?: Roll['mode']; advantage: string[]; disadvantage: string[]; atTimes: string[] }
 export interface PoolView { key: string; name: string; max: number; current: number; die?: string; recovers: string[]; from: string[]
   /** For a pool that holds things (a spellbook): their names, and what they are, as "17 Spells". */
   holds?: { ids: string[]; names: string[]; count: string }
@@ -129,7 +129,7 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   }
   const rolls: RollView[] = []
   const rollView = (r: Roll): RollView => {
-    const v = { total: r.total, advantage: r.advantage.map(nameOf), disadvantage: r.disadvantage.map(nameOf),
+    const v = { total: r.total, ...r.mode && { mode: r.mode }, advantage: r.advantage.map(nameOf), disadvantage: r.disadvantage.map(nameOf),
       atTimes: r.conditional.filter((c) => !c.id.startsWith('rule:')).map((c) => `${nameOf(c.id)}: ${c.message}`) }
     rolls.push(v)
     return v

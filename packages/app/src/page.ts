@@ -39,11 +39,12 @@ const ord = (l: number) => (l === 0 ? 'Cantrip' : `${l}${l === 1 ? 'st' : l === 
 const para = (t: string) => t.split(/\n+/).filter(Boolean).map((p) => `<p>${esc(p)}</p>`).join('')
 const num = (v: unknown) => (typeof v === 'number' ? v : v === undefined ? '—' : esc(v))
 
-/** A roll's button: what it adds, with a mark for each rule that gives it advantage or disadvantage, by name. */
+/** A roll's button: what it adds, marked when the rules about it give it advantage or disadvantage, which name them. */
 const rollBtn = (r: RollView, label: string, cls = '') => {
-  const marks = [r.advantage.length ? `<span class="mode adv" title="Advantage: ${esc(r.advantage.join(', '))}">Adv</span>` : '',
-    r.disadvantage.length ? `<span class="mode dis" title="Disadvantage: ${esc(r.disadvantage.join(', '))}">Dis</span>` : ''].join('')
-  const btn = `<button class="roll ${cls}" data-act="d20" data-b="${r.total}" data-l="${esc(label)}" title="Roll ${esc(label)}${r.atTimes.length ? `. At times: ${esc(r.atTimes.join('; '))}` : ''}">${signed(r.total)}</button>`
+  const why = [r.advantage.length ? `advantage from ${r.advantage.join(', ')}` : '', r.disadvantage.length ? `disadvantage from ${r.disadvantage.join(', ')}` : ''].filter(Boolean).join(' and ')
+  const mode = r.mode ? `${r.mode[0].toUpperCase()}${r.mode.slice(1)}: ${esc(r.mode === 'advantage' ? r.advantage.join(', ') : r.disadvantage.join(', '))}` : why ? `No advantage: ${esc(why)} cancel` : ''
+  const marks = r.mode ? `<span class="mode ${r.mode === 'advantage' ? 'adv' : 'dis'}" title="${mode}">${r.mode === 'advantage' ? 'Adv' : 'Dis'}</span>` : ''
+  const btn = `<button class="roll ${cls}" data-act="d20" data-b="${r.total}" data-l="${esc(label)}" title="Roll ${esc(label)}${mode && !r.mode ? `. ${mode}` : ''}${r.atTimes.length ? `. At times: ${esc(r.atTimes.join('; '))}` : ''}">${signed(r.total)}</button>`
   return marks ? `<span class="rb">${btn}${marks}</span>` : btn
 }
 const dmgBtn = (d: DamageView, label: string) => /\d*d\d+/.test(d.dice) ? `<button class="roll" data-act="dice" data-e="${esc(d.dice)}" data-l="${esc(label)}">${esc(d.label)}</button>` : `<span>${esc(d.label)}</span>`

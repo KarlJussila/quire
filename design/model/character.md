@@ -183,7 +183,7 @@ Three things are worked out on request and aren't fields. **A roll**
 (`roll({roll, ability, skill, tool, attack})`) is what every loaded rule adds to
 that roll's die, with the best ability an `ability-substitute` allows, and
 the rest of what the rules say about it: the rules that give it advantage
-or disadvantage (`roll-mod`), its critical range, the least its die or
+or disadvantage (`roll-mod`) and the `mode` they come to (both cancel), its critical range, the least its die or
 total counts as (a `change` of the event's `criticalMinimum`, `die`, or
 `total`), and the `die-mod`s that reroll, add, or maximize dice. The sheet's
 roll says only what kind of roll it is (its `roll`, `ability`, `skill`,

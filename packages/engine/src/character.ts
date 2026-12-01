@@ -110,6 +110,8 @@ export interface Roll {
   /** The rules that give the roll advantage, and those that give it disadvantage. */
   advantage: string[]
   disadvantage: string[]
+  /** How the d20 is rolled once those combine: any number of either counts as one, and having both cancels. */
+  mode?: 'advantage' | 'disadvantage'
   /** The lowest die that is a critical hit, when a rule lowers it from 20. */
   criticalMinimum?: number
   /** The least a die (each die, for damage) or the total counts as. */
@@ -1291,6 +1293,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
           finally { aboutRoll = false }
         }
       }
+    if (out.advantage.length && !out.disadvantage.length) out.mode = 'advantage'
+    if (out.disadvantage.length && !out.advantage.length) out.mode = 'disadvantage'
     return out
   }
   /** The abilities a roll may use: the one it names, and any a rule lets stand in for it on such a roll. */

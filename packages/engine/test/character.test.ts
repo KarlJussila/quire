@@ -192,6 +192,10 @@ test('a roll lists its advantage, critical range, and least die, and what holds 
   const barbarian = { ...ilsa, firstClass: 'class:barbarian@2024', classes: { 'class:barbarian@2024': [{ hp: 12 }, { hp: 7 }] } } as Character
   const dex = workOut(load(ilsa.bundles as string[]), barbarian).roll({ roll: 'roll:save', ability: 'ability:dex' })
   assert.deepEqual(dex.advantage, ['feature:barbarian/danger-sense@2024'])
+  assert.equal(dex.mode, 'advantage')
+  // Restrained gives disadvantage on Dexterity saves; with Danger Sense's advantage, the two cancel
+  const held = workOut(load(ilsa.bundles as string[]), { ...barbarian, states: [{ state: 'condition:restrained@2024' }] }).roll({ roll: 'roll:save', ability: 'ability:dex' })
+  assert.deepEqual([held.advantage, held.disadvantage, held.mode], [['feature:barbarian/danger-sense@2024'], ['condition:restrained@2024'], undefined])
   // Not while Incapacitated, which an Unconscious creature is too
   const out = workOut(load(ilsa.bundles as string[]), { ...barbarian, states: [{ state: 'condition:unconscious@2024' }] })
   assert.deepEqual(out.roll({ roll: 'roll:save', ability: 'ability:dex' }).advantage, [])
