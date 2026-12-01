@@ -39,15 +39,14 @@ td.n .rb .mode{position:absolute;right:100%;margin:0 6px 0 0;top:50%;transform:t
 #pick a{color:#d9cbb6}
 #pick a[aria-current]{color:#f4ede0;text-decoration:none;font-weight:600}
 
-/* The rules' own pools under the conditions: hit dice, inspiration, death saves */
-.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 24px;padding:8px 0 10px;border-bottom:1px solid var(--ink);margin-bottom:12px}
-.plist>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:3px 0;border-bottom:1px solid var(--rule-soft)}
-.plist .k{white-space:nowrap}
-.plist .v{display:inline-flex;align-items:center;gap:6px}
 .tstrip .small.cast{display:block;color:var(--muted)}
 .pcount b{font-family:var(--display);font-size:24px}
-.plist .ab{white-space:nowrap}
-@media (max-width:640px){.plist .pips{flex-wrap:wrap;justify-content:flex-end}}
+
+/* The rules' pools that are in play (Hit Dice, Heroic Inspiration, death saves) sit in the page's head, under the
+   rests, each as its name and its pips. */
+.hpools{display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding-top:2px}
+.hp1{display:inline-flex;align-items:center;gap:6px;cursor:default}
+.hp1 .k{white-space:nowrap}
 
 /* The rests, by the name, and in the bar that stays in view */
 .rests{display:inline-flex;gap:6px;flex-wrap:wrap}
@@ -100,14 +99,16 @@ td.n .rb .mode{position:absolute;right:100%;margin:0 6px 0 0;top:50%;transform:t
   /* Every filter in view: they wrap rather than scroll out of sight */
   .filt{flex-wrap:wrap;overflow-x:visible;margin:0;padding:0}
   .strip .k{white-space:normal;line-height:1.1}
-  .top .rests{width:100%}
+  .top{grid-template-columns:minmax(0,1fr)}
+  .top .rests{width:100%;justify-self:stretch}
+  .hpools{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 18px}
   .vbar .rests .btn,.vbar .btn{padding:6px 6px 7px;letter-spacing:.04em}
   .vbar{column-gap:10px}
   .vbar .vbtns,.vbar .rests{gap:4px}
 }
 .rb{display:inline-flex;align-items:center;white-space:nowrap}
 @media (max-width:640px){
-  .book:not([data-tab="character"]) .plist{display:none}
+  .book:not([data-tab="character"]) .hpools{display:none}
   .filt{gap:2px}
   .filt button{padding:7px 7px;font-size:14px;letter-spacing:.02em}
   .page.l .roll.big{margin:0;padding:0 6px}

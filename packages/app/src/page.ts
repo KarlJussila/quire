@@ -57,6 +57,8 @@ const nameBtn = (k: string, name: string, text: string, ui: Ui) => text
   ? `<button class="sname" data-act="open" data-k="${esc(k)}" aria-expanded="${!!ui.open[k]}">${esc(name)}</button>` : `<span class="nm">${esc(name)}</span>`
 const textBelow = (k: string, text: string, ui: Ui) => ui.open[k] && text ? `<div class="detail rowtext">${para(text)}</div>` : ''
 const poolLine = (p: PoolView) => `${pips(p)}${p.max <= 12 ? `<span class="ab">${p.current} / ${p.max}</span>` : ''}${p.recovers.length ? `<span class="ab rec">${esc(p.recovers.join(' · '))}</span>` : ''}`
+/** A pool kept in the page's head: its name and its pips, with when it comes back said on hover. */
+const headPool = (p: PoolView) => `<span class="hp1" title="${esc([p.name, ...p.recovers.map((r) => r.startsWith('after ') ? `back ${r}` : `back on ${r}`)].join(' · '))}"><span class="k">${esc(p.name)}${p.die ? ` ${esc(p.die)}` : ''}</span>${pips(p)}</span>`
 
 // Left page ---------------------------------------------------------------------------------
 export function left(s: Sheet, ui: Ui): string {
@@ -70,13 +72,11 @@ export function left(s: Sheet, ui: Ui): string {
     : n >= 1 ? '<span class="pip sm static on" style="background:var(--blue)" title="Proficient"></span>' : n > 0 ? '<span class="pip sm static on" style="background:linear-gradient(90deg,var(--blue) 50%,transparent 50%)" title="Half proficiency"></span>' : '<span class="pip sm static" style="background:transparent" title="Not proficient"></span>'
   const skills = s.skills.map((k) => `<tr class="${k.proficiency ? 'p' : ''}"><td class="pp">${profMark(k.proficiency)}</td><td${k.id in s.passives ? ` title="Passive ${esc(k.name)} ${num(s.passives[k.id])}"` : ''}>${esc(k.name)}</td><td class="ab">${esc(k.ability)}</td><td class="n">${rollBtn(k.roll, k.name)}</td></tr>`).join('')
   const rows = (xs: [string, string][]) => xs.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="n">${b}</td></tr>`).join('')
-  const poolRow = (p: PoolView) => `<div><span class="k">${esc(p.name)}${p.die ? ` <span class="ab">${esc(p.die)}</span>` : ''}</span><span class="v">${poolLine(p)}</span></div>`
   // A rule's tracker is in view while it applies or holds something (death saves at 0 hit points); else it waits.
   const shown = s.pools.filter((p) => p.shown)
-  const plist = shown.length ? `<div class="plist">${shown.map(poolRow).join('')}</div>` : ''
   return `<div class="lin" id="lin">
-  <div class="top"><h1>${esc(s.name)}</h1>${restBtns(s)}</div>
-  <p class="ident">${esc(s.ident)}</p>
+  <div class="top"><h1>${esc(s.name)}</h1>${restBtns(s)}<p class="ident">${esc(s.ident)}</p>${shown.length ? `<div class="hpools">${shown.map(headPool).join('')}</div>` : ''}</div>
+  <div class="abil">${abil}</div>
   <div class="strip">
     <div class="hpc ${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? 'hp-low' : ''}">
       <form class="hpx stack" data-form="hp"><button class="btn heal" name="do" value="heal" aria-label="Heal" title="Heal">+</button><input class="amt" id="hpAmt" name="amount" inputmode="numeric" pattern="[0-9]*" aria-label="Hit points to heal or lose"><button class="btn harm" name="do" value="damage" aria-label="Take damage" title="Take damage">−</button></form>
@@ -93,16 +93,11 @@ export function left(s: Sheet, ui: Ui): string {
     <div><span class="k">Conditions</span><span class="v">${states || 'None'}<button class="btn quiet" style="padding:2px 6px 3px" data-act="condOpen" aria-expanded="${ui.condOpen}">Add</button></span></div>
     ${condPop}
   </div>
-  ${plist}
-  <div class="abil">${abil}</div>
-  <div class="cols">
-    <div><h2>Skills</h2><table class="rows"><tbody>${skills}</tbody></table></div>
-    <div>
-      ${s.senses.length ? `<h2>Senses</h2><table class="rows"><tbody>${rows(s.senses.map((x) => [x.name, `${num(x.range)} ft`] as [string, string]))}</tbody></table>` : ''}
-      ${s.defenses.length ? `<h2 class="${s.senses.length ? 'sec' : ''}">Defenses</h2><table class="rows"><tbody>${rows(s.defenses.map((d) => [d.label, esc(d.names.join(', '))]))}</tbody></table>` : ''}
-      <h2 class="${s.senses.length || s.defenses.length ? 'sec' : ''}">Proficiencies</h2><table class="rows pf"><tbody>${s.proficiencies.map((p) => `<tr><td>${esc(p.label)}</td><td>${esc(p.names.join(', '))}</td></tr>`).join('')}</tbody></table>
-    </div>
-  </div></div>`
+  <h2>Skills</h2><table class="rows skills"><tbody>${skills}</tbody></table>
+  ${s.senses.length || s.defenses.length ? `<div class="cols">
+    ${s.senses.length ? `<div><h2>Senses</h2><table class="rows"><tbody>${rows(s.senses.map((x) => [x.name, `${num(x.range)} ft`] as [string, string]))}</tbody></table></div>` : ''}
+    ${s.defenses.length ? `<div><h2>Defenses</h2><table class="rows"><tbody>${rows(s.defenses.map((d) => [d.label, esc(d.names.join(', '))]))}</tbody></table></div>` : ''}
+  </div>` : ''}</div>`
 }
 
 const hpForm = (s: Sheet, id = 'hp') => `<form class="hpx" data-form="hp"><input class="amt" id="${id}Amt" name="amount" inputmode="numeric" pattern="[0-9]*" placeholder="0" aria-label="Hit points to heal or lose"><button class="btn heal" name="do" value="heal">Heal</button><button class="btn harm" name="do" value="damage">Damage</button><label class="hpf"><span class="ab">Temp</span><input id="${id}Temp" name="temp" inputmode="numeric" pattern="[0-9]*" value="${s.hp.temp}" aria-label="Temporary hit points"></label><button class="btn quiet" name="do" value="temp" aria-label="Set temporary hit points">Set</button></form>`
@@ -304,7 +299,7 @@ export function features(s: Sheet, ui: Ui): string {
   const q = ui.fq.trim().toLowerCase()
   const f = ui.ffilt
   const kinds = [...new Set(s.features.map((g) => g.kind))]
-  let h = `<div class="tabhead"><h3>Features</h3>${filt('ffilt', f, [['all', 'All'], ...kinds.map((k) => [k, k] as [string, string])])}
+  let h = `<div class="tabhead"><h3>Features</h3>${filt('ffilt', f, [['all', 'All'], ...kinds.map((k) => [k, k] as [string, string]), ...s.proficiencies.length ? [['prof', 'Proficiencies']] as [string, string][] : []])}
   <div class="search"><label for="findFeature">Search</label><input class="line" id="findFeature" placeholder="Feature name or text" value="${esc(ui.fq)}" autocomplete="off"></div></div><div id="featList">`
   // A tracker the left page keeps, such as Hit Dice, isn't repeated on the feature that gives it.
   const onLeft = new Set(s.pools.map((p) => p.key))
@@ -320,6 +315,12 @@ export function features(s: Sheet, ui: Ui): string {
       h += `<div class="fr ${open ? 'open' : ''}"><span class="lv" title="${r.levels.length ? `Gained at level ${r.levels.join(', ')}` : ''}">${r.levels.join(', ')}</span><div><button class="fname" data-act="open" data-k="f:${esc(r.id)}" aria-expanded="${!!open}">${esc(r.name)}</button>${r.source && r.source !== g.group ? `<i>${esc(r.source)}</i>` : ''}<span class="fx">${esc(r.text.split('\n')[0].replace(/^[-*•]\s*/, '').slice(0, 160))}${r.text.length > 160 ? '…' : ''}</span></div><span class="u">${r.pools.filter((p) => !onLeft.has(p.key)).map((p) => `<span class="pl">${p.name !== r.name ? `<span class="k">${esc(p.name)}</span>` : ''}${poolLine(p)}</span>`).join('')}</span></div>${open ? `<div class="fb">${para(r.text)}</div>` : ''}`
     }
     h += '</div>'
+  }
+  // What the character is proficient with, kept here rather than on the left page: read when it matters, not in play.
+  const profs = s.proficiencies.filter((p) => !q || `${p.label} ${p.names.join(' ')}`.toLowerCase().includes(q))
+  if ((f === 'all' || f === 'prof') && profs.length) {
+    h += `<h2 class="${n ? 'sec' : ''}">Proficiencies</h2><table class="rows pf"><tbody>${profs.map((p) => `<tr><td>${esc(p.label)}</td><td>${esc(p.names.join(', '))}</td></tr>`).join('')}</tbody></table>`
+    n += profs.length
   }
   return `${h}${n ? '' : `<p class="empty">No features match “${esc(ui.fq)}”.</p>`}</div>`
 }
