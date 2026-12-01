@@ -22,7 +22,9 @@ export interface PoolView { key: string; name: string; max: number; current: num
   /** For the rules' own pools: whether it belongs in view now (marked, spent by an activity, or a rule of it applies now). */
   shown?: boolean
   /** A rule of it applies now (death saves at 0 hit points), so it is kept in view wherever the player is. */
-  now?: boolean }
+  now?: boolean
+  /** A rest's own activity spends it (Hit Dice), so it sits with the rests. */
+  byRest?: boolean }
 export interface DamageView { dice: string; type: string; label: string }
 export interface AttackView { id: string; key: string; name: string; source: string; range: string; hit: RollView; damage: DamageView[]; times?: number
   /** The weapon's mastery property, where the character has mastered the weapon. */
@@ -466,7 +468,9 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   const spentByUse = new Set(activities.flatMap(({ activity }) => costKeys(activity)))
   const appliesNow = (p: Pool) => p.from.some((f) => list(entity(f)?.effects).some((eff) => plain(eff) && eff.type === 'triggered'
     && list(eff.on).some((t) => plain(t) && t.when !== undefined && out.holds(t.when, f) === true)))
-  const ruledView = (p: Pool): PoolView => ({ ...poolView(p), shown: (typeof p.current === 'number' && p.current > 0 && p.start !== undefined) || spentByUse.has(p.key) || (p.group !== undefined && spentByUse.has(p.group)) || appliesNow(p), ...appliesNow(p) && { now: true } })
+  const restRules = new Set(rests.map((r) => r.id))
+  const spentByRest = new Set(activities.filter(({ from }) => restRules.has(from.id)).flatMap(({ activity }) => costKeys(activity)))
+  const ruledView = (p: Pool): PoolView => ({ ...poolView(p), shown: (typeof p.current === 'number' && p.current > 0 && p.start !== undefined) || spentByUse.has(p.key) || (p.group !== undefined && spentByUse.has(p.group)) || appliesNow(p), ...appliesNow(p) && { now: true }, ...(spentByRest.has(p.key) || (p.group !== undefined && spentByRest.has(p.group))) && { byRest: true } })
   const currencies = ofKind('currency')
   const held$ = (character.currency ?? {}) as Record<string, number>
   const items$ = out.items()

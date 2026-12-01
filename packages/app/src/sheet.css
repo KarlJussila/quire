@@ -80,8 +80,15 @@ input.line::placeholder{color:var(--faint)}
 
 /* left page */
 /* The name and who the character is on the left; the rests and the pools in play on the right. */
-.top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:4px 16px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 16px}
 .top .rests{justify-self:end}
+/* A pool of the character's own (Heroic Inspiration) rides on the name's line; one a rest spends (Hit Dice) sits
+   under the rests. Neither takes a line of its own. */
+.nameln{display:flex;align-items:center;gap:18px;min-width:0}
+.nameln h1{flex:none}
+/* Its label folds a word to a line beside the pip, no taller than the name, so a long one never pushes onto a line
+   of its own. */
+.nameln .hp1 .k{white-space:normal;width:min-content;line-height:1.05;text-align:right}
 h1{font-family:var(--display);font-weight:600;font-style:italic;font-size:38px;line-height:1;margin:0;color:#231c18}
 .tbtn{display:flex;gap:6px;flex-wrap:wrap}
 .ident{margin:0;font-size:15px;color:var(--ink-2)}

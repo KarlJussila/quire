@@ -57,7 +57,8 @@ const nameBtn = (k: string, name: string, text: string, ui: Ui) => text
   ? `<button class="sname" data-act="open" data-k="${esc(k)}" aria-expanded="${!!ui.open[k]}">${esc(name)}</button>` : `<span class="nm">${esc(name)}</span>`
 const textBelow = (k: string, text: string, ui: Ui) => ui.open[k] && text ? `<div class="detail rowtext">${para(text)}</div>` : ''
 const poolLine = (p: PoolView) => `${pips(p)}${p.max <= 12 ? `<span class="ab">${p.current} / ${p.max}</span>` : ''}${p.recovers.length ? `<span class="ab rec">${esc(p.recovers.join(' · '))}</span>` : ''}`
-/** A pool kept in the page's head: its name and its pips, with when it comes back said on hover. */
+/** A pool kept in the page's head, beside the name or under the rests that spend it: its name and its pips, with when it
+ * comes back said on hover. */
 const headPool = (p: PoolView) => `<span class="hp1" title="${esc([p.name, ...p.recovers.map((r) => r.startsWith('after ') ? `back ${r}` : `back on ${r}`)].join(' · '))}"><span class="k">${esc(p.name)}${p.die ? ` ${esc(p.die)}` : ''}</span>${pips(p)}</span>`
 
 // Left page ---------------------------------------------------------------------------------
@@ -79,7 +80,7 @@ export function left(s: Sheet, ui: Ui): string {
   // A rule's tracker is in view while it applies or holds something (death saves at 0 hit points); else it waits.
   const shown = s.pools.filter((p) => p.shown)
   return `<div class="lin" id="lin">
-  <div class="top"><h1>${esc(s.name)}</h1>${restBtns(s)}<p class="ident">${esc(s.ident)}</p>${shown.length ? `<div class="hpools">${shown.map(headPool).join('')}</div>` : ''}</div>
+  <div class="top"><div class="nameln"><h1>${esc(s.name)}</h1>${shown.filter((p) => !p.byRest).map(headPool).join('')}</div>${restBtns(s)}<p class="ident">${esc(s.ident)}</p>${shown.some((p) => p.byRest) ? `<div class="hpools">${shown.filter((p) => p.byRest).map(headPool).join('')}</div>` : ''}</div>
   <div class="abil">${abil}</div>
   <div class="strip">
     <div class="hpc ${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? 'hp-low' : ''}">

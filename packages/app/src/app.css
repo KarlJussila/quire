@@ -42,11 +42,12 @@ td.n .rb .mode{position:absolute;right:100%;margin:0 6px 0 0;top:50%;transform:t
 .tstrip .small.cast{display:block;color:var(--muted)}
 .pcount b{font-family:var(--display);font-size:24px}
 
-/* The rules' pools that are in play (Hit Dice, Heroic Inspiration, death saves) sit in the page's head, under the
-   rests, each as its name and its pips. */
-.hpools{display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding-top:2px}
+/* The rules' pools that are in play sit in the page's head, each as its name and its pips. */
+.hpools{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 18px}
 .hp1{display:inline-flex;align-items:center;gap:6px;cursor:default}
 .hp1 .k{white-space:nowrap}
+/* A count too long for pips keeps to the line's height here. */
+.hpools .pcount b{font-size:18px;line-height:1}
 
 /* The rests, by the name, and in the bar that stays in view */
 .rests{display:inline-flex;gap:6px;flex-wrap:wrap}
@@ -100,15 +101,16 @@ td.n .rb .mode{position:absolute;right:100%;margin:0 6px 0 0;top:50%;transform:t
   .filt{flex-wrap:wrap;overflow-x:visible;margin:0;padding:0}
   .strip .k{white-space:normal;line-height:1.1}
   .top{grid-template-columns:minmax(0,1fr)}
-  .top .rests{width:100%;justify-self:stretch}
-  .hpools{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 18px}
+  .top .rests{width:100%;justify-self:stretch;order:2}
+  .top .ident{order:1}
+  .hpools{order:3;justify-content:flex-start}
   .vbar .rests .btn,.vbar .btn{padding:6px 6px 7px;letter-spacing:.04em}
   .vbar{column-gap:10px}
   .vbar .vbtns,.vbar .rests{gap:4px}
 }
 .rb{display:inline-flex;align-items:center;white-space:nowrap}
 @media (max-width:640px){
-  .book:not([data-tab="character"]) .hpools{display:none}
+  .book:not([data-tab="character"]) .hpools,.book:not([data-tab="character"]) .nameln .hp1{display:none}
   .filt{gap:2px}
   .filt button{padding:7px 7px;font-size:14px;letter-spacing:.02em}
   .page.l .roll.big{margin:0;padding:0 6px}
