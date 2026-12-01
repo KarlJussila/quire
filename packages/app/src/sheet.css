@@ -140,12 +140,17 @@ h1{font-family:var(--display);font-weight:600;font-style:italic;font-size:38px;l
 .hpx{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px}
 /* Hit points as one rectangle: add, the amount, and take away stacked down the left, beside the label, current
    over max, and temporary hit points. */
-.hpc{grid-template-columns:38px max-content;justify-content:center;column-gap:12px}
-.hpc>.stack{grid-row:1/3;grid-column:1;align-self:end}
-.hpc>.k,.hpc>.hpb{grid-column:2}
-.hpx.stack{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:3px;margin:0;width:38px;flex:none}
-.hpx.stack .btn{justify-content:center;padding:0 0 1px;font-size:17px;line-height:1.1;font-variant-caps:normal;letter-spacing:0}
-.hpx.stack input{width:auto;height:22px;border:1px solid var(--rule);border-radius:2px;font-size:15px}
+/* The hit points cell holds every view it can show, in one place: the label or the switch above, the hit points or
+   the death saves below. The views not shown are hidden in place, so the cell keeps one size in all of them. */
+.hpc{grid-template-columns:max-content;justify-content:center}
+.hpc>*{grid-column:1}
+.hpc>.k{grid-row:1}
+.hpc>.hpv,.hpc>.dsv{grid-row:2}
+.hpc.plain>.hsw,.hpc.plain>.dsv,.hpc.ds>.hl,.hpc.ds>.hpv,.hpc.hp>.hl,.hpc.hp>.dsv{visibility:hidden}
+.hpv{display:flex;align-items:center;gap:12px}
+.hpx.stack{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:2px;margin:0;width:38px;flex:none}
+.hpx.stack .btn{box-sizing:border-box;justify-content:center;height:18px;padding:0 0 1px;font-size:16px;line-height:1;font-variant-caps:normal;letter-spacing:0}
+.hpx.stack input{box-sizing:border-box;width:auto;height:20px;border:1px solid var(--rule);border-radius:2px;font-size:15px}
 .hpn{display:flex;align-items:baseline;gap:4px}
 .hps{font-family:var(--display);font-size:28px;color:var(--faint)}
 .hpc .tmp{display:flex;align-items:center;gap:6px}
@@ -180,10 +185,12 @@ td:last-child,th:last-child{padding-right:0}
 .rows td.n{text-align:right;white-space:nowrap}
 .rows td.pp{width:20px;padding-left:0;text-align:left}
 /* Proficiency marks, each inside an 11px box so none reaches the name beside it. */
-.pm{display:inline-block;width:11px;height:11px;border-radius:50%;box-sizing:border-box;border:1.25px solid var(--faint);vertical-align:-1px}
-.pm.half{border-color:var(--blue);background:linear-gradient(90deg,var(--blue) 50%,transparent 50%)}
-.pm.prof{border-color:var(--blue);background:var(--blue)}
-.pm.exp{border-color:var(--blue);background:radial-gradient(circle,var(--blue) 0 2.6px,transparent 3.1px)}
+/* Every mark keeps an 11px place. Expertise fills it, a ring tight round its dot; the others are a size smaller. */
+.pm{display:inline-grid;place-items:center;width:11px;height:11px;vertical-align:-1px}
+.pm::before{content:"";width:9px;height:9px;border-radius:50%;box-sizing:border-box;border:1.25px solid var(--faint)}
+.pm.half::before{border-color:var(--blue);background:linear-gradient(90deg,var(--blue) 50%,transparent 50%)}
+.pm.prof::before{border-color:var(--blue);background:var(--blue)}
+.pm.exp::before{width:11px;height:11px;border:1.5px solid var(--blue);background:radial-gradient(circle,var(--blue) 0 2.75px,transparent 3.2px)}
 .rows td.ab{width:58px}
 .rows tr.p td{color:var(--blue);font-weight:600}
 .rows tr.p td.ab{font-weight:400}
@@ -210,8 +217,6 @@ button.cw.on:nth-child(2n)::after{transform:rotate(2deg);border-radius:48% 52% 4
 /* At 0 the cell holds both the death saves and the hit points, one shown and the other hidden in place, so
    switching between them keeps the cell's size. Its label is the switch: the shown one in ink over a rubric rule,
    the other faint; both stay, to go back. */
-.hpc.at0>.hpb,.hpc.at0>.dsv{grid-column:2;grid-row:2}
-.hpc.ds>.hpb,.hpc.ds>.stack,.hpc.hp>.dsv{visibility:hidden}
 .hsw{display:flex!important;justify-content:center;gap:14px}
 .hsw button{all:unset;cursor:pointer;color:var(--faint);border-bottom:1.5px solid transparent;margin-bottom:-1.5px}
 .hsw button:hover{color:var(--muted)}
@@ -478,8 +483,6 @@ dialog li{margin:3px 0}
   .cform{grid-template-columns:1fr}
   .strip{grid-template-columns:repeat(4,auto)}
   .strip>div:first-child{grid-column:1/-1;border-bottom:1px solid var(--rule)}
-  /* The cell has the row to itself: at 0 an empty column mirrors the stack's, to keep the switch centred. */
-  .hpc.at0{grid-template-columns:38px max-content 38px}
   .strip>div:nth-child(2){border-left:0;padding-left:0}
   .ribbons{scrollbar-width:none}
   .ribbons button{font-size:12.5px;letter-spacing:.02em;padding:12px 4px;flex:1 0 auto}
