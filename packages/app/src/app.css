@@ -32,7 +32,7 @@
 
 /* The dice tray: a small launcher until a roll opens it, so it never sits on the sheet */
 .tray.min{width:auto;left:auto;border:0;background:none;box-shadow:none;display:block}
-.launch{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:2px;box-shadow:0 10px 24px -8px rgba(0,0,0,.6);font-variant-caps:all-small-caps;letter-spacing:.08em;font-size:15px}
+.launch{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;background:var(--bar);color:var(--bar-ink);padding:8px 14px;border-radius:2px;box-shadow:0 10px 24px -8px rgba(0,0,0,.6);font-variant-caps:all-small-caps;letter-spacing:.08em;font-size:15px}
 .launch b{font-family:var(--display);font-size:20px;font-variant-caps:normal;letter-spacing:0}
 .launch:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media (max-width:640px){
@@ -173,7 +173,7 @@
   .usebtn,.seg{display:inline-flex;align-items:center}
   .it .chk::before{content:"";position:absolute;inset:-9px}
   /* Dice keep a strip of their own at the foot of the screen, so they never sit over a row. */
-  .tray.min{left:0;right:0;bottom:0;display:flex;justify-content:flex-end;background:var(--ink);padding:6px max(16px,calc(env(safe-area-inset-right,0px) + 16px)) calc(env(safe-area-inset-bottom,0px) + 6px);box-shadow:0 -6px 14px -8px rgba(0,0,0,.5)}
+  .tray.min{left:0;right:0;bottom:0;display:flex;justify-content:flex-end;background:var(--bar);padding:6px max(16px,calc(env(safe-area-inset-right,0px) + 16px)) calc(env(safe-area-inset-bottom,0px) + 6px);box-shadow:0 -6px 14px -8px rgba(0,0,0,.5)}
   .tray.min .launch{box-shadow:none;padding:6px 4px;min-height:32px;margin-left:auto}
   .tray.min .launch b{margin-right:2px}
 }
