@@ -71,7 +71,7 @@ const seal = (p: PoolView) => { const on = p.current > 0
     <path class="wax" d="M37.2 15.9Q37.6 20.0 36.6 23.7Q35.5 27.5 33.5 30.9Q31.4 34.3 27.6 35.5Q23.8 36.6 19.9 37.1Q16.0 37.6 12.5 35.7Q9.0 33.8 6.8 30.6Q4.7 27.4 3.3 23.7Q2.0 20.0 3.3 16.3Q4.7 12.6 6.8 9.3Q8.9 6.0 12.5 4.7Q16.2 3.4 20.0 3.4Q23.8 3.3 27.5 4.7Q31.1 6.1 34.0 9.0Q36.9 11.9 37.2 15.9Z"/>
     <circle class="well" cx="20" cy="20" r="12.6"/><circle class="lip" cx="20.5" cy="20.6" r="12.6"/>${sun('shade')}${sun('lit')}</svg></button>` }
 
-/** The death saves' pools, successes then failures, shown under the hit points at 0. */
+/** The death saves' pools, successes then failures, which take the hit points' cell at 0. */
 const deathSaves = ['death-save-successes', 'death-save-failures']
 /** A name less the words it shares with the others at its start: "Successes" of "Death Save Successes". */
 const unshared = (name: string, all: string[]) => {
@@ -91,7 +91,7 @@ export function left(s: Sheet, ui: Ui): string {
       return `<button class="cw ${on ? 'on' : ''}" data-act="state" data-id="${esc(c.id)}" aria-pressed="${on}" title="${esc(c.text)}">${esc(c.name)}</button>` }
     const at = s.states.find((x) => x.id === c.id)?.level ?? 0
     return `<span class="cw lv ${at ? 'on' : ''}"><span title="${esc(c.text)}">${esc(c.name)}</span><span class="pips">${Array.from({ length: c.levels }, (_, k) => `<button class="pip bad ${k < at ? '' : 'o'}" data-act="level" data-id="${esc(c.id)}" data-n="${k + 1 === at ? k : k + 1}" aria-label="${esc(c.name)} ${k + 1}"></button>`).join('')}</span></span>` }).join('')
-  // At 0 hit points the death saves take Temp's place under the hit points, which the + brings back up.
+  // At 0 hit points the death saves take the hit points' cell: at 0 there is nothing else to show there.
   const saves = deathSaves.map((k) => s.pools.find((p) => p.key === k)).filter((p) => p !== undefined)
   const dying = s.hp.current <= 0 && saves.length === deathSaves.length
   // An ability as one unit: its name, its score, and beneath it the check and the save, each a roll.
@@ -106,13 +106,14 @@ export function left(s: Sheet, ui: Ui): string {
   <div class="top"><div class="nameln"><h1>${esc(s.name)}</h1>${s.inspiration ? seal(s.inspiration) : ''}${shown.filter((p) => !p.byRest).map(headPool).join('')}</div>${restBtns(s)}<p class="ident">${esc(s.ident)}</p>${shown.some((p) => p.byRest) ? `<div class="hpools">${shown.filter((p) => p.byRest).map(headPool).join('')}</div>` : ''}</div>
   <div class="abil">${abil}</div>
   <div class="strip">
-    <div class="hpc ${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? 'hp-low' : ''}">
+    ${dying ? `<div class="hpc dying"><span class="k">Death Saves</span>
+      <div class="dsv">${saves.map((p, k) => `<div>${k ? pips(p).replaceAll('class="pip ', 'class="pip bad ') : pips(p)}<span class="k">${esc(unshared(p.name, saves.map((x) => x.name)))}</span></div>`).join('')}</div>
+    </div>` : `    <div class="hpc ${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? 'hp-low' : ''}">
       <form class="hpx stack" data-form="hp"><button class="btn heal" name="do" value="heal" aria-label="Heal" title="Heal">+</button><input class="amt" id="hpAmt" name="amount" inputmode="numeric" pattern="[0-9]*" aria-label="Hit points to heal or lose"><button class="btn harm" name="do" value="damage" aria-label="Take damage" title="Take damage">−</button></form>
       <span class="k">Hit Points</span>
-      <div class="hpb${dying ? ' dying' : ''}"><div class="hpn"><span class="big" aria-label="${s.hp.current} of ${s.hp.max} hit points">${s.hp.current}</span><span class="hps">/</span><span class="big" aria-hidden="true">${s.hp.max}</span></div>
-      ${dying ? `<div class="dsv">${saves.map((p, k) => `<span class="k">${esc(unshared(p.name, saves.map((x) => x.name)))}</span>${k ? pips(p).replaceAll('class="pip ', 'class="pip bad ') : pips(p)}`).join('')}</div>`
-        : `<form class="tmp" data-form="temp"><label class="lb" for="hpTemp">Temp</label><input id="hpTemp" name="temp" inputmode="numeric" pattern="[0-9]*" value="${s.hp.temp || ''}" placeholder="0" aria-label="Temporary hit points"></form>`}</div>
-    </div>
+      <div class="hpb"><div class="hpn"><span class="big" aria-label="${s.hp.current} of ${s.hp.max} hit points">${s.hp.current}</span><span class="hps">/</span><span class="big" aria-hidden="true">${s.hp.max}</span></div>
+      <form class="tmp" data-form="temp"><label class="lb" for="hpTemp">Temp</label><input id="hpTemp" name="temp" inputmode="numeric" pattern="[0-9]*" value="${s.hp.temp || ''}" placeholder="0" aria-label="Temporary hit points"></form></div>
+    </div>`}
     <div><span class="k" title="Armor Class">AC</span><span class="big">${num(s.ac)}</span></div>
     <div><span class="k">Initiative</span>${rollBtn(s.initiative, 'Initiative', 'big')}</div>
     <div><span class="k">Speed</span><div>${s.speeds.slice(0, 1).map((m) => `<span class="big">${num(m.speed)}<small> ft</small></span>`).join('')}${s.speeds.slice(1).map((m) => `<span class="small">${esc(m.name)} ${num(m.speed)} ft</span>`).join('')}</div></div>

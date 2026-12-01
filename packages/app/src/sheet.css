@@ -202,16 +202,14 @@ button.cw.on::after{content:"";position:absolute;inset:1px 0 1px 0;border:1.5px 
 button.cw.on:nth-child(2n)::after{transform:rotate(2deg);border-radius:48% 52% 46% 50% / 50% 55% 50% 48%}
 .cw.lv{cursor:default}
 .cw:focus-visible{outline:2px solid var(--blue);outline-offset:-1px;border-radius:2px}
-/* At 0 the hit points shrink to make room for the death saves under them: each row its name and its marks, failures
-   in red. The cell keeps its height. */
-.hpb.dying .hpn{line-height:1}
-.hpb.dying .hpn .big{font-size:22px;line-height:1}
-.hpb.dying .hps{font-size:17px;line-height:1}
-.hpb.dying .hpn .big:first-child{color:var(--rubric)}
-.dsv{display:grid;grid-template-columns:auto auto;align-items:center;gap:2px 7px;justify-content:center;margin-top:3px}
-.strip .dsv .k{display:inline;text-align:right;font-size:12px;line-height:1}
-.dsv .pips{gap:3px}
-.dsv .pip{width:12px;height:12px}
+/* At 0 the death saves fill the hit points' cell: the cell's label over two sets of marks, each named beneath in the
+   strip's own small caps, as Bonus sits under the proficiency bonus. Failures are red. */
+.hpc.dying{grid-template-columns:max-content}
+.hpc.dying>.k,.hpc.dying>.dsv{grid-column:1}
+.dsv{display:flex;gap:18px;justify-content:center}
+.dsv>div{display:flex;flex-direction:column;align-items:center;gap:7px;padding-top:6px}
+.dsv .pips{gap:5px}
+.dsv .pip{width:16px;height:16px}
 /* right page */
 .tabbar{position:sticky;top:0;height:0;z-index:6}
 #spellList{margin-top:14px}
@@ -451,8 +449,6 @@ dialog li{margin:3px 0}
   .ribbons button[aria-selected="true"]{padding-bottom:11px;box-shadow:inset 0 -3px 0 #f3ecdf}
 }
 @media (max-width:640px){
-  .dsv .pip{width:17px;height:17px}
-  .dsv{gap:5px 8px}
   .page,.page.r{padding:20px 16px 28px}
   .tabbar{margin:-20px -16px 16px}
   h1{font-size:32px}
