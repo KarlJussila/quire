@@ -15,7 +15,7 @@ let catalog: Catalog
 let character: Character
 let sheet: Sheet
 let out: WorkedOut
-const ui: Ui = { tab: 'actions', afilt: 'all', sfilt: 'all', ifilt: 'all', ffilt: 'all', sq: '', fq: '', iq: '', open: {}, pick: {}, hpOpen: false, adv: 'normal', rolls: [], trayOpen: false }
+const ui: Ui = { tab: 'actions', afilt: 'all', sfilt: 'all', ifilt: 'all', ffilt: 'all', sq: '', fq: '', iq: '', open: {}, pick: {}, hpOpen: false, hpAt0: false, adv: 'normal', rolls: [], trayOpen: false }
 const kept = (u: Ui) => ({ ...u, rolls: [], open: {}, pick: {}, rest: undefined })
 try { Object.assign(ui, JSON.parse(localStorage.getItem(UI_KEY) ?? '{}'), kept(ui)) } catch { /* the defaults */ }
 
@@ -49,6 +49,7 @@ const edit = (change: (c: Character) => Character, message?: string) => {
 function work() {
   out = workOut(catalog, character)
   sheet = sheetOf(catalog, character, out)
+  if (sheet.hp.current > 0) ui.hpAt0 = false
   render()
 }
 
@@ -226,6 +227,7 @@ document.addEventListener('click', (e) => {
     case 'pick': ui.pick[d.k!] = d.v!; render(); break
     // From the bar: the conditions on the character, opened where they are kept.
     case 'condGo': document.getElementById('conds')?.scrollIntoView({ block: 'center' }); break
+    case 'hpAt0': ui.hpAt0 = !!d.v; render(); break
     case 'hpOpen': ui.hpOpen = !ui.hpOpen; render(); break
     case 'tray': ui.trayOpen = !ui.trayOpen; renderTray(); break
     case 'adv': ui.adv = d.v as Ui['adv']; renderTray(); break

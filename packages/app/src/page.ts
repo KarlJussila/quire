@@ -13,6 +13,8 @@ export interface Ui {
   fq: string
   open: Record<string, boolean>
   hpOpen: boolean
+  /** At 0 hit points, the hit points are shown instead of the death saves, to heal. */
+  hpAt0: boolean
   adv: 'normal' | 'adv' | 'dis'
   rolls: { label: string; total: number; detail: string; crit?: boolean; fumble?: boolean }[]
   trayOpen: boolean
@@ -74,6 +76,10 @@ const seal = (p: PoolView) => { const on = p.current > 0
 /** The death saves' pools, successes then failures, which take the hit points' cell at 0. */
 const deathSaves = ['death-save-successes', 'death-save-failures']
 /** A name less the words it shares with the others at its start: "Successes" of "Death Save Successes". */
+// At 0 hit points the cell's label is a switch between the death saves and the hit points, to heal.
+const hpSwitch = (hp: boolean) => `<span class="k hsw" role="group" aria-label="At 0 hit points, show"><button data-act="hpAt0" data-v="" aria-pressed="${!hp}">Death Saves</button><button data-act="hpAt0" data-v="1" aria-pressed="${hp}">Hit Points</button></span>`
+// Death save marks: successes in the sheet's blue, failures in red. `from` is the index of the first set given.
+const savePips = (ps: PoolView[], from = 0) => ps.map((p, k) => k + from ? pips(p).replaceAll('class="pip ', 'class="pip bad ') : pips(p)).join('')
 const unshared = (name: string, all: string[]) => {
   const w = name.split(' ')
   let n = 0
@@ -106,14 +112,13 @@ export function left(s: Sheet, ui: Ui): string {
   <div class="top"><div class="nameln"><h1>${esc(s.name)}</h1>${s.inspiration ? seal(s.inspiration) : ''}${shown.filter((p) => !p.byRest).map(headPool).join('')}</div>${restBtns(s)}<p class="ident">${esc(s.ident)}</p>${shown.some((p) => p.byRest) ? `<div class="hpools">${shown.filter((p) => p.byRest).map(headPool).join('')}</div>` : ''}</div>
   <div class="abil">${abil}</div>
   <div class="strip">
-    ${dying ? `<div class="hpc dying"><span class="k">Death Saves</span>
-      <div class="dsv">${saves.map((p, k) => `<div>${k ? pips(p).replaceAll('class="pip ', 'class="pip bad ') : pips(p)}<span class="k">${esc(unshared(p.name, saves.map((x) => x.name)))}</span></div>`).join('')}</div>
-    </div>` : `    <div class="hpc ${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? 'hp-low' : ''}">
+    <div class="hpc ${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? 'hp-low' : ''}${dying ? ` at0 ${ui.hpAt0 ? 'hp' : 'ds'}` : ''}">
       <form class="hpx stack" data-form="hp"><button class="btn heal" name="do" value="heal" aria-label="Heal" title="Heal">+</button><input class="amt" id="hpAmt" name="amount" inputmode="numeric" pattern="[0-9]*" aria-label="Hit points to heal or lose"><button class="btn harm" name="do" value="damage" aria-label="Take damage" title="Take damage">−</button></form>
-      <span class="k">Hit Points</span>
+      ${dying ? hpSwitch(ui.hpAt0) : '<span class="k">Hit Points</span>'}
       <div class="hpb"><div class="hpn"><span class="big" aria-label="${s.hp.current} of ${s.hp.max} hit points">${s.hp.current}</span><span class="hps">/</span><span class="big" aria-hidden="true">${s.hp.max}</span></div>
       <form class="tmp" data-form="temp"><label class="lb" for="hpTemp">Temp</label><input id="hpTemp" name="temp" inputmode="numeric" pattern="[0-9]*" value="${s.hp.temp || ''}" placeholder="0" aria-label="Temporary hit points"></form></div>
-    </div>`}
+      ${dying ? `<div class="dsv">${saves.map((p, k) => `<div>${savePips([p], k)}<span class="k">${esc(unshared(p.name, saves.map((x) => x.name)))}</span></div>`).join('')}</div>` : ''}
+    </div>
     <div><span class="k" title="Armor Class">AC</span><span class="big">${num(s.ac)}</span></div>
     <div><span class="k">Initiative</span>${rollBtn(s.initiative, 'Initiative', 'big')}</div>
     <div><span class="k">Speed</span><div>${s.speeds.slice(0, 1).map((m) => `<span class="big">${num(m.speed)}<small> ft</small></span>`).join('')}${s.speeds.slice(1).map((m) => `<span class="small">${esc(m.name)} ${num(m.speed)} ft</span>`).join('')}</div></div>
@@ -356,22 +361,21 @@ export const TABS: [string, string][] = [['character', 'Abilities'], ['actions',
 
 export function right(s: Sheet, ui: Ui, narrow: boolean): string {
   const tabs = TABS.filter((t) => t[0] !== 'character' || narrow).filter((t) => t[0] !== 'spells' || s.spells.length)
-  const vbar = `<div class="vbar"><span class="vb"><span class="k">HP</span><b class="${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? 'low' : ''}">${s.hp.current}</b>/${s.hp.max}${s.hp.temp ? ` <span class="small">+${s.hp.temp} temp</span>` : ''}</span><span class="vb"><span class="k">AC</span><b>${num(s.ac)}</b></span><span class="vb vinit"><span class="k">Initiative</span>${rollBtn(s.initiative, 'Initiative')}</span><button class="vb vcond${s.states.length ? '' : ' none'}" data-act="condGo" aria-label="Conditions: ${esc(s.states.map((x) => x.name).join(', ') || 'none')}">${s.states.length ? esc(s.states.map((x) => x.name + (x.level ? ` ${x.level}` : '')).join(', ')) : 'Conditions'}</button>${s.pools.filter((p) => p.now).map((p) => `<span class="vb vnow"><span class="k">${esc(p.name)}</span>${pips(p)}</span>`).join('')}<span class="vbtns">${restBtns(s)}<button class="btn quiet" data-act="hpOpen" aria-expanded="${ui.hpOpen}">Hit Points</button></span></div>
+  const saves = deathSaves.map((k) => s.pools.find((p) => p.key === k)).filter((p) => p !== undefined)
+  const vbar = `<div class="vbar"><span class="vb"><span class="k">HP</span><b class="${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? 'low' : ''}">${s.hp.current}</b>/${s.hp.max}${s.hp.temp ? ` <span class="small">+${s.hp.temp} temp</span>` : ''}</span><span class="vb"><span class="k">AC</span><b>${num(s.ac)}</b></span><span class="vb vinit"><span class="k">Initiative</span>${rollBtn(s.initiative, 'Initiative')}</span><button class="vb vcond${s.states.length ? '' : ' none'}" data-act="condGo" aria-label="Conditions: ${esc(s.states.map((x) => x.name).join(', ') || 'none')}">${s.states.length ? esc(s.states.map((x) => x.name + (x.level ? ` ${x.level}` : '')).join(', ')) : 'Conditions'}</button>${saves.length && saves.every((p) => p.now) ? `<span class="vb vnow"><span class="k">Death Saves</span>${savePips(saves)}</span>` : ''}${s.pools.filter((p) => p.now && !deathSaves.includes(p.key)).map((p) => `<span class="vb vnow"><span class="k">${esc(p.name)}</span>${pips(p)}</span>`).join('')}<span class="vbtns">${restBtns(s)}<button class="btn quiet" data-act="hpOpen" aria-expanded="${ui.hpOpen}">Hit Points</button></span></div>
   ${ui.hpOpen ? `<div class="vform">${hpForm(s, 'vhp')}${restBtns(s)}</div>` : ''}`
   const ribbons = `<nav class="ribbons" role="tablist" aria-label="Sheet sections">${tabs.map(([id, l]) => `<button role="tab" id="tab-${id}" aria-controls="panel" aria-selected="${ui.tab === id}" tabindex="${ui.tab === id ? 0 : -1}" data-act="tab" data-t="${id}">${l}</button>`).join('')}</nav>`
   const body = ({ character: () => '', actions, spells, inventory, features } as Record<string, (s: Sheet, ui: Ui) => string>)[ui.tab]?.(s, ui) ?? ''
   return `<div class="tabbar" id="tabbar">${vbar}${ribbons}</div><div id="panel" role="tabpanel" aria-labelledby="tab-${ui.tab}">${body}</div>`
 }
 
-/** What each condition on the character does, in the content's words, beside the dice. */
 export function tray(s: Sheet, ui: Ui): string {
   const r = ui.rolls[0]
-  const cl = s.states.map((x) => `${x.name}${x.level ? ` ${x.level}` : ''}: ${x.text.split('\n').slice(0, 3).join(' ')}`).join(' · ')
   // On the phone, a way back to the open tab's filters and search from anywhere in its list.
   const [q, f] = ui.tab === 'spells' ? [ui.sq, ui.sfilt] : ui.tab === 'inventory' ? [ui.iq, ui.ifilt] : ui.tab === 'features' ? [ui.fq, ui.ffilt] : [undefined, undefined]
   const find = q === undefined ? '' : `<button class="find" data-act="tab" data-t="${ui.tab}">Find &amp; filter${q.trim() ? `<span class="ab"> “${esc(q.trim())}”</span>` : f !== 'all' ? '<span class="ab"> filtered</span>' : ''}</button>`
   if (!ui.trayOpen) return `${find}<button class="launch" data-act="tray" aria-expanded="false" aria-label="Show dice">${r ? `<b>${r.total}</b> ${esc(r.label)}` : 'Dice'}</button>`
-  return `${cl ? `<div class="cline">${esc(cl)}</div>` : ''}<header><span class="k">Dice</span><div class="adv" role="group" aria-label="Next d20 roll">${([['normal', 'Normal'], ['adv', 'Advantage'], ['dis', 'Disadvantage']] as const).map(([v, l]) => `<button data-act="adv" data-v="${v}" aria-pressed="${ui.adv === v}">${l}</button>`).join('')}</div><button class="x" data-act="tray" aria-label="Hide dice">▾</button></header>
+  return `<header><span class="k">Dice</span><div class="adv" role="group" aria-label="Next d20 roll">${([['normal', 'Normal'], ['adv', 'Advantage'], ['dis', 'Disadvantage']] as const).map(([v, l]) => `<button data-act="adv" data-v="${v}" aria-pressed="${ui.adv === v}">${l}</button>`).join('')}</div><button class="x" data-act="tray" aria-label="Hide dice">▾</button></header>
   ${r ? `<div class="latest"><span class="tot ${r.crit ? 'crit' : ''} ${r.fumble ? 'fumble' : ''}">${r.total}</span><span class="what"><b>${esc(r.label)}${r.crit ? ' · natural 20' : ''}${r.fumble ? ' · natural 1' : ''}</b><span>${esc(r.detail)}</span></span></div>
   <ul class="hist">${ui.rolls.slice(1, 7).map((x) => `<li><span>${esc(x.label)}</span><b>${x.total}</b></li>`).join('')}</ul>` : '<p class="small" style="padding:8px 10px">Click any bonus or damage on the sheet to roll it.</p>'}`
 }

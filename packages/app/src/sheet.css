@@ -207,10 +207,16 @@ button.cw.on::after{content:"";position:absolute;inset:1px 0 1px 0;border:1.5px 
 button.cw.on:nth-child(2n)::after{transform:rotate(2deg);border-radius:48% 52% 46% 50% / 50% 55% 50% 48%}
 .cw.lv{cursor:default}
 .cw:focus-visible{outline:2px solid var(--blue);outline-offset:-1px;border-radius:2px}
-/* At 0 the death saves fill the hit points' cell: the cell's label over two sets of marks, each named beneath in the
-   strip's own small caps, as Bonus sits under the proficiency bonus. Failures are red. */
-.hpc.dying{grid-template-columns:max-content}
-.hpc.dying>.k,.hpc.dying>.dsv{grid-column:1}
+/* At 0 the cell holds both the death saves and the hit points, one shown and the other hidden in place, so
+   switching between them keeps the cell's size. Its label is the switch: the shown one in ink over a rubric rule,
+   the other faint; both stay, to go back. */
+.hpc.at0>.hpb,.hpc.at0>.dsv{grid-column:2;grid-row:2}
+.hpc.ds>.hpb,.hpc.ds>.stack,.hpc.hp>.dsv{visibility:hidden}
+.hsw{display:flex!important;justify-content:center;gap:14px}
+.hsw button{all:unset;cursor:pointer;color:var(--faint);border-bottom:1.5px solid transparent;margin-bottom:-1.5px}
+.hsw button:hover{color:var(--muted)}
+.hsw button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--rubric);cursor:default}
+.hsw button:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:1px}
 .dsv{display:flex;gap:18px;justify-content:center}
 .dsv>div{display:flex;flex-direction:column;align-items:center;gap:7px;padding-top:6px}
 .dsv .pips{gap:5px}
@@ -244,7 +250,6 @@ button.cw.on:nth-child(2n)::after{transform:rotate(2deg);border-radius:48% 52% 4
 .cform .chkl{flex-direction:row;align-items:center;gap:8px;font-variant-caps:normal;letter-spacing:0;font-size:15px;color:var(--ink)}
 .cform .foot{margin-top:6px}
 .asi{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-.cline{padding:4px 10px;font-size:13px;background:rgba(163,50,29,.08);color:var(--rubric);border-bottom:1px solid var(--rule)}
 .filt.ovf{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
 .ribbons{position:absolute;top:-70px;right:-6px;display:flex;gap:6px;transition:top .18s ease-out}
 .tabbar.stuck .ribbons{top:0;left:-44px;right:-40px;padding:0 34px 0 44px;gap:4px;justify-content:flex-end;background:var(--ribbon);box-shadow:0 8px 14px -10px rgba(0,0,0,.55)}
@@ -473,6 +478,8 @@ dialog li{margin:3px 0}
   .cform{grid-template-columns:1fr}
   .strip{grid-template-columns:repeat(4,auto)}
   .strip>div:first-child{grid-column:1/-1;border-bottom:1px solid var(--rule)}
+  /* The cell has the row to itself: at 0 an empty column mirrors the stack's, to keep the switch centred. */
+  .hpc.at0{grid-template-columns:38px max-content 38px}
   .strip>div:nth-child(2){border-left:0;padding-left:0}
   .ribbons{scrollbar-width:none}
   .ribbons button{font-size:12.5px;letter-spacing:.02em;padding:12px 4px;flex:1 0 auto}
@@ -517,8 +524,7 @@ dialog li{margin:3px 0}
   .sp.hd{display:none}
   .tray{width:auto;left:max(16px,calc(env(safe-area-inset-left,0px) + 16px))}
   .tray .hist{display:none}
-  .tray .cline{position:absolute;left:-1px;right:-1px;bottom:100%;border:1px solid var(--rule);background:#f6e9e0}
-  .desk{padding-bottom:180px}
+  .tray   .desk{padding-bottom:180px}
   .tray{display:flex;flex-direction:row-reverse;align-items:center}
   .tray header{border-bottom:0;flex:none;padding:4px 6px 4px 0}
   .tray header .k{display:none}
@@ -538,3 +544,4 @@ dialog li{margin:3px 0}
 .tabbar.stuck.vitals .vbar .vcond.none{color:#f3ecdf}
 .vbar .vcond.none{color:inherit}
 .vbar .vnow .pips{display:inline-flex;gap:4px;align-self:center}
+.vbar .vnow .pips+.pips{margin-left:6px}
