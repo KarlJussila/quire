@@ -4,7 +4,7 @@
 
 import { assemble, workOut, changeItem, use, applyOutcome, type Catalog, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
 import { sheetOf, titled, type Sheet, type PoolView } from './sheet.ts'
-import { left, right, phoneHead, phoneBody, tray, restDialog, esc, type Ui, type RestUi } from './page.ts'
+import { left, right, phoneHead, phoneBody, restDialog, esc, type Ui, type RestUi } from './page.ts'
 
 const $ = (id: string) => document.getElementById(id)!
 // Up to a small laptop's width the sheet is built from the phone's pieces: on a phone held upright, one page with a head
@@ -18,8 +18,8 @@ let catalog: Catalog
 let character: Character
 let sheet: Sheet
 let out: WorkedOut
-const ui: Ui = { tab: 'actions', afilt: 'all', sfilt: 'all', ifilt: 'all', ffilt: 'all', sq: '', fq: '', iq: '', open: {}, pick: {}, hpAt0: false, adv: 'normal', rolls: [], trayOpen: false }
-const kept = (u: Ui) => ({ ...u, rolls: [], open: {}, pick: {}, rest: undefined })
+const ui: Ui = { tab: 'actions', afilt: 'all', sfilt: 'all', ifilt: 'all', ffilt: 'all', sq: '', fq: '', iq: '', open: {}, pick: {}, hpAt0: false }
+const kept = (u: Ui) => ({ ...u, open: {}, pick: {}, rest: undefined })
 try { Object.assign(ui, JSON.parse(localStorage.getItem(UI_KEY) ?? '{}'), kept(ui)) } catch { /* the defaults */ }
 
 const json = async <T>(url: string, init?: RequestInit): Promise<T> => {
@@ -78,7 +78,6 @@ function render() {
   $('right').innerHTML = NARROW.matches ? phoneBody(sheet, ui, two) : right(sheet, ui)
   if (two) $('lin').append(foot)
   book.dataset.tab = ui.tab
-  renderTray()
   $('dialogHost').innerHTML = restDialog(sheet, ui)
   const conds = document.getElementById('conds')
   if (conds) conds.scrollLeft = condsAt
@@ -91,32 +90,19 @@ function render() {
   $('foot').innerHTML = sheet.unevaluated ? `${sheet.unevaluated} ${sheet.unevaluated === 1 ? 'rule' : 'rules'} the engine can't work out yet ${sheet.unevaluated === 1 ? 'is' : 'are'} left out of this sheet.` : ''
   try { localStorage.setItem(UI_KEY, JSON.stringify(kept(ui))) } catch { /* not kept */ }
 }
-const renderTray = () => { const t = $('tray'); t.className = `tray${ui.trayOpen ? '' : ' min'}`; t.innerHTML = tray(sheet, ui) }
 
-// Dice: the player's roll of what the sheet shows. Advantage is the player's to choose.
+// The engine's dice, for what the rules roll themselves (Hit Dice on a rest, healing): what they come to is reported
+// where the change is, in the rest's dialog or the notice after a use.
 const die = (n: number) => 1 + Math.floor(Math.random() * n)
-function d20(bonus: number, label: string) {
-  const a = die(20), b = die(20)
-  const nat = ui.adv === 'adv' ? Math.max(a, b) : ui.adv === 'dis' ? Math.min(a, b) : a
-  const detail = ui.adv === 'normal' ? `[${a}]` : `[${a}, ${b}] ${ui.adv === 'adv' ? 'advantage' : 'disadvantage'}`
-  push({ label, total: nat + bonus, detail: `${detail} ${bonus < 0 ? '−' : '+'} ${Math.abs(bonus)}`, crit: nat === 20, fumble: nat === 1 })
-  ui.adv = 'normal'
-}
-function dice(expr: string, label: string): number {
+function dice(expr: string): number {
   let total = 0
-  const detail: string[] = []
   for (const part of expr.replace(/\s/g, '').match(/[+-]?[^+-]+/g) ?? []) {
     const sign = part.startsWith('-') ? -1 : 1
     const m = /^(\d*)d(\d+)$/.exec(part.replace(/^[+-]/, ''))
-    if (m) { const rs = Array.from({ length: Number(m[1] || 1) }, () => die(Number(m[2]))); total += sign * rs.reduce((x, y) => x + y, 0); detail.push(`${sign < 0 ? '− ' : ''}[${rs.join(', ')}]`) }
-    else { total += sign * Number(part.replace(/^[+-]/, '')); detail.push(`${sign < 0 ? '−' : '+'} ${part.replace(/^[+-]/, '')}`) }
+    total += sign * (m ? Array.from({ length: Number(m[1] || 1) }, () => die(Number(m[2]))).reduce((x, y) => x + y, 0) : Number(part.replace(/^[+-]/, '')))
   }
-  push({ label, total, detail: `${expr}: ${detail.join(' ')}` })
   return total
 }
-/** The engine's dice, rolled where the player sees them. */
-const roller = (label: string) => (expr: string) => dice(expr, label)
-function push(r: Ui['rolls'][number]) { ui.rolls.unshift(r); ui.rolls = ui.rolls.slice(0, 12); ui.trayOpen = true; renderTray() }
 
 let toastTimer = 0
 function toast(html: string, canUndo = false) {
@@ -213,7 +199,7 @@ function takeRest() {
   if (!r) return
   const before = sheet
   let played: Played | undefined
-  try { edit((c) => withoutTurn((played = use(catalog, c, { from: r.id, activity: r.key }, roller(r.label))).character)) } catch (e) { toast(esc((e as Error).message)); return }
+  try { edit((c) => withoutTurn((played = use(catalog, c, { from: r.id, activity: r.key }, dice)).character)) } catch (e) { toast(esc((e as Error).message)); return }
   ui.rest = { ...r, done: true, changes: changes(before, sheet), left: played!.left, offered: offersOf(played!) }
   render()
 }
@@ -224,7 +210,7 @@ function offer(from: string, activity: string, pool?: string) {
   const before = sheet
   let played: Played | undefined
   try {
-    edit((c) => withoutTurn((played = use(catalog, c, { from, activity, ...pool && { pools: Object.fromEntries((out.activities().find((x) => x.from.id === from && x.activity.key === activity)?.activity.cost as { resource?: string }[] | undefined ?? []).flatMap((c) => typeof c.resource === 'string' ? [[c.resource, pool]] : [])) } }, roller(o?.name ?? activity))).character))
+    edit((c) => withoutTurn((played = use(catalog, c, { from, activity, ...pool && { pools: Object.fromEntries((out.activities().find((x) => x.from.id === from && x.activity.key === activity)?.activity.cost as { resource?: string }[] | undefined ?? []).flatMap((c) => typeof c.resource === 'string' ? [[c.resource, pool]] : [])) } }, dice)).character))
   } catch (e) { toast(esc((e as Error).message)); return }
   ui.rest = { ...r, changes: [...r.changes, ...changes(before, sheet)], left: [...r.left, ...played!.left], offered: offersOf({ ...played!, offered: r.offered.map(({ from, activity, name }) => ({ from, activity, name })) }) }
   render()
@@ -252,10 +238,6 @@ document.addEventListener('click', (e) => {
     // From the bar: the conditions on the character, opened where they are kept.
     case 'hpAt0': ui.hpAt0 = !!d.v; render(); break
     case 'hpq': hpType(d.v as 'damage' | 'heal'); break
-    case 'tray': ui.trayOpen = !ui.trayOpen; renderTray(); break
-    case 'adv': ui.adv = d.v as Ui['adv']; renderTray(); break
-    case 'd20': d20(Number(d.b), d.l!); break
-    case 'dice': dice(d.e!, d.l!); break
     case 'pool': setPool(d.k!, Number(d.n)); break
     case 'state': if (el.tagName !== 'INPUT') toggleState(d.id!); break
     case 'level': setLevel(d.id!, Number(d.n)); break
@@ -276,8 +258,8 @@ document.addEventListener('click', (e) => {
     case 'restTake': takeRest(); break
     case 'restClose': ui.rest = undefined; render(); break
     case 'offer': offer(d.from!, d.a!, d.pool); break
-    case 'use': { const a = [...sheet.turn.flatMap((t) => t.activities), ...sheet.other].find((x) => x.id === d.from && x.key === d.a); play((c) => use(catalog, c, { from: d.from!, activity: d.a! }, roller(a?.name ?? d.a!)), a?.name ?? 'Used'); break }
-    case 'cast': play((c) => use(catalog, c, { from: d.from!, activity: d.a!, ...d.ab && { ability: d.ab }, ...d.pool && { pools: { 'spell-slots': d.pool } } }, roller(d.n!)), `Cast ${d.n}`); break
+    case 'use': { const a = [...sheet.turn.flatMap((t) => t.activities), ...sheet.other].find((x) => x.id === d.from && x.key === d.a); play((c) => use(catalog, c, { from: d.from!, activity: d.a! }, dice), a?.name ?? 'Used'); break }
+    case 'cast': play((c) => use(catalog, c, { from: d.from!, activity: d.a!, ...d.ab && { ability: d.ab }, ...d.pool && { pools: { 'spell-slots': d.pool } } }, dice), `Cast ${d.n}`); break
     case 'undo': { const was = undo.pop(); if (was) { character = was; work(); save(); $('toastHost').innerHTML = '' } break }
   }
 })

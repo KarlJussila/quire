@@ -34,7 +34,7 @@ button{font:inherit;color:inherit}
 a{color:var(--blue)}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-.desk{min-height:100%;padding-block:56px 150px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+.desk{min-height:100%;padding-block:56px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
   background:radial-gradient(120% 80% at 50% 30%,var(--desk-1) 0%,var(--desk-mid) 55%,var(--desk-2) 100%)}
 .book{position:relative;max-width:1376px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);filter:drop-shadow(0 24px 32px rgba(0,0,0,.55)) drop-shadow(0 3px 5px rgba(0,0,0,.4))}
 .page{position:relative;padding:28px 40px 40px;min-width:0}
@@ -62,11 +62,7 @@ h2 .aside{order:2;font-family:var(--body);font-weight:400;letter-spacing:.08em;c
 .btn.fill{background:var(--rubric);border-color:var(--rubric);color:var(--on-accent)}
 .btn.fill:hover{background:color-mix(in srgb,var(--rubric),#000 18%)}
 .btn.blue{background:var(--blue);border-color:var(--blue);color:var(--on-accent)}
-.roll{all:unset;cursor:pointer;border-radius:2px;padding:0 2px;margin:0 -2px;white-space:nowrap}
-.roll:hover{background:var(--blue-soft);box-shadow:inset 0 -1.5px 0 var(--blue)}
-.roll:focus-visible{outline:2px solid var(--blue)}
-.page.r .roll{text-decoration:underline dotted var(--faint);text-underline-offset:3px;text-decoration-thickness:1px}
-.page.r .roll:hover{text-decoration:none}
+.roll{all:unset;display:inline-block;border-radius:2px;padding:0 2px;margin:0 -2px;white-space:nowrap}
 .h2t{all:unset;cursor:pointer;font:inherit;color:inherit;letter-spacing:inherit}
 .h2t::before{content:"▾ ";font-size:10px;vertical-align:2px}
 .h2t[aria-expanded="false"]::before{content:"▸ "}
@@ -401,24 +397,7 @@ mark{background:color-mix(in srgb,var(--blue) 18%,transparent);color:inherit;pad
 textarea{width:100%;min-height:340px;resize:vertical;font:inherit;font-size:16px;line-height:1.55;color:var(--ink);background:repeating-linear-gradient(transparent 0 24px,var(--rule-soft) 24px 25px);border:0;border-top:2px solid var(--ink);padding:4px 2px;background-attachment:local}
 textarea:focus{outline:none;border-top-color:var(--blue)}
 
-/* dice tray, toast, dialogs */
-.tray{position:fixed;z-index:40;right:max(16px,calc(env(safe-area-inset-right,0px) + 16px));bottom:calc(env(safe-area-inset-bottom,0px) + 16px);width:330px;background:var(--card);border:1px solid var(--ink);box-shadow:0 16px 36px -12px rgba(0,0,0,.6);font-size:14px}
-.tray header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 10px;border-bottom:1px solid var(--rule)}
-.tray header .k{font-size:13px}
-.tray .adv{display:flex;gap:2px}
-.tray .adv button{all:unset;cursor:pointer;font-variant-caps:all-small-caps;letter-spacing:.06em;font-size:13px;padding:1px 6px;border-radius:2px;color:var(--ink-2)}
-.tray .adv button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
-.latest{padding:8px 10px 6px;display:flex;align-items:baseline;gap:10px}
-.latest .tot{font-family:var(--display);font-weight:700;font-size:40px;line-height:.9;min-width:44px}
-.latest .tot.crit{color:var(--ok)}
-.latest .tot.fumble{color:var(--rubric)}
-.latest .what{line-height:1.25}
-.latest .what b{font-weight:600;display:block}
-.latest .what span{color:var(--muted);font-size:13px}
-.hist{list-style:none;margin:0;padding:0 10px 6px;max-height:120px;overflow:auto}
-.hist li{display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-top:1px solid var(--rule-soft);color:var(--ink-2)}
-.hist li b{font-weight:600;color:var(--ink)}
-.tray.min .latest,.tray.min .hist{display:none}
+/* toast, dialogs */
 .toast{position:fixed;z-index:50;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);display:flex;align-items:center;gap:14px;background:var(--bar);color:var(--bar-ink);padding:8px 10px 8px 16px;border-radius:2px;box-shadow:0 10px 24px -8px rgba(0,0,0,.6);font-size:15px;max-width:calc(100% - 32px)}
 .toast .btn{border-color:var(--paper);color:var(--paper)}
 .toast .btn:hover{background:var(--paper);color:var(--ink)}
@@ -451,8 +430,8 @@ dialog li{margin:3px 0}
   #panel .tabhead{position:sticky;top:0;z-index:3;margin:0 -40px 14px -44px;padding:0 40px 12px 44px;
     background:linear-gradient(90deg,var(--paper-deep) 0%,var(--paper-3) 3%,var(--paper) 10%,var(--paper) 94%,var(--paper-2) 100%)}
   #panel .tabhead::after{content:"";position:absolute;left:44px;right:40px;bottom:0;height:1px;background:var(--rule-soft)}
-  /* The footnote's row is the band under the book; it stops short of the dice in the corner. */
-  .footnote{flex:none;width:100%;height:60px;margin-top:0;align-items:center;padding-right:max(0px,calc(110px - max(16px,(100vw - 1376px) / 2)))}
+  /* The footnote's row is the band under the book. */
+  .footnote{flex:none;width:100%;height:60px;margin-top:0;align-items:center}
 }
 
 .sp .meta{display:none}
@@ -472,8 +451,6 @@ dialog li{margin:3px 0}
   #panel{margin:0 -16px 0 -22px;padding:12px 16px 16px 22px}
   .book.two .ptabs{flex:none;margin:0;padding:4px 0 0}
   .desk{padding-bottom:12px}
-  /* The list scrolls clear of the dice in the corner. */
-  #panel{padding-bottom:64px}
   /* The footnote closes the left page. */
   .lin .footnote{margin:28px 0 0;padding-top:10px;border-top:1px solid var(--rule-soft);color:var(--muted)}
   .lin .footnote button{text-decoration-color:var(--rule)}
@@ -525,21 +502,6 @@ dialog li{margin:3px 0}
   .sp>:nth-child(2),.sp>:nth-child(3),.sp>:nth-child(6){grid-area:meta;display:none}
   .sp .meta{grid-area:meta;display:block;font-size:13.5px;color:var(--muted)}
   .sp.hd{display:none}
-}
-/* The phone: the dice keep to a strip at the foot. */
-@media (max-width:640px){
-  .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 62px)}
-  .tray{width:auto;left:max(16px,calc(env(safe-area-inset-left,0px) + 16px))}
-  .tray .hist{display:none}
-  .tray{display:flex;flex-direction:row-reverse;align-items:center}
-  .tray header{border-bottom:0;flex:none;padding:4px 6px 4px 0}
-  .tray header .k{display:none}
-  .tray .latest{flex:1;min-width:0;padding:5px 10px;gap:8px}
-  .tray .latest .tot{font-size:28px;min-width:0}
-  .tray .latest .what{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .tray .latest .what b{display:inline;margin-right:6px}
-  .tray.min{left:auto}
-  .tray.min header .k{display:inline;padding-left:10px}
 }
 .detail .ways{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
 .detail .ways .k{margin-right:2px}
