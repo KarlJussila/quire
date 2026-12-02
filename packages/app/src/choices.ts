@@ -159,7 +159,7 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
     const src = entity(ch.id)
     const sourceName = src && !['class', 'species', 'background', 'rule'].includes(kindOf(src.id)) ? String(src.name) : undefined
     const gives = equipment.find((x) => x.id === ch.id)
-    const take = gives && named.length && total ? [...gives.items.map((x) => `${nameOf(x.item)}${x.quantity > 1 ? ` (${x.quantity})` : ''}`),
+    const take = gives && named.length && total ? [...gives.items.map((x) => `${'item' in x ? nameOf(x.item) : x.name}${x.quantity > 1 ? ` (${x.quantity})` : ''}`),
       ...Object.entries(gives.currency).map(([cur, n]) => `${n} ${coin(cur)}`)].join(', ') : undefined
     return { k, name: ch.name, ...sourceName && !ch.name.includes(sourceName) && { source: sourceName }, inner, options,
       counted: (ch.each ?? 1) > 1, long: options.length > 12, fixed: !ch.at && !ch.needs || waits, status, todo, problems: status ? [] : ch.problems, ...take && { take } }

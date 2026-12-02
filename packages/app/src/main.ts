@@ -194,7 +194,7 @@ function takeEquipment(k: string) {
   if (!gives) return
   edit((c) => {
     let next = c
-    for (const x of gives.items) next = addItem(next, { item: x.item, ...x.quantity > 1 && { quantity: x.quantity } })
+    for (const { quantity, ...x } of gives.items) next = addItem(next, { ...x, ...quantity > 1 && { quantity } })
     const cur = { ...(next.currency as Record<string, number> | undefined) }
     for (const [id, n] of Object.entries(gives.currency)) cur[id] = (cur[id] ?? 0) + n
     if (Object.keys(cur).length) next.currency = cur
@@ -219,7 +219,7 @@ const poolsOn = (s: Sheet): Map<string, { name: string; current: number }> => {
   const add = (p: PoolView, name = p.name) => { if (!m.has(p.key)) m.set(p.key, { name: p.die ? `${name} (${p.die})` : name, current: p.current }) }
   for (const x of s.slots) add(x.pool, `${ORD(x.level)}-Level Spell Slots`)
   for (const p of [...s.pools, ...s.spellPools, ...s.features.flatMap((g) => g.rows.flatMap((r) => r.pools)), ...s.turn.flatMap((t) => t.activities.flatMap((a) => a.pool ?? [])), ...s.other.flatMap((a) => a.pool ?? []), ...s.spells.flatMap((x) => x.pool ?? [])]) add(p)
-  for (const i of s.items) for (const p of i.pools) m.set(`${i.index}:${p.key}`, { name: `${i.name}: ${p.name}`, current: p.current })
+  for (const i of s.items) for (const p of i.pools) m.set(`${i.index}:${p.key}`, { name: `${esc(i.name)}: ${p.name}`, current: p.current })
   return m
 }
 type Change = { key: string; name: string; was: string; now: string }
@@ -350,14 +350,14 @@ document.addEventListener('click', (e) => {
     case 'state': if (el.tagName !== 'INPUT') toggleState(d.id!); break
     case 'level': setLevel(d.id!, Number(d.n)); break
     case 'equip': {
-      const i = sheet.items[Number(d.i)]
+      const i = sheet.items.find((x) => x.index === Number(d.i))!
       const on = !(i.worn || i.held)
-      edit((c) => changeItem(c, Number(d.i), on ? { held: true } : { worn: undefined, held: undefined }), `${i.name} ${on ? 'equipped' : 'unequipped'}`)
+      edit((c) => changeItem(c, Number(d.i), on ? { held: true } : { worn: undefined, held: undefined }), `${esc(i.name)} ${on ? 'equipped' : 'unequipped'}`)
       break
     }
     case 'attune': {
-      const i = sheet.items[Number(d.i)]
-      edit((c) => changeItem(c, Number(d.i), { attuned: i.attuned ? undefined : true }), `${i.attuned ? 'Ended attunement to' : 'Attuned to'} ${i.name}`)
+      const i = sheet.items.find((x) => x.index === Number(d.i))!
+      edit((c) => changeItem(c, Number(d.i), { attuned: i.attuned ? undefined : true }), `${i.attuned ? 'Ended attunement to' : 'Attuned to'} ${esc(i.name)}`)
       break
     }
     case 'qty': edit((c) => changeItem(c, Number(d.i), { quantity: Number(d.n) })); break
@@ -368,10 +368,20 @@ document.addEventListener('click', (e) => {
         const inv = (c.inventory ?? []) as Record<string, unknown>[]
         const at = inv.findIndex((e) => e.item === d.id && Object.keys(e).every((k) => k === 'item' || k === 'quantity'))
         return at < 0 ? addItem(c, { item: d.id! }) : changeItem(c, at, { quantity: Number(inv[at].quantity ?? 1) + 1 })
-      }, `Added ${it?.name ?? 'item'}`)
+      }, `Added ${esc(it?.name ?? 'item')}`)
       break
     }
-    case 'remove': { const i = sheet.items[Number(d.i)]; edit((c) => changeItem(c, Number(d.i), undefined), `Removed ${i.name}`); break }
+    case 'addNamed': {
+      const name = ui.iq.trim()
+      if (!name) break
+      edit((c) => {
+        const inv = (c.inventory ?? []) as Record<string, unknown>[]
+        const at = inv.findIndex((e) => e.name === name && Object.keys(e).every((k) => k === 'name' || k === 'quantity'))
+        return at < 0 ? addItem(c, { name }) : changeItem(c, at, { quantity: Number(inv[at].quantity ?? 1) + 1 })
+      }, `Added ${esc(name)}`)
+      break
+    }
+    case 'remove': { const i = sheet.items.find((x) => x.index === Number(d.i))!; edit((c) => changeItem(c, Number(d.i), undefined), `Removed ${esc(i.name)}`); break }
     case 'rest': openRest(d.id, d.k); break
     case 'restTake': takeRest(); break
     case 'restClose': closeRest(); break

@@ -199,20 +199,22 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
       if (now) setSpent(c, p.key, Math.max(0, now.spent - n), now.start)
       changed()
     }
-    before.items().forEach((item, i) => {
+    for (const item of before.items()) {
+      const { id, index } = item
+      if (id === undefined || index === undefined) continue
       for (const [key, p] of Object.entries(item.pools)) for (const r of p.recover) {
-        if (!answers(r.on, item.id, event)) continue
+        if (!answers(r.on, id, event)) continue
         if (plain(r.roll) && typeof r.roll.die === 'number' && roll(`1d${r.roll.die}`) < Number(r.roll.min)) continue
-        const n = r.amount === 'all' ? p.spent : number(r.amount, item.id, event)
+        const n = r.amount === 'all' ? p.spent : number(r.amount, id, event)
         if (n === undefined) { left.push(`${item.name}: how many ${key} it recovers`); continue }
-        const carried = (c.inventory as O[])[i]
+        const carried = (c.inventory as O[])[index]
         const spent = { ...(carried.spent as Record<string, number> | undefined), [key]: Math.max(0, p.spent - n) }
         if (!spent[key]) delete spent[key]
         if (Object.keys(spent).length) carried.spent = spent
         else delete carried.spent
         changed()
       }
-    })
+    }
     for (const g of before.gained) for (const eff of list(g.entity.effects)) {
       if (!plain(eff) || eff.type !== 'triggered' || !answers(eff.on, g.id, event)) continue
       if (eff.when !== undefined && out().holds(eff.when, g.id, event) !== true) continue

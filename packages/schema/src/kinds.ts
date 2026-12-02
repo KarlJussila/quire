@@ -45,6 +45,7 @@ const Mechanics = {
 
 const Equipment = Type.Union([
   Obj({ item: ItemRef, quantity: Opt(Value) }),
+  Obj({ name: Type.String({ minLength: 1 }), quantity: Opt(Value) }, 'A thing that is no item in any book, by its name alone: "a trophy from an animal you killed"'),
   Obj({ amount: Value, currency: CurrencyRef }),
 ])
 

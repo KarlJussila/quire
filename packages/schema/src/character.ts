@@ -30,7 +30,8 @@ const SpentDecl = KeyedBy('^[a-z0-9][a-z0-9-]*$', Type.Integer({ minimum: 0 }),
 const Spent = Ref('Spent')
 
 const InventoryEntry = Obj({
-  item: ItemRef,
+  item: Opt(ItemRef),
+  name: Opt(Type.String({ minLength: 1, description: 'A thing carried that is no item in any book, by its name alone: a keepsake, a letter. An entry has this or `item`' })),
   quantity: Opt(Type.Integer({ minimum: 0 })),
   worn: Opt(Type.Boolean()),
   held: Opt(Type.Boolean()),

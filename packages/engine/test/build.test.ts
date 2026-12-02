@@ -178,7 +178,7 @@ test('starting equipment is a choice of the first class and the background, with
   const { character: monk } = build(catalog, ['core', 'srd24'], 'species:human@2024', 'background:acolyte@2024', 'class:monk@2024', 1)
   const tool = workOut(catalog, monk).gained.find((g) => g.id === 'feature:monk/proficiencies@2024')!.picks.tools
   const taken = answer(monk, offered(monk, 'equipment', 'class:monk@2024'), 'A')
-  assert.ok(workOut(catalog, taken).equipment()[0].items.some((i) => i.item === tool))
+  assert.ok(workOut(catalog, taken).equipment()[0].items.some((i) => 'item' in i && i.item === tool))
 })
 
 test('a new level\'s hit points: the Hit Die\'s most at first level, then its fixed value or a roll', () => {
@@ -216,4 +216,16 @@ test('a new class is open when its multiclass requirement and every current clas
   const sharp = { ...wizard, abilities: { ...wizard.abilities, 'ability:int': 13, 'ability:str': 13 } } as Character
   assert.ok(workOut(srd, sharp).canAddLevel('class:fighter'))
   assert.ok(!workOut(srd, sharp).canAddLevel('class:monk'))
+})
+
+test('items keep their inventory entry\'s place, and a thing carried by its name alone is listed', () => {
+  let c = addItem(structuredClone(ilsa), { item: 'item:no-such-thing' })
+  c = addItem(c, { name: 'Letter from a dead colleague' })
+  c = addItem(c, { item: 'item:dagger' })
+  const items = workOut(catalog, c).items()
+  const at = (c.inventory as { item?: string }[]).length
+  assert.match(items.find((i) => i.index === at - 1)?.id ?? '', /^item:dagger/)
+  assert.deepEqual(items.find((i) => i.name === 'Letter from a dead colleague'), { index: at - 2, name: 'Letter from a dead colleague', carried: { name: 'Letter from a dead colleague' }, pools: {} })
+  assert.ok(!items.some((i) => i.index === at - 3))
+  assert.deepEqual(readCharacter(catalog, addItem(structuredClone(ilsa), {} as { name: string })).problems.map((p) => p.message).filter((m) => m.includes('names no item')).length, 1)
 })

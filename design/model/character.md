@@ -132,6 +132,12 @@ Ring of Spell Storing's are the same with the slot level each takes up
 nothing to prepare from, and a second book holds its own spells. A pool that
 holds the same thing twice is reported.
 
+**A thing no book prices** (a keepsake, a letter, a trophy) is an inventory
+entry with a `name` and no `item`: `{"name": "Letter from a dead colleague"}`.
+It's listed with the character's items and has no rules. `items()` gives
+each entry's place in the inventory as its `index`, so the sheet changes the
+right one of two entries for the same item.
+
 **Pools store what's spent, not what's left.** The maximum is worked out and
 can change (a level, a Con increase), so storing spent units keeps the two
 consistent. Recovery is a `spent` entry going down. Death saving throws are

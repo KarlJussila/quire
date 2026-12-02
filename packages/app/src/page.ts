@@ -341,13 +341,14 @@ export function spells(s: Sheet, ui: Ui, cl?: ChoicesView): string {
   return `${h}</div>`
 }
 
+// An item one of the character's activities creates (a pact weapon) is shown, but isn't the player's to change.
 const itemRow = (i: ItemView, ui: Ui) => {
-  const open = ui.open[`i:${i.index}`]
-  return `<div class="it ${open ? 'open' : ''}"><button class="chk ${i.worn || i.held ? 'on' : ''}" data-act="equip" data-i="${i.index}" role="checkbox" aria-checked="${i.worn || i.held}" aria-label="Equipped: ${esc(i.name)}" title="${i.worn ? 'Worn' : i.held ? 'Held' : 'Carried'}"></button>
-   <div class="iname"><span class="nmline"><button class="fname" data-act="open" data-k="i:${i.index}" aria-expanded="${!!open}">${esc(i.name)}</button></span><span class="meta-line">${i.attunable ? `<span class="attn ${i.attuned ? '' : 'off'}"><span class="dia static"></span>${i.attuned ? 'Attuned' : 'Requires Attunement'}</span>` : ''}${i.type ? `<i>${esc(i.type)}</i>` : ''}${i.brief ? `<span class="brief">${esc(i.brief)}</span>` : ''}</span></div>
-   <span class="q">${i.quantity}</span><span class="w">${i.weight !== undefined ? `${Math.round(i.weight * i.quantity * 100) / 100} lb` : '—'}</span>${i.attunable ? `<span class="arow"><button class="btn ${i.attuned ? 'quiet' : ''}" data-act="attune" data-i="${i.index}">${i.attuned ? 'End Attunement' : 'Attune'}</button></span>` : ''}</div>
-   ${open ? `<div class="ib">${i.facts.length ? `<dl class="facts">${i.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}${para(i.text)}${i.pools.map((p) => p.holds ? `<p><span class="k">${esc(p.name)}</span> ${esc(p.holds.count)}: ${esc(p.holds.names.join(', '))}</p>` : `<p><span class="k">${esc(p.name)}</span> ${poolLine(p)}</p>`).join('')}<div class="ibc"><span class="k">Quantity</span><span class="qty"><button data-act="qty" data-i="${i.index}" data-n="${i.quantity - 1}" aria-label="One fewer" ${i.quantity <= 1 ? 'disabled' : ''}>−</button><b>${i.quantity}</b><button data-act="qty" data-i="${i.index}" data-n="${i.quantity + 1}" aria-label="One more">+</button></span>
-     <button class="btn quiet danger" data-act="remove" data-i="${i.index}">Remove</button></div></div>` : ''}`
+  const k = i.index === undefined ? `i:${i.id}` : `i:${i.index}`, open = ui.open[k], mine = i.index !== undefined
+  return `<div class="it ${open ? 'open' : ''}">${mine ? `<button class="chk ${i.worn || i.held ? 'on' : ''}" data-act="equip" data-i="${i.index}" role="checkbox" aria-checked="${i.worn || i.held}" aria-label="Equipped: ${esc(i.name)}" title="${i.worn ? 'Worn' : i.held ? 'Held' : 'Carried'}"></button>` : '<span></span>'}
+   <div class="iname"><span class="nmline"><button class="fname" data-act="open" data-k="${esc(k)}" aria-expanded="${!!open}">${esc(i.name)}</button></span><span class="meta-line">${i.attunable ? `<span class="attn ${i.attuned ? '' : 'off'}"><span class="dia static"></span>${i.attuned ? 'Attuned' : 'Requires Attunement'}</span>` : ''}${i.type ? `<i>${esc(i.type)}</i>` : ''}${i.brief ? `<span class="brief">${esc(i.brief)}</span>` : ''}</span></div>
+   <span class="q">${i.quantity}</span><span class="w">${i.weight !== undefined ? `${Math.round(i.weight * i.quantity * 100) / 100} lb` : '—'}</span>${i.attunable && mine ? `<span class="arow"><button class="btn ${i.attuned ? 'quiet' : ''}" data-act="attune" data-i="${i.index}">${i.attuned ? 'End Attunement' : 'Attune'}</button></span>` : ''}</div>
+   ${open ? `<div class="ib">${i.facts.length ? `<dl class="facts">${i.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}${para(i.text)}${i.pools.map((p) => p.holds ? `<p><span class="k">${esc(p.name)}</span> ${esc(p.holds.count)}: ${esc(p.holds.names.join(', '))}</p>` : `<p><span class="k">${esc(p.name)}</span> ${poolLine(p)}</p>`).join('')}${mine ? `<div class="ibc"><span class="k">Quantity</span><span class="qty"><button data-act="qty" data-i="${i.index}" data-n="${i.quantity - 1}" aria-label="One fewer" ${i.quantity <= 1 ? 'disabled' : ''}>−</button><b>${i.quantity}</b><button data-act="qty" data-i="${i.index}" data-n="${i.quantity + 1}" aria-label="One more">+</button></span>
+     <button class="btn quiet danger" data-act="remove" data-i="${i.index}">Remove</button></div>` : ''}</div>` : ''}`
 }
 
 /** Items from the character's books to add: those whose name matches the search, or, browsing, those of one kind. */
@@ -364,9 +365,12 @@ const toAdd = (add: ItemToAdd[], ui: Ui) => {
     return `<div class="it add ${open ? 'open' : ''}"><div class="iname"><span class="nmline"><button class="fname" data-act="open" data-k="${esc(k)}" aria-expanded="${!!open}">${esc(i.name)}</button>${i.legacy ? LEGACY : ''}</span><span class="meta-line">${i.type ? `<i>${esc(i.type)}</i>` : ''}${i.note ? `<span class="brief">${esc(i.note)}</span>` : ''}</span></div>
      <button class="btn quiet" data-act="addItem" data-id="${esc(i.id)}" aria-label="Add ${esc(i.name)}">Add</button></div>${open ? `<div class="ib">${para(i.text) || '<p class="empty">No description.</p>'}</div>` : ''}`
   }
+  // Something no book has (a keepsake, a letter) is added by the name searched for.
+  const own = q ? `<div class="it add own"><div class="iname"><span class="nmline">${esc(ui.iq.trim())}</span><span class="meta-line"><span class="brief">Your own item, by name only</span></span></div>
+     <button class="btn quiet" data-act="addNamed" aria-label="Add ${esc(ui.iq.trim())} by its name">Add</button></div>` : ''
   return `<h2 class="sec">Add to Inventory<span class="aside">${found.length} ${found.length === 1 ? 'item' : 'items'}</span></h2>
   ${browsing ? filt('addk', kind, [['all', 'All'], ...kinds.map((k): [string, string] => [k, k])], 'kinds') : ''}
-  <div class="inv adds">${shown.map(row).join('') || `<p class="empty">${q ? `No ${kind === 'all' ? 'item' : esc(kind)} in this character's books matches “${esc(ui.iq)}”.` : 'None.'}</p>`}${found.length > cap ? `<p class="empty">${found.length - cap} more: search${browsing && kind === 'all' ? ' or pick a kind' : ''} to narrow.</p>` : ''}</div>`
+  <div class="inv adds">${shown.map(row).join('')}${own}${shown.length ? '' : `<p class="empty">${q ? `No ${kind === 'all' ? 'item' : esc(kind)} in this character's books matches “${esc(ui.iq)}”.` : 'None.'}</p>`}${found.length > cap ? `<p class="empty">${found.length - cap} more: search${browsing && kind === 'all' ? ' or pick a kind' : ''} to narrow.</p>` : ''}</div>`
 }
 
 export function inventory(s: Sheet, ui: Ui, add: ItemToAdd[] = []): string {

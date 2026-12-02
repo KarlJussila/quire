@@ -218,8 +218,10 @@ export interface WorkedOut {
   saves(slot?: number): Save[]
   /** Every activity the character has, its spells' among them, each as its other rules change it. */
   activities(): { from: Gained; activity: O }[]
-  /** Each carried item, with how it is carried and its own pools (charges). */
-  items(): { id: string; name: string; carried: O; pools: Record<string, ItemPool> }[]
+  /** Each carried item, with how it is carried and its own pools (charges), in the inventory's order. `index` is its
+   *  entry's place in the character's inventory; an item one of the character's activities creates has none. A thing
+   *  carried by its name alone has no `id`. */
+  items(): { id?: string; index?: number; name: string; carried: O; pools: Record<string, ItemPool> }[]
   /** Every spell the character has from its `spell-access` effects, picked or given outright. */
   spells(): SpellHeld[]
   /** Every pool the character has that holds anything, with what is left of it and what declares it. */
@@ -256,7 +258,7 @@ export interface WorkedOut {
 
 /** Starting equipment, as `equipment()` gives it: the entity that gives it, and its items (by id, as the content
  *  names them) and coins. */
-export interface Equipment { id: string; items: { item: string; quantity: number }[]; currency: Record<string, number> }
+export interface Equipment { id: string; items: ({ item: string; quantity: number } | { name: string; quantity: number })[]; currency: Record<string, number> }
 
 /** Something the engine can't evaluate yet. Whatever needed it is left out and reported. */
 class Unknown extends Error {}
@@ -531,6 +533,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   }
   const inventory = ((character.inventory as (O & Place)[] | undefined) ?? [])
   for (const carried of inventory) {
+    if (typeof carried.item !== 'string') continue
     const mine = picksFor(carried, carried.item as string)
     const item = itemOf(carried.item as string, mine)
     if (!item) { skip(carried.item as string, "isn't in the loaded bundles (from inventory)"); continue }
@@ -1689,11 +1692,21 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     })
   }
 
-  const items = () => gained.filter((g) => g.from === 'inventory').map((g) => {
-    let pools = {}
-    try { pools = itemPools(g) } catch (e) { if (!(e instanceof Unknown)) throw e; skip(g.id, `its pools need ${e.message}`) }
-    return { id: g.id, name: g.entity.name as string, carried: g.carried!, pools }
-  })
+  const items = (): ReturnType<WorkedOut['items']> => {
+    const held = gained.filter((g) => g.from === 'inventory')
+    const view = (g: Gained, index?: number): ReturnType<WorkedOut['items']>[number] => {
+      let pools = {}
+      try { pools = itemPools(g) } catch (e) { if (!(e instanceof Unknown)) throw e; skip(g.id, `its pools need ${e.message}`) }
+      return { id: g.id, ...index !== undefined && { index }, name: g.entity.name as string, carried: g.carried!, pools }
+    }
+    return [
+      ...inventory.flatMap((carried, index) => {
+        const g = held.find((x) => x.carried === carried)
+        return g ? [view(g, index)] : typeof carried.name === 'string' ? [{ index, name: carried.name, carried, pools: {} }] : []
+      }),
+      ...held.filter((g) => !inventory.includes(g.carried as O & Place)).map((g) => view(g)),
+    ]
+  }
 
   const sight = (): (O & { id: string })[] => {
     const out: (O & { id: string })[] = []
@@ -1775,6 +1788,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
           for (const option of list(e.choose.from)) if (plain(option) && list(answer).includes(option.name as string)) walk(option.of)
         } else if (typeof e.currency === 'string') {
           kit.currency[untagged(e.currency)] = (kit.currency[untagged(e.currency)] ?? 0) + number(e.amount, g)
+        } else if (typeof e.name === 'string') {
+          kit.items.push({ name: e.name, quantity: e.quantity === undefined ? 1 : number(e.quantity, g) })
         } else {
           if (ask && plain(e.item) && plain(e.item.choose)) asked.push({ g, choose: e.item.choose })
           const ids = keysOf(e.item, g)

@@ -2464,6 +2464,14 @@ when?: Predicate
  * A key: lowercase letters, digits, and hyphens, such as "second-wind"
  */
 key?: string
+name: string
+quantity?: Value
+} | {
+when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
+key?: string
 amount: Value
 /**
  * An id of kind currency
@@ -2868,6 +2876,14 @@ key?: string
  * An id of kind item
  */
 item: string
+quantity?: Value
+} | {
+when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
+key?: string
+name: string
 quantity?: Value
 } | {
 when?: Predicate
@@ -5751,7 +5767,11 @@ export interface InventoryEntry {
 /**
  * An id of kind item
  */
-item: string
+item?: string
+/**
+ * A thing carried that is no item in any book, by its name alone: a keepsake, a letter. An entry has this or `item`
+ */
+name?: string
 quantity?: number
 worn?: boolean
 held?: boolean

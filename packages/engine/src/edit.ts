@@ -106,7 +106,7 @@ export function removeLevel(c: Character, cls: string): Character {
 }
 
 /** Adds an item to the inventory, as carried. */
-export function addItem(c: Character, entry: { item: string } & O): Character {
+export function addItem(c: Character, entry: ({ item: string } | { name: string }) & O): Character {
   const out = copy(c)
   ;((out.inventory ??= []) as O[]).push(structuredClone(entry))
   return out

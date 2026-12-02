@@ -94,7 +94,9 @@ export interface SpellView {
 export interface FeatureView { id: string; name: string; source: string; text: string; pools: PoolView[]
   /** The class levels it was gained at. */
   levels: number[] }
-export interface ItemView { index: number; id: string; name: string; quantity: number; weight?: number; type: string; worn: boolean; held: boolean; attuned: boolean; attunable: boolean; text: string; pools: PoolView[]
+export interface ItemView {
+  /** Its entry's place in the character's inventory; an item one of the character's activities creates has none. */
+  index?: number; id: string; name: string; quantity: number; weight?: number; type: string; worn: boolean; held: boolean; attuned: boolean; attunable: boolean; text: string; pools: PoolView[]
   /** The item's printed statistics: its damage, properties, armor class, cost, rarity. */
   facts: [string, string][]
   /** The few of them a player reads on the row: damage and properties, armor class, charges. */
@@ -441,13 +443,12 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     const kinds = [...new Set(ids.map(kindOf))]
     return { ids, names, count: `${ids.length}${kinds.length === 1 ? ` ${titled(kinds[0])}${ids.length === 1 ? '' : 's'}` : ''}` }
   }
-  const inventory = (character.inventory ?? []) as O[]
-  const items: ItemView[] = out.items().map((i, index) => {
-    const e = entity(i.id)
-    return { index, id: i.id, name: i.name, quantity: typeof i.carried.quantity === 'number' ? i.carried.quantity : 1, ...typeof e?.weight === 'number' && { weight: e.weight },
-      type: nameOf(list(e?.group)[0]) || titled(kindOf(i.id)), worn: !!i.carried.worn, held: !!i.carried.held, attuned: !!i.carried.attuned,
+  const items: ItemView[] = out.items().map((i) => {
+    const e = i.id === undefined ? undefined : entity(i.id)
+    return { ...i.index !== undefined && { index: i.index }, id: i.id ?? '', name: i.name, quantity: typeof i.carried.quantity === 'number' ? i.carried.quantity : 1, ...typeof e?.weight === 'number' && { weight: e.weight },
+      type: nameOf(list(e?.group)[0]) || (i.id ? titled(kindOf(i.id)) : ''), worn: !!i.carried.worn, held: !!i.carried.held, attuned: !!i.carried.attuned,
       attunable: e?.attunement !== undefined && e.attunement !== false, text: textOf(e),
-      pools: Object.entries(i.pools).map(([key, p]) => ({ key, name: titled(key), max: typeof p.max === 'number' ? p.max : 0, current: typeof p.current === 'number' ? p.current : 0, recovers: [], from: [i.id],
+      pools: Object.entries(i.pools).map(([key, p]) => ({ key, name: titled(key), max: typeof p.max === 'number' ? p.max : 0, current: typeof p.current === 'number' ? p.current : 0, recovers: [], from: i.id ? [i.id] : [],
         ...p.holds && { holds: heldOf(p.holds) } })),
       facts: factsOf(e) }
   }).map((v) => {
@@ -459,7 +460,6 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     const brief = stats || (/^[^.\n]{1,120}[.]/.exec(v.text.trim())?.[0] ?? '')
     return { ...v, brief, type: v.type === v.name ? '' : v.type }
   })
-  void inventory
 
   // Each spell picked, in order of level, and whether the sheet has it to cast: a spellbook's prepared ones.
   const bare = (id: string) => id.replace(/@\d{4}$/, '')
@@ -517,7 +517,7 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   const currencies = ofKind('currency')
   const held$ = (character.currency ?? {}) as Record<string, number>
   const items$ = out.items()
-  const weight = Math.round(items$.reduce((n, i) => { const e = entity(i.id); const q = typeof i.carried.quantity === 'number' ? i.carried.quantity : 1; return n + (typeof e?.weight === 'number' ? e.weight * q : 0) }, 0) * 100) / 100
+  const weight = Math.round(items$.reduce((n, i) => { const e = i.id === undefined ? undefined : entity(i.id); const q = typeof i.carried.quantity === 'number' ? i.carried.quantity : 1; return n + (typeof e?.weight === 'number' ? e.weight * q : 0) }, 0) * 100) / 100
 
   const initiative = out.roll({ roll: 'roll:initiative' })
   const sheet: Sheet = {

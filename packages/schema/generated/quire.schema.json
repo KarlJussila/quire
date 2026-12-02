@@ -10288,6 +10288,31 @@
                       {
                         "type": "object",
                         "required": [
+                          "name"
+                        ],
+                        "properties": {
+                          "when": {
+                            "$ref": "#/$defs/Predicate"
+                          },
+                          "key": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9-]*$",
+                            "description": "A key: lowercase letters, digits, and hyphens, such as \"second-wind\""
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "quantity": {
+                            "$ref": "#/$defs/Value"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "description": "A thing that is no item in any book, by its name alone: \"a trophy from an animal you killed\""
+                      },
+                      {
+                        "type": "object",
+                        "required": [
                           "amount",
                           "currency"
                         ],
@@ -11997,6 +12022,31 @@
                           }
                         },
                         "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "name"
+                        ],
+                        "properties": {
+                          "when": {
+                            "$ref": "#/$defs/Predicate"
+                          },
+                          "key": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9-]*$",
+                            "description": "A key: lowercase letters, digits, and hyphens, such as \"second-wind\""
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "quantity": {
+                            "$ref": "#/$defs/Value"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "description": "A thing that is no item in any book, by its name alone: \"a trophy from an animal you killed\""
                       },
                       {
                         "type": "object",
@@ -25107,14 +25157,16 @@
     },
     "InventoryEntry": {
       "type": "object",
-      "required": [
-        "item"
-      ],
       "properties": {
         "item": {
           "type": "string",
           "pattern": "^(item):[a-z0-9][a-z0-9/_+-]*(@[0-9]{4})?$",
           "description": "An id of kind item"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A thing carried that is no item in any book, by its name alone: a keepsake, a letter. An entry has this or `item`"
         },
         "quantity": {
           "type": "integer",

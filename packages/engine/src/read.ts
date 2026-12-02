@@ -87,7 +87,8 @@ function readCurrent(catalog: Catalog, value: unknown): { character?: Character;
   for (const id of Object.keys((c.currency as O | undefined) ?? {})) known(id, ['currency', id])
   ;((c.states as O[] | undefined) ?? []).forEach((s, i) => known(s.state as string, ['states', i, 'state']))
   const items = (list: O[], at: (string | number)[]) => list.forEach((entry, i) => {
-    known(entry.item as string, [...at, i, 'item'])
+    if (typeof entry.item === 'string') known(entry.item, [...at, i, 'item'])
+    else if (typeof entry.name !== 'string') problem([...at, i], 'names no item')
     for (const [pool, held] of Object.entries(plain(entry.holds) ? entry.holds : {}))
       (held as unknown[]).forEach((h, j) => { const id = plain(h) ? h.id : h; if (typeof id === 'string') known(id, [...at, i, 'holds', pool, j]) })
     if (Array.isArray(entry.contents)) items(entry.contents as O[], [...at, i, 'contents'])
@@ -114,7 +115,7 @@ function placeWords(segs: string[], doc: unknown, named: (id: string) => string)
       path = [...path, s[i + 1]]
       const entry = at(path)
       const id = plain(entry) ? (entry.item ?? entry.state) : undefined
-      names.push(typeof id === 'string' && named(id) !== id ? named(id) : `${s[0] === 'states' ? 'state' : 'item'} ${Number(s[i + 1]) + 1}`)
+      names.push(typeof id === 'string' && named(id) !== id ? named(id) : plain(entry) && typeof entry.name === 'string' ? entry.name : `${s[0] === 'states' ? 'state' : 'item'} ${Number(s[i + 1]) + 1}`)
       i += 2
       if (s[i] !== 'contents' || s[i + 1] === undefined) break
       path = [...path, 'contents']
