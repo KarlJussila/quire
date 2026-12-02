@@ -3,7 +3,7 @@
 // arranges what the engine and the loaded content say.
 
 import { resolve, scoreMethods, scoreCost, scoreProblems, type Catalog, type Character, type Choice, type WorkedOut, type Entity, type ScoreMethod } from '@quire/engine'
-import { oneOfEach, titled, type Sheet } from './sheet.ts'
+import { oneOfEach, titled, isLegacy, type Sheet } from './sheet.ts'
 
 type O = Record<string, unknown>
 const plain = (v: unknown): v is O => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -78,10 +78,7 @@ export interface ChoicesView {
 export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet: Sheet): ChoicesView {
   const entity = (id: string): Entity | undefined => out.entity(id) ?? resolve(catalog, id)?.entity
   // Older-edition content beside the newer rules is marked, as the books mark it: every bundle that ships it is a 2014 one.
-  const legacyOf = (e: Entity | undefined) => {
-    const shipped = e && catalog.prefer === '2024' ? catalog.entries.get(e.id)?.bundles : undefined
-    return shipped?.length && shipped.every((b) => catalog.bundles.get(b)?.manifest.edition === '2014') ? { legacy: true } : {}
-  }
+  const legacyOf = (e: Entity | undefined) => e && isLegacy(catalog, e.id) ? { legacy: true } : {}
   const aboutOf = (e: Entity | undefined) => ({ ...plain(e?.text) && typeof e.text.plain === 'string' && e.text.plain ? { about: e.text.plain } : {}, ...legacyOf(e) })
   const nameOf = (id: string) => String(entity(id)?.name ?? titled(id))
   const choiceOf = new Map<string, Choice>()

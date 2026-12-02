@@ -28,6 +28,35 @@ export function oneOfEach(catalog: Catalog, kind: string): Entity[] {
   return [...seen].sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)))
 }
 
+/** An item the character's books have, to add to the inventory: what it is, the broad kind it is filed under (Weapon,
+ *  Wondrous Item), and its price or rarity and weight. */
+/** Whether an entry is only in 2014 books when the character also uses 2024 ones, so it is marked Legacy where it is offered. */
+export function isLegacy(catalog: Catalog, id: string): boolean {
+  const shipped = catalog.prefer === '2024' ? catalog.entries.get(id)?.bundles : undefined
+  return !!shipped?.length && shipped.every((b) => catalog.bundles.get(b)?.manifest.edition === '2014')
+}
+
+export interface ItemToAdd { id: string; name: string; type: string; kind: string; note: string; text: string; legacy: boolean }
+const itemLists = new WeakMap<Catalog, ItemToAdd[]>()
+export function itemsToAdd(catalog: Catalog): ItemToAdd[] {
+  const cached = itemLists.get(catalog)
+  if (cached) return cached
+  const name = (id: unknown) => typeof id === 'string' ? String(resolve(catalog, id)?.entity.name ?? titled(id)) : ''
+  const first = (x: unknown) => (Array.isArray(x) ? x[0] : x) as unknown
+  const made = oneOfEach(catalog, 'item').map((e) => {
+    // Filed under its broadest group, by the groups' own `isA`: a Longsword under Weapon.
+    let g = first(e.group)
+    for (let i = 0; typeof g === 'string' && i < 10; i++) { const up = first(resolve(catalog, g)?.entity.isA); if (typeof up !== 'string') break; g = up }
+    const cost = e.cost as { amount?: unknown; currency?: unknown } | undefined
+    const price = cost && typeof cost.amount === 'number' ? `${cost.amount} ${String(resolve(catalog, String(cost.currency))?.entity.symbol ?? '').toUpperCase()}`.trim() : ''
+    const note = [e.rarity ? name(e.rarity) : price, typeof e.weight === 'number' && e.weight ? `${e.weight} lb` : ''].filter(Boolean).join(' · ')
+    const text = (e.text as { plain?: unknown } | undefined)?.plain
+    return { id: e.id, name: String(e.name), type: name(first(e.group)), kind: name(g) || 'Other', note, text: typeof text === 'string' ? text : '', legacy: isLegacy(catalog, e.id) }
+  })
+  itemLists.set(catalog, made)
+  return made
+}
+
 export interface RollView { total: number; mode?: Roll['mode']; advantage: string[]; disadvantage: string[]; atTimes: string[] }
 export interface PoolView { key: string; name: string; max: number; current: number; die?: string; recovers: string[]; from: string[]
   /** For a pool that holds things (a spellbook): their names, and what they are, as "17 Spells". */

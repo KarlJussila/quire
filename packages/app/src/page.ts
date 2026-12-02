@@ -2,7 +2,7 @@
 // only state here is the page's own: which tab is open, filters, and what is expanded.
 
 import type { ChoicesView, ChoiceView, OptionView } from './choices.ts'
-import { signed, type Sheet, type RollView, type PoolView, type SpellView, type ItemView, type AttackView, type SaveView, type ActivityView, type DamageView } from './sheet.ts'
+import { signed, type Sheet, type RollView, type PoolView, type SpellView, type ItemView, type AttackView, type SaveView, type ActivityView, type DamageView, type ItemToAdd } from './sheet.ts'
 
 export interface Ui {
   tab: string
@@ -18,6 +18,8 @@ export interface Ui {
   /** At 0 hit points, the hit points are shown instead of the death saves, to heal. */
   hpAt0: boolean
   iq: string
+  /** The kind of item being browsed to add, or all. */
+  addk: string
   /** What the player has picked in an open row, such as a spell's slot and way of casting it. */
   pick: Record<string, string>
   /** A rest being taken, on a copy until it is finished: what it changes, and the Hit Dice it lets the character roll. */
@@ -348,11 +350,31 @@ const itemRow = (i: ItemView, ui: Ui) => {
      <button class="btn quiet danger" data-act="remove" data-i="${i.index}">Remove</button></div></div>` : ''}`
 }
 
-export function inventory(s: Sheet, ui: Ui): string {
+/** Items from the character's books to add: those whose name matches the search, or, browsing, those of one kind. */
+const toAdd = (add: ItemToAdd[], ui: Ui) => {
+  const q = ui.iq.trim().toLowerCase(), browsing = !!ui.open.addItems
+  if (!q && !browsing) return ''
+  const kinds = [...new Set(add.map((i) => i.kind))].sort()
+  const kind = browsing && kinds.includes(ui.addk) ? ui.addk : 'all'
+  const found = add.filter((i) => (kind === 'all' || i.kind === kind) && (!q || i.name.toLowerCase().includes(q)))
+    .sort((a, b) => Number(!a.name.toLowerCase().startsWith(q)) - Number(!b.name.toLowerCase().startsWith(q)) || a.name.localeCompare(b.name))
+  const cap = 100, shown = found.slice(0, cap)
+  const row = (i: ItemToAdd) => {
+    const k = `ad:${i.id}`, open = ui.open[k]
+    return `<div class="it add ${open ? 'open' : ''}"><div class="iname"><span class="nmline"><button class="fname" data-act="open" data-k="${esc(k)}" aria-expanded="${!!open}">${esc(i.name)}</button>${i.legacy ? LEGACY : ''}</span><span class="meta-line">${i.type ? `<i>${esc(i.type)}</i>` : ''}${i.note ? `<span class="brief">${esc(i.note)}</span>` : ''}</span></div>
+     <button class="btn quiet" data-act="addItem" data-id="${esc(i.id)}" aria-label="Add ${esc(i.name)}">Add</button></div>${open ? `<div class="ib">${para(i.text) || '<p class="empty">No description.</p>'}</div>` : ''}`
+  }
+  return `<h2 class="sec">Add to Inventory<span class="aside">${found.length} ${found.length === 1 ? 'item' : 'items'}</span></h2>
+  ${browsing ? filt('addk', kind, [['all', 'All'], ...kinds.map((k): [string, string] => [k, k])], 'kinds') : ''}
+  <div class="inv adds">${shown.map(row).join('') || `<p class="empty">${q ? `No ${kind === 'all' ? 'item' : esc(kind)} in this character's books matches “${esc(ui.iq)}”.` : 'None.'}</p>`}${found.length > cap ? `<p class="empty">${found.length - cap} more: search${browsing && kind === 'all' ? ' or pick a kind' : ''} to narrow.</p>` : ''}</div>`
+}
+
+export function inventory(s: Sheet, ui: Ui, add: ItemToAdd[] = []): string {
   const f = ui.ifilt
   const head = `<div class="ih"><span class="eqh">Equipped · Name</span><span>Qty</span><span>Weight</span></div>`
   let h = `<div class="tabhead"><h3>Inventory</h3>${filt('ifilt', f, [['all', 'All'], ['equipped', 'Equipped'], ['attune', 'Attunement']])}
-  <div class="search"><label for="itemFind">Search</label><input class="line" id="itemFind" placeholder="Item name or text" value="${esc(ui.iq)}" autocomplete="off"></div></div>
+  <div class="search"><label for="itemFind">Search</label><input class="line" id="itemFind" placeholder="Find or add an item" value="${esc(ui.iq)}" autocomplete="off">
+  <button class="btn quiet" data-act="open" data-k="addItems" aria-expanded="${!!ui.open.addItems}">${ui.open.addItems ? 'Done Adding' : 'Add Items'}</button></div></div>
   <div class="tstrip"><div><span class="k">Attunement</span><span class="mid">${s.attunement.used}<small> / ${num(s.attunement.max)}</small></span></div>
    <div><span class="k">Weight Carried</span><span class="mid">${s.carrying.weight}<small> / ${num(s.carrying.capacity)} lb</small></span></div>
    <div class="grow"><span class="k">Currency</span><span class="cur">${s.currency.map((c) => `<label><input inputmode="numeric" value="${c.amount}" data-cur="${esc(c.id)}" aria-label="${esc(c.name)}"><span class="ab">${esc(c.name)}</span></label>`).join('')}</span></div></div>`
@@ -362,9 +384,9 @@ export function inventory(s: Sheet, ui: Ui): string {
     ? [['Attuned', s.items.filter((i) => i.attuned && found(i))], ['Requires Attunement', s.items.filter((i) => i.attunable && !i.attuned && found(i))]]
     : [['Carried', s.items.filter((i) => (f !== 'equipped' || i.worn || i.held) && found(i))]]
   groups.forEach(([name, items], n) => {
-    h += `<h2 class="${n ? 'sec' : ''}">${esc(name)}<span class="aside">${items.length} ${items.length === 1 ? 'item' : 'items'}</span></h2><div class="inv">${items.length ? head + items.map((i) => itemRow(i, ui)).join('') : `<p class="empty">${q ? `Nothing matches “${esc(ui.iq)}”.` : 'None.'}</p>`}</div>`
+    h += `<h2 class="${n ? 'sec' : ''}">${esc(name)}<span class="aside">${items.length} ${items.length === 1 ? 'item' : 'items'}</span></h2><div class="inv">${items.length ? head + items.map((i) => itemRow(i, ui)).join('') : `<p class="empty">${q ? `Nothing carried matches “${esc(ui.iq)}”.` : 'None.'}</p>`}</div>`
   })
-  return h
+  return h + toAdd(add, ui)
 }
 
 /** The Features tab; on the phone it also keeps the senses and defenses, which the wide sheet's left page has. */
@@ -515,10 +537,10 @@ export function choices(l: ChoicesView, ui: Ui): string {
 
 export const TABS: [string, string][] = [['character', 'Abilities'], ['actions', 'Actions'], ['spells', 'Spells'], ['inventory', 'Inventory'], ['features', 'Features'], ['choices', 'Choices']]
 
-export function right(s: Sheet, ui: Ui, choiceList?: ChoicesView): string {
+export function right(s: Sheet, ui: Ui, choiceList?: ChoicesView, add?: ItemToAdd[]): string {
   const tabs = TABS.filter((t) => t[0] !== 'character').filter((t) => t[0] !== 'spells' || s.spells.length)
   const ribbons = `<nav class="ribbons" role="tablist" aria-label="Sheet sections">${tabs.map(([id, l]) => `<button role="tab" id="tab-${id}" aria-controls="panel" aria-selected="${ui.tab === id}" tabindex="${ui.tab === id ? 0 : -1}" data-act="tab" data-t="${id}">${l}</button>`).join('')}</nav>`
-  const body = ui.tab === 'choices' && choiceList ? choices(choiceList, ui) : ({ actions, spells: (s: Sheet, ui: Ui) => spells(s, ui, choiceList), inventory, features } as Record<string, (s: Sheet, ui: Ui) => string>)[ui.tab]?.(s, ui) ?? ''
+  const body = ui.tab === 'choices' && choiceList ? choices(choiceList, ui) : ({ actions, spells: (s: Sheet, ui: Ui) => spells(s, ui, choiceList), inventory: (s: Sheet, ui: Ui) => inventory(s, ui, add), features } as Record<string, (s: Sheet, ui: Ui) => string>)[ui.tab]?.(s, ui) ?? ''
   return `<div class="tabbar" id="tabbar">${ribbons}</div><div id="panel" role="tabpanel" aria-labelledby="tab-${ui.tab}">${body}</div>`
 }
 
@@ -571,7 +593,7 @@ const ptabs = (s: Sheet, ui: Ui, skills: boolean) => {
 const phoneSkills = (s: Sheet) => `<p class="pbonus"><span>Proficiency Bonus</span><b>${typeof s.proficiencyBonus === 'number' ? signed(s.proficiencyBonus) : num(s.proficiencyBonus)}</b></p>
   ${skillTable(s, true)}`
 
-export function phoneBody(s: Sheet, ui: Ui, two = false, skillsTab = true, choiceList?: ChoicesView): string {
-  const body = ({ character: () => phoneSkills(s), actions: () => actions(s, ui), spells: () => spells(s, ui, choiceList), inventory: () => inventory(s, ui), features: () => features(s, ui, true), choices: () => choiceList ? choices(choiceList, ui) : '' } as Record<string, () => string>)[ui.tab]?.() ?? ''
+export function phoneBody(s: Sheet, ui: Ui, two = false, skillsTab = true, choiceList?: ChoicesView, add?: ItemToAdd[]): string {
+  const body = ({ character: () => phoneSkills(s), actions: () => actions(s, ui), spells: () => spells(s, ui, choiceList), inventory: () => inventory(s, ui, add), features: () => features(s, ui, true), choices: () => choiceList ? choices(choiceList, ui) : '' } as Record<string, () => string>)[ui.tab]?.() ?? ''
   return `${two ? ptabs(s, ui, skillsTab) : ''}<div id="panel" role="tabpanel" aria-labelledby="tab-${ui.tab}">${body}</div>`
 }

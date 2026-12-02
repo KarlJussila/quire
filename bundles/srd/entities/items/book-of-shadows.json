@@ -4,6 +4,7 @@
   "source": {
     "book": "srd"
   },
+  "group": "group:adventuring-gear",
   "text": {
     "plain": "A grimoire called a Book of Shadows, given to a warlock by their patron."
   }

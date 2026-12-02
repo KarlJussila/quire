@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { load } from '@quire/engine/files'
 import { workOut, type Character } from '@quire/engine'
 import { bundleDir } from '../../engine/scripts/bundles.ts'
-import { sheetOf } from '../src/sheet.ts'
+import { sheetOf, itemsToAdd } from '../src/sheet.ts'
 
 // The sheet shows what the engine works out, under the content's own names.
 const character = JSON.parse(readFileSync(new URL('../../engine/test/characters/sorcerer-17.json', import.meta.url), 'utf8')) as Character
@@ -32,4 +32,15 @@ test('pools that start empty are empty until play fills them', () => {
 
 test('the turn\'s pools come from the rules, named from their keys', () => {
   assert.deepEqual(sheet.turn.map((t) => t.name), ['Action', 'Bonus Action', 'Reaction', 'Movement'])
+})
+
+test('items to add are one of each, filed under their broadest group, with older editions marked', () => {
+  const both = load(['core', 'srd24', 'srd'].map(bundleDir))
+  const items = itemsToAdd(both)
+  const named = (n: string) => items.filter((i) => i.name === n)
+  assert.equal(named('Longsword').length, 1)
+  assert.equal(named('Longsword')[0].kind, 'Weapon')
+  assert.equal(named('Longsword')[0].legacy, false)
+  assert.equal(named('Rope, Hempen (50 feet)')[0].legacy, true)
+  assert.equal(itemsToAdd(load(['core', 'srd'].map(bundleDir))).some((i) => i.legacy), false)
 })

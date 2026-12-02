@@ -3,7 +3,7 @@
 // states, inventory, currency) and the engine works it out again; nothing here decides a rule.
 
 import { assemble, workOut, readCharacter, changeItem, use, applyOutcome, rollDice, answer, setOrigin, addLevel, levelHp, removeLevel, addItem, newCharacter, rollScore, type Catalog, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
-import { sheetOf, titled, type Sheet, type PoolView } from './sheet.ts'
+import { sheetOf, titled, itemsToAdd, type Sheet, type PoolView } from './sheet.ts'
 import { left, right, phoneHead, phoneBody, restDialog, esc, type Ui, type RestUi } from './page.ts'
 import { choicesOf, sourcesChoice, toggleSource, type ChoicesView, type Source } from './choices.ts'
 
@@ -26,7 +26,7 @@ let out: WorkedOut
 let choiceList: ChoicesView | undefined
 // The bundles the server can give, for the Choices tab's Sources.
 let sources: Source[] = []
-const ui: Ui = { tab: 'actions', afilt: 'all', sfilt: 'all', ifilt: 'all', ffilt: 'all', cfilt: 'all', sq: '', fq: '', iq: '', open: {}, pick: {}, hpAt0: false }
+const ui: Ui = { tab: 'actions', afilt: 'all', sfilt: 'all', ifilt: 'all', ffilt: 'all', cfilt: 'all', sq: '', fq: '', iq: '', addk: 'all', open: {}, pick: {}, hpAt0: false }
 const kept = (u: Ui) => ({ ...u, open: {}, pick: {}, rest: undefined })
 try { Object.assign(ui, kept({ ...ui, ...JSON.parse(localStorage.getItem(UI_KEY) ?? '{}') })) } catch { /* the defaults */ }
 
@@ -84,7 +84,8 @@ function render() {
   choiceList = ui.tab === 'choices' || ui.tab === 'spells' ? choicesOf(catalog, character, out, sheet) : undefined
   if (choiceList && sources.length) choiceList.sources = sourcesChoice(sources, character.bundles as string[] ?? [])
   $('left').innerHTML = NARROW.matches ? phoneHead(sheet, ui, two, skillsTab()) : left(sheet, ui)
-  $('right').innerHTML = NARROW.matches ? phoneBody(sheet, ui, two, skillsTab(), choiceList) : right(sheet, ui, choiceList)
+  const add = ui.tab === 'inventory' ? itemsToAdd(catalog) : undefined
+  $('right').innerHTML = NARROW.matches ? phoneBody(sheet, ui, two, skillsTab(), choiceList, add) : right(sheet, ui, choiceList, add)
   if (two) { $('lin').append(foot); document.querySelector('.page.r .ptabs [aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }
   book.dataset.tab = ui.tab
   $('dialogHost').innerHTML = restDialog(sheet, ui)
@@ -360,6 +361,16 @@ document.addEventListener('click', (e) => {
       break
     }
     case 'qty': edit((c) => changeItem(c, Number(d.i), { quantity: Number(d.n) })); break
+    case 'addItem': {
+      const it = itemsToAdd(catalog).find((x) => x.id === d.id)
+      // Another of something carried plainly is one more of it; a worn, held, or otherwise set-apart one gets its own entry.
+      edit((c) => {
+        const inv = (c.inventory ?? []) as Record<string, unknown>[]
+        const at = inv.findIndex((e) => e.item === d.id && Object.keys(e).every((k) => k === 'item' || k === 'quantity'))
+        return at < 0 ? addItem(c, { item: d.id! }) : changeItem(c, at, { quantity: Number(inv[at].quantity ?? 1) + 1 })
+      }, `Added ${it?.name ?? 'item'}`)
+      break
+    }
     case 'remove': { const i = sheet.items[Number(d.i)]; edit((c) => changeItem(c, Number(d.i), undefined), `Removed ${i.name}`); break }
     case 'rest': openRest(d.id, d.k); break
     case 'restTake': takeRest(); break
