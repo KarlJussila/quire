@@ -93,5 +93,50 @@
   },
   "firstClass": [
     "feature:monk/proficiencies@2024"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:spear"
+              },
+              {
+                "item": "item:dagger",
+                "quantity": 5
+              },
+              {
+                "item": {
+                  "chosen": "tools",
+                  "from": "feature:monk/proficiencies@2024"
+                }
+              },
+              {
+                "item": "item:explorers-pack"
+              },
+              {
+                "amount": 11,
+                "currency": "currency:gp"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "amount": 50,
+                "currency": "currency:gp"
+              }
+            ]
+          }
+        ]
+      }
+    }
   ]
 }

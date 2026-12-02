@@ -81,5 +81,60 @@
   },
   "firstClass": [
     "feature:rogue/proficiencies@2024"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:leather"
+              },
+              {
+                "item": "item:dagger",
+                "quantity": 2
+              },
+              {
+                "item": "item:shortsword"
+              },
+              {
+                "item": "item:shortbow"
+              },
+              {
+                "item": "item:arrow",
+                "quantity": 20
+              },
+              {
+                "item": "item:quiver"
+              },
+              {
+                "item": "item:thieves-tools"
+              },
+              {
+                "item": "item:burglars-pack"
+              },
+              {
+                "amount": 8,
+                "currency": "currency:gp"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "amount": 100,
+                "currency": "currency:gp"
+              }
+            ]
+          }
+        ]
+      }
+    }
   ]
 }

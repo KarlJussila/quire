@@ -61,5 +61,53 @@
   },
   "firstClass": [
     "feature:warlock/proficiencies@2024"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:leather"
+              },
+              {
+                "item": "item:sickle"
+              },
+              {
+                "item": "item:dagger",
+                "quantity": 2
+              },
+              {
+                "item": "item:orb"
+              },
+              {
+                "item": "item:book"
+              },
+              {
+                "item": "item:scholars-pack"
+              },
+              {
+                "amount": 15,
+                "currency": "currency:gp"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "amount": 100,
+                "currency": "currency:gp"
+              }
+            ]
+          }
+        ]
+      }
+    }
   ]
 }

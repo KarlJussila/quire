@@ -85,5 +85,63 @@
   },
   "firstClass": [
     "feature:paladin/proficiencies@2024"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:chain-mail"
+              },
+              {
+                "item": "item:shield"
+              },
+              {
+                "item": "item:longsword"
+              },
+              {
+                "item": "item:javelin",
+                "quantity": 6
+              },
+              {
+                "item": {
+                  "choose": {
+                    "key": "holy-symbol",
+                    "name": "Holy Symbol",
+                    "from": [
+                      "item:amulet",
+                      "item:emblem",
+                      "item:reliquary"
+                    ]
+                  }
+                }
+              },
+              {
+                "item": "item:priests-pack"
+              },
+              {
+                "amount": 9,
+                "currency": "currency:gp"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "amount": 150,
+                "currency": "currency:gp"
+              }
+            ]
+          }
+        ]
+      }
+    }
   ]
 }

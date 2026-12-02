@@ -14,5 +14,59 @@
     "feat:savage-attacker@2024",
     "feature:soldier/skill-proficiencies@2024",
     "feature:soldier/tool-proficiencies@2024"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:spear"
+              },
+              {
+                "item": "item:shortbow"
+              },
+              {
+                "item": "item:arrow",
+                "quantity": 20
+              },
+              {
+                "item": {
+                  "chosen": "tool",
+                  "from": "feature:soldier/tool-proficiencies@2024"
+                }
+              },
+              {
+                "item": "item:healers-kit"
+              },
+              {
+                "item": "item:quiver"
+              },
+              {
+                "item": "item:clothes-travelers"
+              },
+              {
+                "amount": 14,
+                "currency": "currency:gp"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "amount": 50,
+                "currency": "currency:gp"
+              }
+            ]
+          }
+        ]
+      }
+    }
   ]
 }

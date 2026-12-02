@@ -85,5 +85,81 @@
   },
   "firstClass": [
     "feature:fighter/proficiencies@2024"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:chain-mail"
+              },
+              {
+                "item": "item:greatsword"
+              },
+              {
+                "item": "item:flail"
+              },
+              {
+                "item": "item:javelin",
+                "quantity": 8
+              },
+              {
+                "item": "item:dungeoneers-pack"
+              },
+              {
+                "amount": 4,
+                "currency": "currency:gp"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": "item:studded-leather"
+              },
+              {
+                "item": "item:scimitar"
+              },
+              {
+                "item": "item:shortsword"
+              },
+              {
+                "item": "item:longbow"
+              },
+              {
+                "item": "item:arrow",
+                "quantity": 20
+              },
+              {
+                "item": "item:quiver"
+              },
+              {
+                "item": "item:dungeoneers-pack"
+              },
+              {
+                "amount": 11,
+                "currency": "currency:gp"
+              }
+            ]
+          },
+          {
+            "name": "C",
+            "of": [
+              {
+                "amount": 155,
+                "currency": "currency:gp"
+              }
+            ]
+          }
+        ]
+      }
+    }
   ]
 }

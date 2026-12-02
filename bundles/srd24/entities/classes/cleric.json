@@ -67,5 +67,59 @@
   },
   "firstClass": [
     "feature:cleric/proficiencies@2024"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:chain-shirt"
+              },
+              {
+                "item": "item:shield"
+              },
+              {
+                "item": "item:mace"
+              },
+              {
+                "item": {
+                  "choose": {
+                    "key": "holy-symbol",
+                    "name": "Holy Symbol",
+                    "from": [
+                      "item:amulet",
+                      "item:emblem",
+                      "item:reliquary"
+                    ]
+                  }
+                }
+              },
+              {
+                "item": "item:priests-pack"
+              },
+              {
+                "amount": 7,
+                "currency": "currency:gp"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "amount": 110,
+                "currency": "currency:gp"
+              }
+            ]
+          }
+        ]
+      }
+    }
   ]
 }

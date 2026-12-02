@@ -59,5 +59,47 @@
   },
   "firstClass": [
     "feature:sorcerer/proficiencies@2024"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:spear"
+              },
+              {
+                "item": "item:dagger",
+                "quantity": 2
+              },
+              {
+                "item": "item:crystal"
+              },
+              {
+                "item": "item:dungeoneers-pack"
+              },
+              {
+                "amount": 28,
+                "currency": "currency:gp"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "amount": 50,
+                "currency": "currency:gp"
+              }
+            ]
+          }
+        ]
+      }
+    }
   ]
 }

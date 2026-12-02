@@ -89,5 +89,59 @@
   },
   "firstClass": [
     "feature:ranger/proficiencies@2024"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:studded-leather"
+              },
+              {
+                "item": "item:scimitar"
+              },
+              {
+                "item": "item:shortsword"
+              },
+              {
+                "item": "item:longbow"
+              },
+              {
+                "item": "item:arrow",
+                "quantity": 20
+              },
+              {
+                "item": "item:quiver"
+              },
+              {
+                "item": "item:sprig-of-mistletoe"
+              },
+              {
+                "item": "item:explorers-pack"
+              },
+              {
+                "amount": 7,
+                "currency": "currency:gp"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "amount": 150,
+                "currency": "currency:gp"
+              }
+            ]
+          }
+        ]
+      }
+    }
   ]
 }

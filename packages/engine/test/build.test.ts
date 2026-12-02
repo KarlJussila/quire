@@ -151,3 +151,30 @@ test('the methods for making ability scores come from the rules, and a character
   assert.deepEqual(read(random.key, [18, 3, 3, 3, 3, 3]), [])
   assert.deepEqual(read('arrays', [8, 8, 8, 8, 8, 8]), ['the character, scoreMethod: no loaded rule gives the method "arrays"'])
 })
+
+test('starting equipment is a choice of the first class and the background, with the picks inside the option taken', () => {
+  const { character: cleric } = build(catalog, ['core', 'srd24'], 'species:human@2024', 'background:acolyte@2024', 'class:cleric@2024', 1)
+  const offered = (c: Character, key: string, from: string) => workOut(catalog, c).choices().find((x) => x.key === key && x.id === from)!
+  const kit = offered(cleric, 'equipment', 'class:cleric@2024')
+  assert.deepEqual([kit.optional, kit.options.map((o) => o.name), kit.at], [true, ['A', 'B'], { place: ['classes', 'class:cleric@2024', 0], holder: 'class:cleric@2024' }])
+  assert.deepEqual(workOut(catalog, cleric).equipment(), [])
+  // A's Holy Symbol is a pick of its own, asked only once A is taken.
+  assert.equal(offered(cleric, 'holy-symbol', 'class:cleric@2024'), undefined)
+  let c = answer(cleric, kit, 'A')
+  const symbol = offered(c, 'holy-symbol', 'class:cleric@2024')
+  assert.deepEqual(symbol.options.map((o) => o.name), ['Amulet', 'Emblem', 'Reliquary'])
+  assert.deepEqual(workOut(catalog, c).equipment(), [])
+  c = answer(c, symbol, 'item:emblem')
+  c = answer(c, offered(c, 'equipment', 'background:acolyte@2024'), 'B')
+  assert.deepEqual(workOut(catalog, c).equipment(), [
+    { id: 'background:acolyte@2024', items: [], currency: { 'currency:gp': 50 } },
+    { id: 'class:cleric@2024', currency: { 'currency:gp': 7 }, items: [
+      { item: 'item:chain-shirt', quantity: 1 }, { item: 'item:shield', quantity: 1 }, { item: 'item:mace', quantity: 1 },
+      { item: 'item:emblem', quantity: 1 }, { item: 'item:priests-pack', quantity: 1 }] },
+  ])
+  // The Monk's tool is the one picked for its proficiency.
+  const { character: monk } = build(catalog, ['core', 'srd24'], 'species:human@2024', 'background:acolyte@2024', 'class:monk@2024', 1)
+  const tool = workOut(catalog, monk).gained.find((g) => g.id === 'feature:monk/proficiencies@2024')!.picks.tools
+  const taken = answer(monk, offered(monk, 'equipment', 'class:monk@2024'), 'A')
+  assert.ok(workOut(catalog, taken).equipment()[0].items.some((i) => i.item === tool))
+})

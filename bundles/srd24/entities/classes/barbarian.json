@@ -84,5 +84,44 @@
   },
   "firstClass": [
     "feature:barbarian/proficiencies@2024"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:greataxe"
+              },
+              {
+                "item": "item:handaxe",
+                "quantity": 4
+              },
+              {
+                "item": "item:explorers-pack"
+              },
+              {
+                "amount": 15,
+                "currency": "currency:gp"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "amount": 75,
+                "currency": "currency:gp"
+              }
+            ]
+          }
+        ]
+      }
+    }
   ]
 }

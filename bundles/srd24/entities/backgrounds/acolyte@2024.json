@@ -19,5 +19,60 @@
     },
     "feature:acolyte/skill-proficiencies@2024",
     "feature:acolyte/tool-proficiencies@2024"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:calligraphers-supplies"
+              },
+              {
+                "item": "item:book"
+              },
+              {
+                "item": {
+                  "choose": {
+                    "key": "holy-symbol",
+                    "name": "Holy Symbol",
+                    "from": [
+                      "item:amulet",
+                      "item:emblem",
+                      "item:reliquary"
+                    ]
+                  }
+                }
+              },
+              {
+                "item": "item:parchment",
+                "quantity": 10
+              },
+              {
+                "item": "item:robe"
+              },
+              {
+                "amount": 8,
+                "currency": "currency:gp"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "amount": 50,
+                "currency": "currency:gp"
+              }
+            ]
+          }
+        ]
+      }
+    }
   ]
 }

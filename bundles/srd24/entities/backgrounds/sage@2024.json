@@ -19,5 +19,50 @@
     },
     "feature:sage/skill-proficiencies@2024",
     "feature:sage/tool-proficiencies@2024"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:quarterstaff"
+              },
+              {
+                "item": "item:calligraphers-supplies"
+              },
+              {
+                "item": "item:book"
+              },
+              {
+                "item": "item:parchment",
+                "quantity": 8
+              },
+              {
+                "item": "item:robe"
+              },
+              {
+                "amount": 8,
+                "currency": "currency:gp"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "amount": 50,
+                "currency": "currency:gp"
+              }
+            ]
+          }
+        ]
+      }
+    }
   ]
 }

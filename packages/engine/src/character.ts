@@ -246,7 +246,14 @@ export interface WorkedOut {
   picks: Note[]
   /** Every choice the character is offered now, in the order its entities were gained. */
   choices(): Choice[]
+  /** The starting equipment its first class and its background give: the items and coins of the option picked,
+   *  with the picks inside it made. One whose picks aren't all made is left out; its choices are in `choices`. */
+  equipment(): Equipment[]
 }
+
+/** Starting equipment, as `equipment()` gives it: the entity that gives it, and its items (by id, as the content
+ *  names them) and coins. */
+export interface Equipment { id: string; items: { item: string; quantity: number }[]; currency: Record<string, number> }
 
 /** Something the engine can't evaluate yet. Whatever needed it is left out and reported. */
 class Unknown extends Error {}
@@ -473,12 +480,17 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
 
   if (character.species) gain(character.species.species, character.species, 'species')
   if (character.background) gain(character.background.background, character.background, 'background')
+  /** What gives starting equipment: the background, and the first class at its first level, where its picks are. */
+  const outfitters = gained.filter((g) => g.from === 'background' && g.place === character.background && g.entity.startingEquipment !== undefined)
   for (const [id, taken] of Object.entries(character.classes)) {
     const cls = resolve(catalog, id)?.entity
     if (!cls) { skip(id, "isn't in the loaded bundles"); continue }
     gained.push({ id: cls.id, from: 'classes', entity: cls, picks: {} })
-    if (character.firstClass && matches(character.firstClass, cls.id))
+    if (character.firstClass && matches(character.firstClass, cls.id)) {
       for (const f of list(cls.firstClass)) gain(f as string, taken[0], `${cls.id} as the first class`, {}, cls.id)
+      if (cls.startingEquipment !== undefined && taken[0])
+        outfitters.push({ id: cls.id, from: `${cls.id} as the first class`, entity: cls, picks: picksFor(taken[0], cls.id), place: taken[0], class: cls.id })
+    }
     // A class taken after the first gives what its multiclass entry lists instead of its starting proficiencies.
     else if (character.firstClass)
       for (const f of list((cls.multiclass as O | undefined)?.features)) gain(f as string, taken[0], `${cls.id} as a later class`, {}, cls.id)
@@ -1746,6 +1758,32 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   }
   // A change with a `variant` is an optional form taken when the activity is used, so its choices are asked then too.
   for (const g of gained) for (const effect of effectsOf(g)) if (effect.to === undefined && effect.variant === undefined && applies(effect, g)) choicesIn(effect, g)
+  // Starting equipment: the option picked, with the picks inside it. Only a picked option's own choices are asked.
+  const outfit = (g: Gained, ask: boolean): Equipment | undefined => {
+    const kit: Equipment = { id: g.id, items: [], currency: {} }
+    let whole = true
+    const walk = (entries: unknown) => {
+      for (const e of list(entries)) {
+        if (!plain(e)) continue
+        if (plain(e.choose)) {
+          if (ask) asked.push({ g, choose: e.choose })
+          const answer = g.picks[e.choose.key as string]
+          if (answer === undefined) whole = false
+          for (const option of list(e.choose.from)) if (plain(option) && list(answer).includes(option.name as string)) walk(option.of)
+        } else if (typeof e.currency === 'string') {
+          kit.currency[untagged(e.currency)] = (kit.currency[untagged(e.currency)] ?? 0) + number(e.amount, g)
+        } else {
+          if (ask && plain(e.item) && plain(e.item.choose)) asked.push({ g, choose: e.item.choose })
+          const ids = keysOf(e.item, g)
+          if (!ids?.length) whole = false
+          for (const item of ids ?? []) kit.items.push({ item, quantity: e.quantity === undefined ? 1 : number(e.quantity, g) })
+        }
+      }
+    }
+    walk(g.entity.startingEquipment)
+    return whole ? kit : undefined
+  }
+  for (const g of outfitters) outfit(g, true)
   // What a feat, invocation, or other picked entity requires is tested against the character as it stands now.
   // A class's requirement is for multiclassing: it applies once the character has levels in more than one.
   const several = Object.keys(character.classes).length > 1
@@ -1931,7 +1969,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   }
 
   return {
-    levels, gained, unevaluated, picks, choices, roll, attacks, saves, activities: () => activities(), entity: (id) => gained.find((g) => matches(id, g.id))?.entity ?? changedById(id), defenses, sight, spells, items,
+    levels, gained, unevaluated, picks, choices, roll, equipment: () => outfitters.flatMap((g) => outfit(g, false) ?? []), attacks, saves, activities: () => activities(), entity: (id) => gained.find((g) => matches(id, g.id))?.entity ?? changedById(id), defenses, sight, spells, items,
     evaluate: (v, id, event) => {
       const g = holderIn(id, event)
       if (!g) return undefined

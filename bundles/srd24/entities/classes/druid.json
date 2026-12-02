@@ -69,5 +69,52 @@
   },
   "firstClass": [
     "feature:druid/proficiencies@2024"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:leather"
+              },
+              {
+                "item": "item:shield"
+              },
+              {
+                "item": "item:sickle"
+              },
+              {
+                "item": "item:quarterstaff"
+              },
+              {
+                "item": "item:explorers-pack"
+              },
+              {
+                "item": "item:herbalism-kit"
+              },
+              {
+                "amount": 9,
+                "currency": "currency:gp"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "amount": 50,
+                "currency": "currency:gp"
+              }
+            ]
+          }
+        ]
+      }
+    }
   ]
 }

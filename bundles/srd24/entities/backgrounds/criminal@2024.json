@@ -14,5 +14,51 @@
     "feat:alert@2024",
     "feature:criminal/skill-proficiencies@2024",
     "feature:criminal/tool-proficiencies@2024"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:dagger",
+                "quantity": 2
+              },
+              {
+                "item": "item:thieves-tools"
+              },
+              {
+                "item": "item:crowbar"
+              },
+              {
+                "item": "item:pouch",
+                "quantity": 2
+              },
+              {
+                "item": "item:clothes-travelers"
+              },
+              {
+                "amount": 16,
+                "currency": "currency:gp"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "amount": 50,
+                "currency": "currency:gp"
+              }
+            ]
+          }
+        ]
+      }
+    }
   ]
 }

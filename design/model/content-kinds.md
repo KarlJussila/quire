@@ -60,6 +60,18 @@ Effects are discriminated by `type`, so `damage-bonus` names its damage type
   another names it in `replaces` (a homebrew Steady Recovery that replaces
   Second Wind), and the character doesn't have the replaced feature, what
   it gave, or its choices.
+- **Starting equipment** is a class's or background's `startingEquipment`:
+  items (`{item, quantity}`) and coins (`{amount, currency}`), the book's
+  "Choose A or B" written as an optional choice of named options. A pick
+  inside an option is a choice in its `item` (Holy Symbol: an Amulet,
+  Emblem, or Reliquary), or a read of another pick ("the Musical Instrument
+  chosen for the tool proficiency above" is `{"chosen": "tools", "from":
+  "feature:monk/proficiencies@2024"}`). A class gives it only as the first
+  class, and its picks are stored under the class's id at its first level;
+  a background's are stored under the background's id. Only the option
+  taken asks its own picks. The engine lists what the picks give
+  (`equipment()`); putting it in the inventory is the builder's edit, since
+  what a character carries afterwards is play.
 - **Tables.** Spell slot progressions (`table:full-caster`,
   `table:pact-magic`, `table:multiclass-slots`) and random tables (a
   background's bonds and flaws) are `table:` entities, read with `{table,
