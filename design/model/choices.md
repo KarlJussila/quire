@@ -178,7 +178,9 @@ a choice of one, answered under the species with the key `size`.
 What a picked entity `requires` is tested against the character as it
 stands: a Warlock with Agonizing Blast and no Eldritch Blast is reported.
 A class's `multiclass.requires` is tested once the character has levels in
-more than one class.
+more than one class. Before a level is added, `canAddLevel(class)` on the
+worked-out character says whether it may be: a class it has, a first class,
+or a new one whose requirement and every current class's are met.
 A choice's own `where` is tested on each pick, with the pick as the
 candidate: Expertise in a skill the character isn't proficient in is
 reported, and so is a Spell Mastery spell that isn't in the spellbook.

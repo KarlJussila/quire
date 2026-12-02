@@ -198,3 +198,22 @@ test('a new character reads with no problems, and a new species or background dr
   assert.deepEqual(setOrigin(ilsa, 'background', 'background:acolyte@2024').background, { background: 'background:acolyte@2024' })
   assert.equal(setOrigin(ilsa, 'species', undefined).species, undefined)
 })
+
+test('carrying a thing is not having it: a carried longbow can still be picked for Weapon Mastery', () => {
+  const srd = load(['core', 'srd24'])
+  const blank = newCharacter(srd, 'Test', ['core', 'srd24'])
+  const c = addItem(addLevel(blank, 'class:ranger', levelHp(srd, blank, 'class:ranger')), { item: 'item:longbow' })
+  const mastery = workOut(srd, c).choices().find((x) => x.key === 'mastery')!
+  assert.ok(mastery.options.some((o) => o.id === 'item:longbow' && o.ok))
+})
+
+test('a new class is open when its multiclass requirement and every current class\'s are met', () => {
+  const srd = load(['core', 'srd24'])
+  const blank = newCharacter(srd, 'Test', ['core', 'srd24'])
+  const wizard = addLevel(blank, 'class:wizard', levelHp(srd, blank, 'class:wizard'))
+  assert.ok(workOut(srd, blank).canAddLevel('class:fighter'))
+  assert.ok(!workOut(srd, wizard).canAddLevel('class:fighter'))
+  const sharp = { ...wizard, abilities: { ...wizard.abilities, 'ability:int': 13, 'ability:str': 13 } } as Character
+  assert.ok(workOut(srd, sharp).canAddLevel('class:fighter'))
+  assert.ok(!workOut(srd, sharp).canAddLevel('class:monk'))
+})

@@ -249,6 +249,9 @@ export interface WorkedOut {
   /** The starting equipment its first class and its background give: the items and coins of the option picked,
    *  with the picks inside it made. One whose picks aren't all made is left out; its choices are in `choices`. */
   equipment(): Equipment[]
+  /** Whether a level of a class can be added: one the character has, a first class, or a new class whose
+   *  `multiclass.requires` and every current class's are met. True where it can't be told. */
+  canAddLevel(cls: string): boolean
 }
 
 /** Starting equipment, as `equipment()` gives it: the entity that gives it, and its items (by id, as the content
@@ -1796,7 +1799,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   // A feat or option is taken once unless it says it can be taken again: a picked one the character already has.
   for (const g of byPick.keys()) {
     if (g.entity.repeatable === true || !gained.includes(g)) continue
-    if (gained.some((x) => x !== g && x.entity === g.entity && (byPick.has(x) ? gained.indexOf(x) < gained.indexOf(g) : true)))
+    if (gained.some((x) => x !== g && !x.carried && x.entity === g.entity && (byPick.has(x) ? gained.indexOf(x) < gained.indexOf(g) : true)))
       picks.push({ id: g.id, message: "is picked again, and isn't one that can be taken more than once" })
   }
   // What a carried thing holds is held once: a spellbook with the same spell twice has one fewer spell than it claims.
@@ -1926,8 +1929,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   /** What a pick of an entity would need now: the choice's own condition, and what the entity requires. */
   const canPick = (choose: O, entity: Entity, g: Gained): boolean => {
     if (!meetsWhere(choose, entity, g)) return false
-    // One the character has already, other than by this choice, unless it can be taken again.
-    if (entity.repeatable !== true && (holding().get(entity) ?? []).some((x) => byPick.get(x) !== g)) return false
+    // One the character has already, other than by this choice, unless it can be taken again. Carrying a thing isn't having it.
+    if (entity.repeatable !== true && (holding().get(entity) ?? []).some((x) => !x.carried && byPick.get(x) !== g)) return false
     const needs = entity.requires
     if (needs === undefined) return true
     try { return test(needs, { id: entity.id, from: g.id, entity, picks: {} }) } catch (e) { if (!(e instanceof Unknown)) throw e; return true }
@@ -1985,6 +1988,16 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       const g = gained.find((x) => x.id === holder || matches(holder, x.id))
       if (!e || !g) return undefined
       try { return candidateFits(e, where, g) } catch (err) { if (!(err instanceof Unknown)) throw err; return undefined }
+    },
+    canAddLevel: (cls) => {
+      const taken = Object.keys(character.classes)
+      if (!taken.length || taken.some((c) => matches(cls, c) || matches(c, cls))) return true
+      const me = gained.find((g) => g.from === 'classes') ?? gained[0]
+      return [cls, ...taken].every((id) => {
+        const req = (resolve(catalog, id)?.entity.multiclass as O | undefined)?.requires
+        if (req === undefined || !me) return true
+        try { return test(req, me) } catch (e) { if (!(e instanceof Unknown)) throw e; return true }
+      })
     },
     pools: () => { try { return pools() } catch (e) { if (!(e instanceof Unknown)) throw e; skip('pools', `can't be listed: they need ${e.message}`); return [] } },
     read: (path) => {

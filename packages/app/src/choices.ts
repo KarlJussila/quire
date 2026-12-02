@@ -220,7 +220,7 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
     classes,
     spells: ordered(spellChoices),
     addable: oneOfEach(catalog, 'class').map((e) => ({ id: (Object.keys(c.classes).find((k) => entity(k) === e) ?? e.id), name: String(e.name) }))
-      .sort((a, b) => Number(b.id in c.classes) - Number(a.id in c.classes)),
+      .filter((x) => out.canAddLevel(x.id)).sort((a, b) => Number(b.id in c.classes) - Number(a.id in c.classes)),
     choiceOf,
     picksOf: picksByChoice,
   }
