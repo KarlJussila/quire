@@ -55,6 +55,7 @@ const CharacterDecl = Obj({
   rules: Opt(KeyedBy('^rule:', Type.Record(Type.String(), Type.Unknown()),
     { description: 'Optional rules turned on, each with what it tracks, in the shape its rule entity declares' })),
   abilities: KeyedBy('^ability:', Type.Integer({ minimum: 1 }), { description: 'Scores before any bonus' }),
+  scoreMethod: Opt(Type.String({ pattern: '^[a-z0-9][a-z0-9-]*$', description: 'How the scores were made: the key of a method in a loaded rule\'s `abilityScores`. Without one they were set by hand, and nothing checks them' })),
   species: Opt(Obj({ species: SpeciesRef, chosen: Opt(Picks) })),
   background: Opt(Obj({ background: IdOf('background'), chosen: Opt(Picks) })),
   firstClass: Opt(ClassRef), // the class taken at character level 1: it gives saving throws and the full starting proficiencies

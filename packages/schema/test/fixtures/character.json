@@ -6,7 +6,8 @@
   "rules": {
     "rule:experience-points": {"xp": 6500}
   },
-  "abilities": {"ability:str": 8, "ability:dex": 15, "ability:con": 14, "ability:int": 15, "ability:wis": 10, "ability:cha": 12},
+  "abilities": {"ability:str": 8, "ability:dex": 15, "ability:con": 14, "ability:int": 15, "ability:wis": 10, "ability:cha": 8},
+  "scoreMethod": "point-cost",
   "species": {
     "species": "species:elf@2024",
     "chosen": {"feature:elf/elven-lineage@2024": {"lineage": "feature:elf/elven-lineage/high-elf@2024", "spellcasting-ability": "ability:int"}}

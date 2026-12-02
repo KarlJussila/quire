@@ -16510,6 +16510,137 @@
             }
           ]
         },
+        "abilityScores": {
+          "anyOf": [
+            {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z0-9][a-z0-9-]*$": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "array": {
+                          "anyOf": [
+                            {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
+                                  {
+                                    "$ref": "#/$defs/StandIn"
+                                  }
+                                ]
+                              },
+                              "minItems": 1,
+                              "description": "The scores to assign, one to each ability"
+                            },
+                            {
+                              "$ref": "#/$defs/StandIn"
+                            }
+                          ]
+                        },
+                        "budget": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "description": "The points to spend"
+                            },
+                            {
+                              "$ref": "#/$defs/StandIn"
+                            }
+                          ]
+                        },
+                        "costs": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "patternProperties": {
+                                "^[0-9]+$": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "$ref": "#/$defs/StandIn"
+                                    }
+                                  ]
+                                }
+                              },
+                              "additionalProperties": false,
+                              "description": "What each score costs; a score not listed can't be bought"
+                            },
+                            {
+                              "$ref": "#/$defs/StandIn"
+                            }
+                          ]
+                        },
+                        "roll": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "dice"
+                              ],
+                              "properties": {
+                                "dice": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[0-9]*d[0-9]+([+-][0-9]+)?$",
+                                      "description": "Fixed dice, such as 2d8, 1d6+1, or d4"
+                                    },
+                                    {
+                                      "$ref": "#/$defs/StandIn"
+                                    }
+                                  ]
+                                },
+                                "keep": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1
+                                    },
+                                    {
+                                      "$ref": "#/$defs/StandIn"
+                                    }
+                                  ]
+                                }
+                              },
+                              "additionalProperties": false,
+                              "description": "The dice rolled for each score, and how many of the highest count"
+                            },
+                            {
+                              "$ref": "#/$defs/StandIn"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    {
+                      "$ref": "#/$defs/StandIn"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "description": "Ways to make a new character's ability scores, by key. A rule that adds to another's method (a homebrew score's place in the array, its points) uses the same key and leaves out the name"
+            },
+            {
+              "$ref": "#/$defs/StandIn"
+            }
+          ]
+        },
         "features": {
           "anyOf": [
             {
@@ -24813,6 +24944,11 @@
           },
           "additionalProperties": false,
           "description": "Scores before any bonus"
+        },
+        "scoreMethod": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "How the scores were made: the key of a method in a loaded rule's `abilityScores`. Without one they were set by hand, and nothing checks them"
         },
         "species": {
           "type": "object",

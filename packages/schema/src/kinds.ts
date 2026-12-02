@@ -9,7 +9,7 @@ import {
   LanguageRef, CreatureTypeRef, CreatureTagRef, AlignmentRef, GroupRef, WeaponPropertyRef,
   WeaponMasteryRef, RarityRef, StatBlockSectionRef, TableRef,
   ClassRef, SubclassRef, SpellRef, ItemRef, CreatureRef, FeatureRef, FeatRef, StandingRef, SpeciesRef,
-  DamageTypeRef, TimeUnit,
+  DamageTypeRef, TimeUnit, DiceString,
 } from './base.ts'
 import { StateBody, Pick } from './core.ts'
 
@@ -269,6 +269,13 @@ const RuleDecl = entity('rule', {
   defines: Opt(Type.Array(AnyId, { description:
     'What the rule adds to the game: cover\'s states, a homebrew Resolve ability. What an optional rule defines exists only while it is on' })),
   emits: Opt(Type.Array(Ref('Emit'), { description: 'Events this rule fires for every activity or outcome its entries cover: the attack roll rules emit event:roll-made for every attack' })),
+  abilityScores: Opt(KeyedBy('^[a-z0-9][a-z0-9-]*$', Obj({
+    name: Opt(Type.String({ minLength: 1 })),
+    array: Opt(Type.Array(Type.Integer({ minimum: 1 }), { minItems: 1, description: 'The scores to assign, one to each ability' })),
+    budget: Opt(Type.Integer({ minimum: 0, description: 'The points to spend' })),
+    costs: Opt(KeyedBy('^[0-9]+$', Type.Integer({ minimum: 0 }), { description: 'What each score costs; a score not listed can\'t be bought' })),
+    roll: Opt(Obj({ dice: DiceString, keep: Opt(Type.Integer({ minimum: 1 })) }, 'The dice rolled for each score, and how many of the highest count')),
+  }), { description: 'Ways to make a new character\'s ability scores, by key. A rule that adds to another\'s method (a homebrew score\'s place in the array, its points) uses the same key and leaves out the name' })),
   ...Mechanics,
 })
 

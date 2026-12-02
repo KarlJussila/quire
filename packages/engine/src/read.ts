@@ -5,6 +5,7 @@
 import { check } from '@quire/schema'
 import { resolve, type Catalog } from './load.ts'
 import type { Character } from './character.ts'
+import { scoreMethods, scoreProblems } from './scores.ts'
 
 type O = Record<string, unknown>
 
@@ -42,6 +43,13 @@ export function readCharacter(catalog: Catalog, value: unknown): { character?: C
   for (const { entity } of catalog.entries.values()) {
     if (!entity.id.startsWith('ability:') || entity.changedBy === 'manual' || resolve(catalog, untagged(entity.id))?.entity !== entity) continue
     if (!Object.keys(scores).some((k) => resolve(catalog, k)?.entity === entity)) problem(['abilities'], `has no score for ${entity.name}`)
+  }
+  // Scores made by a method are checked against it; those set by hand aren't.
+  if (typeof c.scoreMethod === 'string') {
+    const method = scoreMethods(catalog, c).find((m) => m.key === c.scoreMethod)
+    const made = Object.entries(scores).filter(([id]) => resolve(catalog, id)?.entity.changedBy !== 'manual').map(([, n]) => n)
+    if (!method) problem(['scoreMethod'], `no loaded rule gives the method "${c.scoreMethod}"`)
+    else for (const message of scoreProblems(method, made)) problem(['abilities'], message)
   }
   if (plain(c.species)) known(c.species.species as string, ['species', 'species'])
   if (plain(c.background)) known(c.background.background as string, ['background', 'background'])

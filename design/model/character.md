@@ -35,7 +35,8 @@ stored, so it can't go stale.
     "rule:renown": {"faction:harpers": 3}
   },
   "abilities": {"ability:str": 8, "ability:dex": 15, "ability:con": 14,
-                "ability:int": 15, "ability:wis": 10, "ability:cha": 12},  // before any bonus
+                "ability:int": 15, "ability:wis": 10, "ability:cha": 8},   // before any bonus
+  "scoreMethod": "point-cost",           // how the scores were made; left out when set by hand
   "species": {"species": "species:elf@2024",
               "chosen": {"feature:elf/elven-lineage@2024": {"lineage": "feature:elf/elven-lineage/high-elf@2024",
                                                            "spellcasting-ability": "ability:int"}}},
@@ -107,6 +108,13 @@ picks sit at its class level: the Wizard's level 4 is the fourth entry
 under `class:wizard@2024`. The order levels were taken across classes isn't
 kept; no rule needs it except which class came first, which is
 `firstClass`.
+
+**Ability scores are stored before any bonus**, with the method that made
+them: the key of a method a loaded rule gives (content-kinds.md, "Rules").
+Reading the character checks the scores against it: a standard array's
+scores each used once, and no more points spent than the budget, on scores
+the method can buy. Rolled scores aren't checked, and without a method the
+scores were set by hand, as a table can agree to anything.
 
 **Hit points per level** are the number that level's Hit Die gave: its
 maximum at the first level, afterwards the number rolled or the fixed value.

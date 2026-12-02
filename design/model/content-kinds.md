@@ -264,6 +264,9 @@ interface Rule extends Entity {
   appliesTo?: Who;                      // default: every creature
   effects?: Effect[]; activities?: Activity[];
   defines?: Id[];                       // what the rule adds: cover's states, a homebrew Resolve ability
+  abilityScores?: Record<string, {      // ways to make a new character's scores, by key
+    name?: string; array?: number[]; budget?: number;
+    costs?: Record<number, number>; roll?: { dice: string; keep?: number } }>;
 }
 ```
 
@@ -278,8 +281,19 @@ are two optional rules, `rule:resolve` and `rule:corruption`, since a DM can
 add either or both; each defines its ability, so a campaign without them has
 the usual six, and a choice of "an ability" never offers Resolve. `enableRules` leaves out what the
 rules that are off define. At character creation the new score is made like
-the other six; each rule's `values` hold what it adds to the standard array
-(an 11) and to the point-buy budget (3 points), for score generation to read.
+the other six: each rule's `abilityScores` adds to the methods under their
+keys, an 11 to the standard array and 3 points to the budget.
+
+**Ability scores are made by the methods rules give.** The 2024 "Step 3:
+Ability Scores" rule gives three under `abilityScores`: Standard Array (an
+`array` of scores to assign once each), Random Generation (`roll`: 4d6,
+keeping the highest three), and Point Cost (a `budget` of 27 points and the
+`costs` of each score it can buy). Methods with the same key from several
+rules are one method: their arrays join, their budgets add, and the first
+name given is its name, so a rule adding to another's leaves the name out.
+The engine lists them (`scoreMethods`), rolls a score (`rollScore`), and
+checks a character that names the method it used
+([character.md](character.md)).
 
 **A variant overrides what it varies.** An optional rule doesn't sit beside the
 rule it changes, and the base rule doesn't carry the variant. The variant is

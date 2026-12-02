@@ -3812,6 +3812,48 @@ defines?: string[]
  */
 emits?: Emit[]
 /**
+ * Ways to make a new character's ability scores, by key. A rule that adds to another's method (a homebrew score's place in the array, its points) uses the same key and leaves out the name
+ */
+abilityScores?: {
+/**
+ * This interface was referenced by `undefined`'s JSON-Schema definition
+ * via the `patternProperty` "^[a-z0-9][a-z0-9-]*$".
+ */
+[k: string]: {
+name?: string
+/**
+ * The scores to assign, one to each ability
+ * 
+ * @minItems 1
+ */
+array?: [number, ...(number)[]]
+/**
+ * The points to spend
+ */
+budget?: number
+/**
+ * What each score costs; a score not listed can't be bought
+ */
+costs?: {
+/**
+ * This interface was referenced by `undefined`'s JSON-Schema definition
+ * via the `patternProperty` "^[0-9]+$".
+ */
+[k: string]: number | undefined
+}
+/**
+ * The dice rolled for each score, and how many of the highest count
+ */
+roll?: {
+/**
+ * Fixed dice, such as 2d8, 1d6+1, or d4
+ */
+dice: string
+keep?: number
+}
+} | undefined
+}
+/**
  * Features and feats this gives its holder, in printed order: a species' traits, a feat's parts, a 2024 background's feat. Classes and subclasses use levels; the class feature that grants a subclass offers it here as a choice
  */
 features?: (string | {
@@ -5597,6 +5639,10 @@ abilities: {
  */
 [k: string]: number | undefined
 }
+/**
+ * How the scores were made: the key of a method in a loaded rule's `abilityScores`. Without one they were set by hand, and nothing checks them
+ */
+scoreMethod?: string
 species?: {
 /**
  * An id of kind species

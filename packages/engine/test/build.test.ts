@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { load as loadDirs } from '../src/files.ts'
-import { workOut, addLevel, addItem, answer, changeItem, readCharacter, removeLevel, type Character } from '../src/index.ts'
+import { workOut, addLevel, addItem, answer, changeItem, readCharacter, removeLevel, scoreMethods, rollScore, scoreCost, type Character } from '../src/index.ts'
 import { bundleDir } from '../scripts/bundles.ts'
 import { build } from '../scripts/build.ts'
 
@@ -126,4 +126,28 @@ test('a saved character is checked when read, with each problem\'s place in the 
   const pick = read((c) => { c.classes['class:wizard@2024'][0].chosen['feature:wizard/spellcasting@2024'] = {} }).problems[0]
   assert.deepEqual(pick, { path: '/classes/class:wizard@2024/0/chosen/feature:wizard~1spellcasting@2024', where: 'Wizard level 1, Spellcasting',
     message: 'is empty, and should be left out' })
+})
+
+test('the methods for making ability scores come from the rules, and a character made by one is checked against it', () => {
+  const methods = scoreMethods(catalog, ilsa)
+  assert.deepEqual(methods.map((m) => m.name), ['Standard Array', 'Random Generation', 'Point Cost'])
+  const [array, random, points] = methods
+  // Four d6, keeping the highest three.
+  const faces = [1, 6, 4, 5]
+  assert.equal(rollScore(random, () => faces.shift()!), 15)
+  assert.deepEqual(scoreCost(points, [15, 14, 13, 12, 10, 8]), { spent: 27, unbought: [] })
+  const read = (method: string, scores: number[]) => {
+    const c = structuredClone(ilsa)
+    c.scoreMethod = method
+    Object.keys(c.abilities).forEach((id, i) => { c.abilities[id] = scores[i] })
+    return readCharacter(catalog, c).problems.map((p) => `${p.where}: ${p.message}`)
+  }
+  assert.deepEqual(read(array.key, [8, 15, 14, 13, 10, 12]), [])
+  assert.deepEqual(read(array.key, [8, 15, 14, 15, 10, 12]), ["the character, abilities: are 15, 15, 14, 12, 10, 8, not Standard Array's 15, 14, 13, 12, 10, 8"])
+  assert.deepEqual(read(points.key, [8, 15, 15, 13, 10, 8]), [])
+  assert.deepEqual(read(points.key, [8, 15, 15, 15, 10, 8]), ["the character, abilities: cost 29 points, 2 more than Point Cost's 27"])
+  assert.deepEqual(read(points.key, [16, 8, 8, 8, 8, 8]), ["the character, abilities: 16 can't be bought with Point Cost, which buys 8 to 15"])
+  // Rolled scores are the dice's, and set by hand they are whatever the table agreed.
+  assert.deepEqual(read(random.key, [18, 3, 3, 3, 3, 3]), [])
+  assert.deepEqual(read('arrays', [8, 8, 8, 8, 8, 8]), ['the character, scoreMethod: no loaded rule gives the method "arrays"'])
 })

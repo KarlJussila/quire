@@ -8,3 +8,4 @@ export type { Character, WorkedOut, Gained, Note, Conditional, Roll, Attack, Sav
 export { happen, use, applyOutcome, rollDice, type Played, type Happening, type Roller } from './play.ts'
 export { answer, addLevel, removeLevel, addItem, changeItem } from './edit.ts'
 export { readCharacter, type CharacterProblem } from './read.ts'
+export { scoreMethods, rollScore, scoreCost, scoreProblems, type ScoreMethod } from './scores.ts'
