@@ -67,7 +67,7 @@
 .facts dt{font-variant-caps:all-small-caps;letter-spacing:.08em;font-size:13px;color:var(--muted)}
 .facts dd{margin:0}
 
-/* A rest: a dialog over the sheet, a sheet rising from the foot of a phone. Its tabs are its title. */
+/* The rest dialog. Its tabs are its title. */
 .scrim{position:fixed;inset:0;z-index:40;background:rgba(22,17,14,.5)}
 .dialog{position:fixed;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 32px));max-height:calc(100% - 48px);overflow:auto;box-sizing:border-box;background:var(--card);border:1px solid var(--ink);box-shadow:0 18px 40px -12px rgba(0,0,0,.6);padding:4px 20px 20px}
 .rtabs{display:flex;align-items:stretch;border-bottom:1px solid var(--ink);margin-bottom:14px}
@@ -77,7 +77,6 @@
 .rtabs [role=tab]:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 .rtabs [role=tab].on{cursor:default;color:var(--ink);border-bottom-color:var(--rubric)}
 .rtabs .x{margin:0 -12px 0 0;height:48px}
-/* Hit points on one line: the label, a bar with what the rest healed, the figure */
 .rhp{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin-bottom:12px}
 .rhp .k{font-variant-caps:all-small-caps;letter-spacing:.1em;color:var(--muted)}
 .rhp .gauge{height:6px;border-radius:3px;background:var(--rule-soft);overflow:hidden;display:flex}
@@ -86,7 +85,6 @@
 .rhp .n{font-family:var(--display);font-weight:600;font-size:24px;line-height:1;font-variant-numeric:lining-nums tabular-nums}
 .rhp .n small{font-size:17px;color:var(--muted)}
 .rhp .n .up{color:var(--ok);font-family:var(--body);font-weight:500;font-size:15px;margin-left:4px}
-/* A pool of Hit Dice: its pips, ten to a row at most, and a button that rolls one */
 .rdice{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;padding:10px 0;border-top:1px solid var(--rule-soft)}
 .rdice:last-child{border-bottom:1px solid var(--rule-soft)}
 .rdice .t{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
@@ -99,7 +97,6 @@
 .rlog{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .rlog span{font-size:15px;color:var(--ink-2);border:1px solid var(--rule-soft);border-radius:3px;padding:2px 8px}
 .rlog b{color:var(--ok);font-weight:600}
-/* What else the rest brings back, one row each */
 .dialog .rk{margin:14px 0 2px;font-variant-caps:all-small-caps;letter-spacing:.1em;color:var(--muted)}
 .dialog .chg{list-style:none;margin:0;padding:0}
 .dialog .chg li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-bottom:1px solid var(--rule-soft)}
@@ -194,7 +191,7 @@
 .agroup .putog .gn{font-style:normal;color:var(--ink);font-size:17px;margin-right:6px}
 .agroup .acts.row{padding-left:14px}
 @media (max-width:1180px){
-  /* The spell levels wrap into targets a finger can hit, and the Dice strip stays slim. */
+  /* The spell levels wrap into targets a finger can hit. */
   .filt.lv{flex-wrap:wrap;justify-content:flex-start}
   .filt.lv button{min-width:40px;min-height:36px;padding:4px 6px}
   /* A feature's text takes the whole row; its counters go on a line of their own beneath it. */
@@ -285,8 +282,7 @@
   .ptabs button[aria-selected="true"]{color:var(--ink);font-weight:600;border-bottom-color:var(--rubric)}
   .ptabs button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 
-  /* The campfire by the name, which opens the rests */
-  /* A button like the sheet's others: framed in ink, and inked in when pressed. */
+  /* The campfire: framed like the sheet's other buttons. */
   .fire{all:unset;cursor:pointer;flex:none;box-sizing:border-box;width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--ink);border-radius:2px;color:var(--ink)}
   .fire svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   .fire .logs{stroke-width:2.1}

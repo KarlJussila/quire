@@ -31,7 +31,6 @@ export interface RestUi {
   dice: { from: string; activity: string; key: string; name: string; die: string; now: number; max: number; rolls: { roll: number; heal: number }[] }[]
   /** Anything else the rest offers to do. */
   offers: { from: string; activity: string; name: string }[]
-  /** What else it changes: a name, and what it was and is. */
   back: { name: string; was: string; now: string }[]
   left: string[]
 }
@@ -56,17 +55,12 @@ const pips = (p: PoolView, shape: 'pip' | 'dia' = 'pip') => {
   for (let i = 0; i < p.max; i++) h += `<button class="${shape} ${i < p.current ? '' : 'o'}" data-act="pool" data-k="${esc(p.key)}" data-n="${i < p.current && i === p.current - 1 ? i : i + 1}" aria-label="${esc(p.name)} ${i + 1}: ${i < p.current ? 'left' : 'spent'}"></button>`
   return `<span class="pips">${h}</span>`
 }
-/** A name that opens the rules text beneath it, where there is any. */
 const nameBtn = (k: string, name: string, text: string, ui: Ui) => text
   ? `<button class="sname" data-act="open" data-k="${esc(k)}" aria-expanded="${!!ui.open[k]}">${esc(name)}</button>` : `<span class="nm">${esc(name)}</span>`
 const textBelow = (k: string, text: string, ui: Ui) => ui.open[k] && text ? `<div class="detail rowtext">${para(text)}</div>` : ''
 const poolLine = (p: PoolView) => `${pips(p)}${p.max <= 12 ? `<span class="ab">${p.current} / ${p.max}</span>` : ''}${p.recovers.length ? `<span class="ab rec">${esc(p.recovers.join(' · '))}</span>` : ''}`
-/** A pool kept in the page's head, beside the name or under the rests that spend it: its name and its pips, with when it
- * comes back said on hover. */
 const headPool = (p: PoolView) => `<span class="hp1" title="${esc([p.name, ...p.recovers.map((r) => r.startsWith('after ') ? `back ${r}` : `back on ${r}`)].join(' · '))}"><span class="k">${esc(p.name)}${p.die ? ` ${esc(p.die)}` : ''}</span>${pips(p)}</span>`
 
-/** Heroic Inspiration as a wax seal by the name: stamped in red when the character has it, only its pressed ring
- * when not. A tap stamps it or breaks it. */
 const sunRays = Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4, c = Math.sin(a + Math.PI / 2), n = Math.sin(a), r = i % 2 ? 7.4 : 8.8
   return `<line x1="${(20 + 5.4 * c).toFixed(1)}" y1="${(20 + 5.4 * n).toFixed(1)}" x2="${(20 + r * c).toFixed(1)}" y2="${(20 + r * n).toFixed(1)}"/>` }).join('')
 const sun = (cls: string) => `<g class="sun ${cls}"><circle cx="20" cy="20" r="3.2"/>${sunRays}</g>`
@@ -76,7 +70,6 @@ const seal = (p: PoolView) => { const on = p.current > 0
     <path class="wax" d="M37.2 15.9Q37.6 20.0 36.6 23.7Q35.5 27.5 33.5 30.9Q31.4 34.3 27.6 35.5Q23.8 36.6 19.9 37.1Q16.0 37.6 12.5 35.7Q9.0 33.8 6.8 30.6Q4.7 27.4 3.3 23.7Q2.0 20.0 3.3 16.3Q4.7 12.6 6.8 9.3Q8.9 6.0 12.5 4.7Q16.2 3.4 20.0 3.4Q23.8 3.3 27.5 4.7Q31.1 6.1 34.0 9.0Q36.9 11.9 37.2 15.9Z"/>
     <circle class="well" cx="20" cy="20" r="12.6"/><circle class="lip" cx="20.5" cy="20.6" r="12.6"/>${sun('shade')}${sun('lit')}</svg></button>` }
 
-/** The death saves' pools, successes then failures, which take the hit points' cell at 0. */
 const deathSaves = ['death-save-successes', 'death-save-failures']
 /** A name less the words it shares with the others at its start: "Successes" of "Death Save Successes". */
 // At 0 hit points the cell's label is a switch between the death saves and the hit points, to heal.
@@ -108,7 +101,6 @@ const profMark = (n: number) => { const [cls, title, art] = n >= 2 ? ['exp', 'Ex
   : ['', 'Not proficient', '<circle cx="5.5" cy="5.5" r="3.9" fill="none" stroke-width="1.2"/>']
   return `<svg class="pm ${cls}" viewBox="0 0 11 11" role="img" aria-label="${title}"><title>${title}</title>${art}</svg>` }
 const rows = (xs: [string, string][]) => xs.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="n">${b}</td></tr>`).join('')
-/** The skills, then the senses and defenses beside each other. */
 const skillsAndMore = (s: Sheet, extra: [string, string][] = []) => {
   const skills = s.skills.map((k) => `<tr class="${k.proficiency ? 'p' : ''}"><td class="pp">${profMark(k.proficiency)}</td><td${k.id in s.passives ? ` title="Passive ${esc(k.name)} ${num(s.passives[k.id])}"` : ''}>${esc(k.name)}</td><td class="ab">${esc(k.ability)}</td><td class="n">${rollBtn(k.roll, k.name)}</td></tr>`).join('')
   const senses: [string, string][] = [...extra, ...s.senses.map((x) => [x.name, `${num(x.range)} ft`] as [string, string])]
@@ -121,10 +113,8 @@ const skillsAndMore = (s: Sheet, extra: [string, string][] = []) => {
 
 export function left(s: Sheet, ui: Ui): string {
   const conds = condList(s)
-  // At 0 hit points the death saves take the hit points' cell: at 0 there is nothing else to show there.
   const saves = deathSaves.map((k) => s.pools.find((p) => p.key === k)).filter((p) => p !== undefined)
   const dying = s.hp.current <= 0 && saves.length === deathSaves.length
-  // An ability as one unit: its name, its score, and beneath it the check and the save, each a roll.
   const abil = s.abilities.map((a) => `<div><span class="k">${esc(a.name)}</span><span class="sc">${num(a.score)}</span><span class="cs"><span class="cv"><span class="lb">Check</span>${rollBtn(a.check, `${a.name} check`)}</span><span class="cv ${a.saveProficient ? 'p' : ''}"><span class="lb" title="${a.saveProficient ? 'Proficient' : 'Not proficient'}">${a.saveProficient ? '<span class="pd"></span>' : ''}Save</span>${rollBtn(a.save, `${a.name} save`)}</span></span></div>`).join('')
   // A rule's tracker is in view while it applies or holds something (death saves at 0 hit points); else it waits.
   const shown = s.pools.filter((p) => p.shown && !deathSaves.includes(p.key))
@@ -150,11 +140,8 @@ export function left(s: Sheet, ui: Ui): string {
 
 const hpForm = (s: Sheet, id = 'hp') => `<form class="hpx" data-form="hp"><input class="amt" id="${id}Amt" name="amount" inputmode="numeric" pattern="[0-9]*" placeholder="0" aria-label="Hit points to heal or lose"><button class="btn heal" name="do" value="heal">Heal</button><button class="btn harm" name="do" value="damage">Damage</button><label class="hpf"><span class="ab">Temp</span><input id="${id}Temp" name="temp" inputmode="numeric" pattern="[0-9]*" value="${s.hp.temp}" aria-label="Temporary hit points"></label><button class="btn quiet" name="do" value="temp" aria-label="Set temporary hit points">Set</button></form>`
 
-/** The rules' rests, by the rule's own name. */
 const restBtns = (s: Sheet) => s.rests.length ? `<span class="rests">${s.rests.map((r) => `<button class="btn quiet" data-act="rest" data-id="${esc(r.id)}" data-k="${esc(r.key)}">${esc(r.label)}</button>`).join('')}</span>` : ''
 
-/** A rest: what taking it will change, then what it changed and what it lets the character spend now. Each change is a
- *  row; a rest with nothing to show before it is taken is taken at once (see openRest). */
 export function restDialog(s: Sheet, ui: Ui): string {
   const r = ui.rest
   if (!r) return ''
@@ -428,17 +415,14 @@ export function phoneHead(s: Sheet, ui: Ui, two = false): string {
     <div class="pv"><span class="k">Initiative</span>${rollBtn(s.initiative, 'Initiative', 'big')}</div>
     <div class="pv"><span class="k">Speed</span><b>${s.speeds.slice(0, 1).map((m) => `${num(m.speed)}<small> ft</small>`).join('')}</b></div>
   </div>`
-  // Each ability on a card: its name, then the check, the score, and the save, each roll labelled beneath its number.
   const abil = `<div class="pab">${s.abilities.map((a) => `<div class="au"><span class="k">${esc(a.name)}</span><div class="ar">${rollBtn(a.check, `${a.name} check`, 'cv', 'Check')}<span class="asc">${num(a.score)}</span>${rollBtn(a.save, `${a.name} save`, `cv${a.saveProficient ? ' p' : ''}`, 'Save')}</div></div>`).join('')}</div>`
   const head = `<div class="nameln"><h1>${esc(s.name)}</h1>${now.map(headPool).join('')}${s.inspiration ? seal(s.inspiration) : ''}${s.rests.length ? campfire : ''}</div>
   <p class="ident">${esc(s.ident)}</p>${vitals}${abil}
   <div class="conds" id="conds" role="group" aria-label="Conditions">${condList(s)}</div>
   ${two ? phoneSkills(s) : ptabs(s, ui, true)}`
-  // On two pages the left page scrolls on its own.
   return two ? `<div class="lin" id="lin">${head}</div>` : head
 }
 
-/** A campfire by the name opens the rests, on the first one's tab. */
 const campfire = `<button class="fire" data-act="rest" aria-label="Rest" title="Rest"><svg viewBox="0 0 24 24" aria-hidden="true">
   <path class="flame" d="M12 2.8c.6 2.7 4.3 4.5 4.3 8.3a4.3 4.3 0 0 1-8.6 0c0-2 1.1-3.3 2.1-4.2.2 1.5 1 2.5 2.2 2.8-.8-2.1-.9-4.6 0-6.9z"/>
   <path class="logs" d="M4 21l16-4.2M4 16.8L20 21"/></svg></button>`
@@ -449,7 +433,6 @@ const ptabs = (s: Sheet, ui: Ui, skills: boolean) => {
   return `<nav class="ptabs" role="tablist" aria-label="Sheet sections">${tabs.map(([id, l]) => `<button role="tab" id="tab-${id}" aria-controls="panel" aria-selected="${ui.tab === id}" tabindex="${ui.tab === id ? 0 : -1}" data-act="tab" data-t="${id}">${id === 'character' ? 'Skills' : l}</button>`).join('')}</nav>`
 }
 
-// The Skills tab: the proficiency bonus, then the skills, senses, and defenses.
 const phoneSkills = (s: Sheet) => {
   return `<p class="pbonus"><span>Proficiency Bonus</span><b>${typeof s.proficiencyBonus === 'number' ? signed(s.proficiencyBonus) : num(s.proficiencyBonus)}</b></p>
   ${skillsAndMore(s, s.speeds.slice(1).map((m) => [`${m.name} Speed`, `${num(m.speed)} ft`] as [string, string]))}`

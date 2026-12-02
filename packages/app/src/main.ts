@@ -2,7 +2,7 @@
 // engine, and draws it. A player's edit changes the saved character (hit points, spent pools,
 // states, inventory, currency) and the engine works it out again; nothing here decides a rule.
 
-import { assemble, workOut, changeItem, use, applyOutcome, type Catalog, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
+import { assemble, workOut, changeItem, use, applyOutcome, rollDice, type Catalog, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
 import { sheetOf, titled, type Sheet, type PoolView } from './sheet.ts'
 import { left, right, phoneHead, phoneBody, restDialog, esc, type Ui, type RestUi } from './page.ts'
 
@@ -28,7 +28,6 @@ const json = async <T>(url: string, init?: RequestInit): Promise<T> => {
   return r.status === 204 ? (undefined as T) : r.json() as Promise<T>
 }
 
-// Saving: the latest character, a moment after the last edit.
 let saveTimer = 0
 const save = () => {
   clearTimeout(saveTimer)
@@ -38,7 +37,6 @@ const save = () => {
   }, 400)
 }
 
-/** A plain edit of the saved character: it is worked out again, drawn, and saved. Undo puts the last one back. */
 const undo: Character[] = []
 const edit = (change: (c: Character) => Character, message?: string) => {
   undo.push(character)
@@ -91,19 +89,6 @@ function render() {
   try { localStorage.setItem(UI_KEY, JSON.stringify(kept(ui))) } catch { /* not kept */ }
 }
 
-// The engine's dice, for what the rules roll themselves (Hit Dice on a rest, healing): what they come to is reported
-// where the change is, in the rest's dialog or the notice after a use.
-const die = (n: number) => 1 + Math.floor(Math.random() * n)
-function dice(expr: string): number {
-  let total = 0
-  for (const part of expr.replace(/\s/g, '').match(/[+-]?[^+-]+/g) ?? []) {
-    const sign = part.startsWith('-') ? -1 : 1
-    const m = /^(\d*)d(\d+)$/.exec(part.replace(/^[+-]/, ''))
-    total += sign * (m ? Array.from({ length: Number(m[1] || 1) }, () => die(Number(m[2]))).reduce((x, y) => x + y, 0) : Number(part.replace(/^[+-]/, '')))
-  }
-  return total
-}
-
 let toastTimer = 0
 function toast(html: string, canUndo = false) {
   $('toastHost').innerHTML = `<div class="toast" role="status"><span>${html}</span>${canUndo ? '<button class="btn" data-act="undo">Undo</button>' : ''}</div>`
@@ -135,7 +120,6 @@ const setLevel = (id: string, n: number) => edit((c) => {
 
 // Play: the engine applies what the rules say; the sheet says what changed ------------------------
 const ORD = (l: number) => `${l}${l === 1 ? 'st' : l === 2 ? 'nd' : l === 3 ? 'rd' : 'th'}`
-/** Every pool on the sheet, by key, with the name the player knows it by. */
 const poolsOn = (s: Sheet): Map<string, { name: string; current: number }> => {
   const m = new Map<string, { name: string; current: number }>()
   const add = (p: PoolView, name = p.name) => { if (!m.has(p.key)) m.set(p.key, { name: p.die ? `${name} (${p.die})` : name, current: p.current }) }
@@ -158,7 +142,6 @@ const diff = (a: Sheet, b: Sheet): Change[] => {
   for (const [id, x] of sb) if (!sa.has(id)) add(id, x.name, '', x.level)
   return said
 }
-/** What changed, in words: "Hit Points 18 → 38". */
 const changes = (a: Sheet, b: Sheet): string[] => diff(a, b).map((x) => [x.name, x.was && `${x.was} →`, x.now].filter(Boolean).join(' '))
 /** What the turn's pools spent is the table's, not the saved character's: the sheet keeps no turns. */
 const withoutTurn = (c: Character) => {
@@ -167,7 +150,6 @@ const withoutTurn = (c: Character) => {
   if (Object.keys(spent).length) c.spent = spent; else delete c.spent
   return c
 }
-/** Plays something through the engine: the new character is saved, and what changed is said. */
 function play(run: (c: Character) => Played, message: string): Played | undefined {
   const before = sheet
   let played: Played | undefined
@@ -183,7 +165,6 @@ function play(run: (c: Character) => Played, message: string): Played | undefine
 let draft: { id: string; key: string; label: string; from: Sheet; character: Character; out: WorkedOut; sheet: Sheet
   offered: Played['offered']; left: string[]; rolls: Record<string, { roll: number; heal: number }[]> } | undefined
 
-/** The pools an activity's cost is paid from. */
 const payers = (o: WorkedOut, from: string, activity: string) => {
   const a = o.activities().find((x) => x.from.id === from && x.activity.key === activity)?.activity
   const names = (Array.isArray(a?.cost) ? a.cost : []).flatMap((c) => (c && typeof c === 'object' && typeof (c as { resource?: unknown }).resource === 'string' ? [(c as { resource: string }).resource] : []))
@@ -191,14 +172,12 @@ const payers = (o: WorkedOut, from: string, activity: string) => {
 }
 const count = (v: unknown) => (typeof v === 'number' ? v : 0)
 
-/** The copy, changed: worked out again. */
 function redraft(character: Character) {
   const d = draft!
   d.character = withoutTurn(character)
   d.out = workOut(catalog, d.character)
   d.sheet = sheetOf(catalog, d.character, d.out)
 }
-/** What the rest's dialog shows of the copy. */
 function restView() {
   const d = draft!
   const dice: RestUi['dice'] = [], offers: RestUi['offers'] = []
@@ -216,19 +195,18 @@ function openRest(id?: string, key?: string) {
   const r = sheet.rests.find((x) => x.id === id && x.key === key) ?? sheet.rests[0]
   if (!r) return
   let played: Played
-  try { played = use(catalog, character, { from: r.id, activity: r.key }, dice) } catch (e) { toast(esc((e as Error).message)); return }
+  try { played = use(catalog, character, { from: r.id, activity: r.key }) } catch (e) { toast(esc((e as Error).message)); return }
   draft = { id: r.id, key: r.key, label: r.label, from: sheet, character, out, sheet, offered: played.offered, left: played.left, rolls: {} }
   redraft(played.character)
   restView()
   render()
   ;(document.querySelector('.dialog .go') as HTMLElement | null)?.focus()
 }
-/** One more Hit Die (or whatever else the rest offers), spent on the copy: what it rolled and healed is kept to show. */
 function offer(from: string, activity: string, pool?: string) {
   const d = draft
   if (!d) return
   let roll = 0
-  const roller = (x: string) => { const n = dice(x); roll += n; return n }
+  const roller = (x: string) => { const n = rollDice(x); roll += n; return n }
   let played: Played
   try {
     played = use(catalog, d.character, { from, activity, ...pool && { pools: Object.fromEntries(payers(d.out, from, activity).names.map((n) => [n, pool])) } }, roller)
@@ -240,7 +218,6 @@ function offer(from: string, activity: string, pool?: string) {
   restView()
   render()
 }
-/** The rest finished: the copy is saved, and what it changed is said, with Undo. */
 function takeRest() {
   const d = draft
   if (!d) return
@@ -295,8 +272,8 @@ document.addEventListener('click', (e) => {
     case 'restTake': takeRest(); break
     case 'restClose': closeRest(); break
     case 'offer': offer(d.from!, d.a!, d.pool); break
-    case 'use': { const a = [...sheet.turn.flatMap((t) => t.activities), ...sheet.other].find((x) => x.id === d.from && x.key === d.a); play((c) => use(catalog, c, { from: d.from!, activity: d.a! }, dice), a?.name ?? 'Used'); break }
-    case 'cast': play((c) => use(catalog, c, { from: d.from!, activity: d.a!, ...d.ab && { ability: d.ab }, ...d.pool && { pools: { 'spell-slots': d.pool } } }, dice), `Cast ${d.n}`); break
+    case 'use': { const a = [...sheet.turn.flatMap((t) => t.activities), ...sheet.other].find((x) => x.id === d.from && x.key === d.a); play((c) => use(catalog, c, { from: d.from!, activity: d.a! }), a?.name ?? 'Used'); break }
+    case 'cast': play((c) => use(catalog, c, { from: d.from!, activity: d.a!, ...d.ab && { ability: d.ab }, ...d.pool && { pools: { 'spell-slots': d.pool } } }), `Cast ${d.n}`); break
     case 'undo': { const was = undo.pop(); if (was) { character = was; work(); save(); $('toastHost').innerHTML = '' } break }
   }
 })
