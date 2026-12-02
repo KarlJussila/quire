@@ -445,7 +445,7 @@ const ptabs = (s: Sheet, ui: Ui, skills: boolean) => {
 }
 
 const phoneSkills = (s: Sheet) => `<p class="pbonus"><span>Proficiency Bonus</span><b>${typeof s.proficiencyBonus === 'number' ? signed(s.proficiencyBonus) : num(s.proficiencyBonus)}</b></p>
-  <table class="rows init"><tbody><tr><td>Initiative</td><td class="n">${rollBtn(s.initiative, 'Initiative')}</td></tr></tbody></table>
+  <p class="pbonus"><span>Initiative</span>${rollBtn(s.initiative, 'Initiative')}</p>
   ${skillTable(s)}`
 
 export function phoneBody(s: Sheet, ui: Ui, two = false, skillsTab = true): string {
