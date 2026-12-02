@@ -22,7 +22,7 @@
               "group": "group:fighting-style"
             }
           },
-          "feat:druidic-warrior@2024"
+          "feature:ranger/fighting-style/druidic-warrior@2024"
         ]
       }
     }

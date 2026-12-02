@@ -22,7 +22,7 @@
               "group": "group:fighting-style"
             }
           },
-          "feat:blessed-warrior@2024"
+          "feature:paladin/fighting-style/blessed-warrior@2024"
         ]
       }
     }
