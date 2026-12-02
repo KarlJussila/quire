@@ -77,5 +77,107 @@
   },
   "firstClass": [
     "feature:rogue/proficiencies"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment-1",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:rapier"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": "item:shortsword"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "choose": {
+        "key": "equipment-2",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:shortbow"
+              },
+              {
+                "item": "item:quiver"
+              },
+              {
+                "item": "item:arrow",
+                "quantity": 20
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": "item:shortsword"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "choose": {
+        "key": "equipment-3",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:burglars-pack"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": "item:dungeoneers-pack"
+              }
+            ]
+          },
+          {
+            "name": "C",
+            "of": [
+              {
+                "item": "item:explorers-pack"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item": "item:leather"
+    },
+    {
+      "item": "item:dagger",
+      "quantity": 2
+    },
+    {
+      "item": "item:thieves-tools"
+    }
   ]
 }

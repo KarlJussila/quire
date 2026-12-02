@@ -78,5 +78,108 @@
   },
   "firstClass": [
     "feature:ranger/proficiencies"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment-1",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:scale-mail"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": "item:leather"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "choose": {
+        "key": "equipment-2",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:shortsword",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": {
+                  "choose": {
+                    "key": "simple-melee",
+                    "name": "Simple Melee Weapons",
+                    "count": 2,
+                    "each": 2,
+                    "from": [
+                      {
+                        "kind": "item",
+                        "where": {
+                          "group": "group:simple-melee-weapon"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "choose": {
+        "key": "equipment-3",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:dungeoneers-pack"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": "item:explorers-pack"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item": "item:longbow"
+    },
+    {
+      "item": "item:quiver"
+    },
+    {
+      "item": "item:arrow",
+      "quantity": 20
+    }
   ]
 }

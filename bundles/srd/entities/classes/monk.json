@@ -92,5 +92,74 @@
   },
   "firstClass": [
     "feature:monk/proficiencies"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment-1",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:shortsword"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": {
+                  "choose": {
+                    "key": "simple",
+                    "name": "Simple Weapon",
+                    "from": [
+                      {
+                        "kind": "item",
+                        "where": {
+                          "group": "group:simple-weapon"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "choose": {
+        "key": "equipment-2",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:dungeoneers-pack"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": "item:explorers-pack"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item": "item:dart",
+      "quantity": 10
+    }
   ]
 }

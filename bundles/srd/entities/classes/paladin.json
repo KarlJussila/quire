@@ -78,5 +78,144 @@
   },
   "firstClass": [
     "feature:paladin/proficiencies"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment-1",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": {
+                  "choose": {
+                    "key": "martial",
+                    "name": "Martial Weapon",
+                    "from": [
+                      {
+                        "kind": "item",
+                        "where": {
+                          "group": "group:martial-weapon"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "item": "item:shield"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": {
+                  "choose": {
+                    "key": "martial-2",
+                    "name": "Martial Weapons",
+                    "count": 2,
+                    "each": 2,
+                    "from": [
+                      {
+                        "kind": "item",
+                        "where": {
+                          "group": "group:martial-weapon"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "choose": {
+        "key": "equipment-2",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:javelin",
+                "quantity": 5
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": {
+                  "choose": {
+                    "key": "simple-melee",
+                    "name": "Simple Melee Weapon",
+                    "from": [
+                      {
+                        "kind": "item",
+                        "where": {
+                          "group": "group:simple-melee-weapon"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "choose": {
+        "key": "equipment-3",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:priests-pack"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": "item:explorers-pack"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item": "item:chain-mail"
+    },
+    {
+      "item": {
+        "choose": {
+          "key": "holy-symbol",
+          "name": "Holy Symbol",
+          "from": [
+            "item:amulet",
+            "item:emblem",
+            "item:reliquary"
+          ],
+          "optional": true
+        }
+      }
+    }
   ]
 }

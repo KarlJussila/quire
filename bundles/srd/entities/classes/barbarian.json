@@ -75,5 +75,91 @@
   },
   "firstClass": [
     "feature:barbarian/proficiencies"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment-1",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:greataxe"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": {
+                  "choose": {
+                    "key": "martial-melee",
+                    "name": "Martial Melee Weapon",
+                    "from": [
+                      {
+                        "kind": "item",
+                        "where": {
+                          "group": "group:martial-melee-weapon"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "choose": {
+        "key": "equipment-2",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:handaxe",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": {
+                  "choose": {
+                    "key": "simple",
+                    "name": "Simple Weapon",
+                    "from": [
+                      {
+                        "kind": "item",
+                        "where": {
+                          "group": "group:simple-weapon"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item": "item:explorers-pack"
+    },
+    {
+      "item": "item:javelin",
+      "quantity": 4
+    }
   ]
 }

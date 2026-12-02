@@ -50,6 +50,10 @@ export interface ChoiceView {
   problems: string[]
   /** Starting equipment the picks give, ready to put in the inventory. */
   take?: string
+  /** Starting equipment: the kit's choices, one per line, under one row. */
+  lines?: ChoiceView[]
+  /** Starting equipment: what the kit gives that isn't chosen. */
+  also?: string
 }
 export interface LevelView { cls: string; index: number; level: number; hp: number | string; die: string; sides?: number; fixed?: number; first: boolean; last: boolean; choices: ChoiceView[] }
 export interface ScoreRow { id: string; name: string; base: number; total: unknown; mod: number; bonus: number; cost?: number }
@@ -158,11 +162,43 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
     const todo = !ch.optional && !!ch.at && atLeast !== undefined && total < atLeast
     const src = entity(ch.id)
     const sourceName = src && !['class', 'species', 'background', 'rule'].includes(kindOf(src.id)) ? String(src.name) : undefined
-    const gives = equipment.find((x) => x.id === ch.id)
-    const take = gives && named.length && total ? [...gives.items.map((x) => `${'item' in x ? nameOf(x.item) : x.name}${x.quantity > 1 ? ` (${x.quantity})` : ''}`),
-      ...Object.entries(gives.currency).map(([cur, n]) => `${n} ${coin(cur)}`)].join(', ') : undefined
     return { k, name: ch.name, ...sourceName && !ch.name.includes(sourceName) && { source: sourceName }, inner, options,
-      counted: (ch.each ?? 1) > 1, long: options.length > 12, fixed: !ch.at && !ch.needs || waits, status, todo, problems: status ? [] : ch.problems, ...take && { take } }
+      counted: (ch.each ?? 1) > 1, long: options.length > 12, fixed: !ch.at && !ch.needs || waits, status, todo, problems: status ? [] : ch.problems }
+  }
+
+  // Starting equipment is one row for what gives it, with each of its choices a line: the 2014 books' several
+  // "(a) or (b)", a pick inside the option taken, or one on a line with no options (a Holy Symbol).
+  const kitKeys = (id: string): Set<string> => {
+    const keys = new Set<string>()
+    const walk = (x: unknown): void => {
+      if (Array.isArray(x)) x.forEach(walk)
+      else if (plain(x)) { if (plain(x.choose) && typeof x.choose.key === 'string') keys.add(x.choose.key); Object.values(x).forEach(walk) }
+    }
+    walk(entity(id)?.startingEquipment)
+    return keys
+  }
+  const kitRow = (id: string, lines: ChoiceView[]): ChoiceView => {
+    const gives = equipment.find((x) => x.id === id)
+    const take = gives && [...gives.items.map((x) => `${'item' in x ? nameOf(x.item) : x.name}${x.quantity > 1 ? ` (${x.quantity})` : ''}`),
+      ...Object.entries(gives.currency).map(([cur, n]) => `${n} ${coin(cur)}`)].join(', ')
+    // What a line already offers isn't listed again: a choice, or a pick from a list (a Holy Symbol).
+    const also = contents(list(entity(id)?.startingEquipment).filter((x) => !(plain(x) && (plain(x.choose) || (plain(x.item) && plain(x.item.choose))))))
+    const open = lines.filter((l) => l.status).length
+    const status = lines.length && lines.every((l) => l.status === 'Optional') ? 'Optional' : open ? `${open} to choose` : ''
+    return { k: id, name: 'Starting Equipment', inner: false, options: [], counted: false, long: false, fixed: false, status,
+      todo: lines.some((l) => l.todo), problems: lines.flatMap((l) => l.problems), lines, ...also && { also }, ...take && { take } }
+  }
+  const kits = new Set<string>()
+  const withKits = (views: ChoiceView[]): ChoiceView[] => {
+    const outList: ChoiceView[] = [], lines = new Map<string, ChoiceView[]>()
+    for (const v of views) {
+      const ch = choiceOf.get(v.k)!
+      if (!kitKeys(ch.id).has(ch.key)) { outList.push(v); continue }
+      if (!lines.has(ch.id)) { lines.set(ch.id, []); outList.push({ k: ch.id } as ChoiceView) }
+      lines.get(ch.id)!.push({ ...v, inner: false })
+    }
+    for (const [id, ls] of lines) { kits.add(id); outList[outList.findIndex((v) => v.k === id)] = kitRow(id, ls) }
+    return outList
   }
 
   // Where a choice was gained. One answered by what gave it has no place of its own; it goes with its giver's others.
@@ -183,6 +219,7 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
     return outList
   }
 
+  const sorted = (xs: Choice[]) => withKits(ordered(xs))
   const at = (place: (string | number)[], ...want: (string | number)[]) => want.every((w, i) => place[i] === w) && place.length === want.length
   const spellChoices = choices.filter((ch) => isSpells(ch) && (placeOf(ch)[0] === 'classes' || placeOf(ch)[0] === 'inventory'))
   const rest = choices.filter((ch) => !spellChoices.includes(ch))
@@ -214,7 +251,7 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
     const fixed = typeof hitDie?.fixed === 'number' ? hitDie.fixed : undefined
     return { id: cls, name: nameOf(cls), die, levels: levels.map((lv, i) => ({ cls, index: i, level: i + 1, hp: lv.hp, die, sides, fixed,
       first: cls === c.firstClass && i === 0, last: i === levels.length - 1,
-      choices: ordered(rest.filter((ch) => at(placeOf(ch), 'classes', cls, i))) })) }
+      choices: sorted(rest.filter((ch) => at(placeOf(ch), 'classes', cls, i))) })) }
   })
   // The first class first, as it was taken first.
   classes.sort((a, b) => Number(b.id === c.firstClass) - Number(a.id === c.firstClass))
@@ -225,9 +262,9 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
     species: originPick('species'),
     background: originPick('background'),
     origin: {
-      species: ordered(rest.filter((ch) => placeOf(ch)[0] === 'species')),
-      background: ordered(rest.filter((ch) => placeOf(ch)[0] === 'background')),
-      other: ordered(rest.filter((ch) => !['species', 'background', 'classes'].includes(String(placeOf(ch)[0])))),
+      species: sorted(rest.filter((ch) => placeOf(ch)[0] === 'species')),
+      background: sorted(rest.filter((ch) => placeOf(ch)[0] === 'background')),
+      other: sorted(rest.filter((ch) => !['species', 'background', 'classes'].includes(String(placeOf(ch)[0])))),
     },
     scores: { methods: methods.map((m) => ({ key: m.key, name: m.name })), method, rows, aside, problems: method ? scoreProblems(method, base) : [] },
     classes,
@@ -236,6 +273,12 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
       .filter((x) => out.canAddLevel(x.id)).sort((a, b) => Number(b.id in c.classes) - Number(a.id in c.classes)),
     choiceOf,
     picksOf: picksByChoice,
+  }
+  // A kit with nothing to choose is a row too, so it can be put in the inventory: the background's, or the first class's.
+  for (const g of equipment) if (!kits.has(g.id)) {
+    const row = kitRow(g.id, [])
+    if (entity(g.id) === entity(String((c.background as O | undefined)?.background ?? ''))) choiceList.origin.background.push(row)
+    else classes.find((x) => entity(x.id) === entity(g.id))?.levels[0]?.choices.push(row)
   }
   const all = [choiceList.species, choiceList.background, ...choiceList.origin.species, ...choiceList.origin.background, ...choiceList.origin.other,
     ...classes.flatMap((x) => x.levels.flatMap((l) => l.choices)), ...choiceList.spells]

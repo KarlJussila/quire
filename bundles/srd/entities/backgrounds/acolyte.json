@@ -19,5 +19,51 @@
     "table:acolyte/ideal",
     "table:acolyte/bond",
     "table:acolyte/flaw"
+  ],
+  "startingEquipment": [
+    {
+      "item": {
+        "choose": {
+          "key": "holy-symbol",
+          "name": "Holy Symbol",
+          "optional": true,
+          "from": [
+            "item:amulet",
+            "item:emblem",
+            "item:reliquary"
+          ]
+        }
+      }
+    },
+    {
+      "item": {
+        "choose": {
+          "key": "prayer",
+          "name": "Prayer Book or Wheel",
+          "optional": true,
+          "from": [
+            "item:prayer-book",
+            "item:prayer-wheel"
+          ]
+        }
+      }
+    },
+    {
+      "item": "item:incense",
+      "quantity": 5
+    },
+    {
+      "item": "item:vestments"
+    },
+    {
+      "item": "item:clothes-common"
+    },
+    {
+      "item": "item:pouch"
+    },
+    {
+      "amount": 15,
+      "currency": "currency:gp"
+    }
   ]
 }

@@ -474,7 +474,26 @@ const picker = (c: ChoiceView, ui: Ui, act: string) => {
     ${shown.length ? '' : `<p class="empty">Nothing matches “${esc(typed)}”.</p>`}</div>`
 }
 
+// A line of starting equipment: its lettered options with what each gives, or a pick (a Holy Symbol, the simple
+// weapon option B gives) by its name.
+const kitLine = (c: ChoiceView, ui: Ui, act: string) => {
+  if (c.options.some((o) => o.text !== undefined))
+    return `<div class="kl">${c.options.map((o) => `<span class="ko">${optWord(c, o, act)}<span class="ot">${esc(o.text)}</span></span>`).join('')}</div>`
+  const open = c.long && !!ui.open[`c:${c.k}`]
+  const picked = c.options.filter((o) => o.on).map((o) => `${esc(o.name)}${countMark(c, o)}`)
+  const head = c.long ? `<button class="fname" data-act="open" data-k="c:${esc(c.k)}" aria-expanded="${open}">${esc(c.name)}</button>` : `<span class="kn">${esc(c.name)}</span>`
+  const body = c.long ? `<span class="fx">${picked.length ? picked.join(', ') : '<i>None yet</i>'}</span>` : c.options.map((o) => optWord(c, o, act)).join('')
+  return `<div class="kl pk">${head}${body}</div>${open ? picker(c, ui, act) : ''}`
+}
+
 const choiceRow = (c: ChoiceView, ui: Ui, act = 'choose', lv = '') => {
+  if (c.lines) {
+    const status = c.status ? `<span class="st${c.todo ? ' todo' : ''}">${esc(c.status)}</span>` : ''
+    const take = c.take ? `<button class="btn quiet" data-act="takeEq" data-k="${esc(c.k)}" title="${esc(c.take)}">Add to Inventory</button>` : ''
+    return `<div class="fr ch kit"><span class="lv">${lv}</span><div class="cb"><span class="cn">${esc(c.name)}</span>${
+      c.lines.map((l) => kitLine(l, ui, act)).join('')}${c.also ? `<p class="kl also${c.lines.length ? '' : ' only'}">${c.lines.length ? '<span class="kn">And</span> ' : ''}${esc(c.also)}</p>` : ''}${
+      c.problems.map((p) => `<p class="cprob">${esc(p)}</p>`).join('')}</div><span class="u">${status}${take}</span></div>`
+  }
   // A long list opens from the choice's name; so does a short one whose options have rule text to read.
   const picks = !c.fixed && (c.long || c.options.some((o) => o.about)), open = picks && !!ui.open[`c:${c.k}`]
   const picked = c.options.filter((o) => o.on).map((o) => `${esc(o.name)}${countMark(c, o)}`)

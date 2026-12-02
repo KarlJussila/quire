@@ -52,5 +52,139 @@
   },
   "firstClass": [
     "feature:wizard/proficiencies"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment-1",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:quarterstaff"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": "item:dagger"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "choose": {
+        "key": "equipment-2",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:component-pouch"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": {
+                  "choose": {
+                    "key": "arcane-focus",
+                    "name": "Arcane Focus",
+                    "from": [
+                      "item:crystal",
+                      "item:orb",
+                      "item:rod",
+                      "item:staff",
+                      "item:wand"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "choose": {
+        "key": "equipment-3",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:light-crossbow"
+              },
+              {
+                "item": "item:crossbow-bolt",
+                "quantity": 20
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": {
+                  "choose": {
+                    "key": "simple",
+                    "name": "Simple Weapon",
+                    "from": [
+                      {
+                        "kind": "item",
+                        "where": {
+                          "group": "group:simple-weapon"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "choose": {
+        "key": "equipment-4",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:scholars-pack"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": "item:explorers-pack"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item": "item:spellbook"
+    }
   ]
 }

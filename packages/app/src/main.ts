@@ -188,9 +188,8 @@ function arrayScore(ab: string, v: number) {
     return x
   }))
 }
-function takeEquipment(k: string) {
-  const ch = choiceList?.choiceOf.get(k)
-  const gives = ch && out.equipment().find((x) => x.id === ch.id)
+function takeEquipment(id: string) {
+  const gives = out.equipment().find((x) => x.id === id)
   if (!gives) return
   edit((c) => {
     let next = c
@@ -199,7 +198,7 @@ function takeEquipment(k: string) {
     for (const [id, n] of Object.entries(gives.currency)) cur[id] = (cur[id] ?? 0) + n
     if (Object.keys(cur).length) next.currency = cur
     return next
-  }, `Added ${ch!.name.toLowerCase()} to the inventory`)
+  }, 'Added the starting equipment to the inventory')
 }
 async function addCharacter() {
   const fresh = newCharacter(catalog, 'New Character', (character?.bundles as string[] | undefined) ?? ['core', 'srd24'])

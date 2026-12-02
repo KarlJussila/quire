@@ -72,5 +72,150 @@
   },
   "firstClass": [
     "feature:fighter/proficiencies"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment-1",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:chain-mail"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": "item:leather"
+              },
+              {
+                "item": "item:longbow"
+              },
+              {
+                "item": "item:arrow",
+                "quantity": 20
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "choose": {
+        "key": "equipment-2",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": {
+                  "choose": {
+                    "key": "martial",
+                    "name": "Martial Weapon",
+                    "from": [
+                      {
+                        "kind": "item",
+                        "where": {
+                          "group": "group:martial-weapon"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "item": "item:shield"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": {
+                  "choose": {
+                    "key": "martial-2",
+                    "name": "Martial Weapons",
+                    "count": 2,
+                    "each": 2,
+                    "from": [
+                      {
+                        "kind": "item",
+                        "where": {
+                          "group": "group:martial-weapon"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "choose": {
+        "key": "equipment-3",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:light-crossbow"
+              },
+              {
+                "item": "item:crossbow-bolt",
+                "quantity": 20
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": "item:handaxe",
+                "quantity": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "choose": {
+        "key": "equipment-4",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:dungeoneers-pack"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": "item:explorers-pack"
+              }
+            ]
+          }
+        ]
+      }
+    }
   ]
 }

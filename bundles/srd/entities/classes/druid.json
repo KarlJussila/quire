@@ -57,5 +57,104 @@
   },
   "firstClass": [
     "feature:druid/proficiencies"
+  ],
+  "startingEquipment": [
+    {
+      "choose": {
+        "key": "equipment-1",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:wooden-shield"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": {
+                  "choose": {
+                    "key": "simple",
+                    "name": "Simple Weapon",
+                    "from": [
+                      {
+                        "kind": "item",
+                        "where": {
+                          "group": "group:simple-weapon"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "choose": {
+        "key": "equipment-2",
+        "name": "Starting Equipment",
+        "optional": true,
+        "from": [
+          {
+            "name": "A",
+            "of": [
+              {
+                "item": "item:scimitar"
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "of": [
+              {
+                "item": {
+                  "choose": {
+                    "key": "simple-melee",
+                    "name": "Simple Melee Weapon",
+                    "from": [
+                      {
+                        "kind": "item",
+                        "where": {
+                          "group": "group:simple-melee-weapon"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item": "item:leather"
+    },
+    {
+      "item": "item:explorers-pack"
+    },
+    {
+      "item": {
+        "choose": {
+          "key": "druidic-focus",
+          "name": "Druidic Focus",
+          "from": [
+            "item:sprig-of-mistletoe",
+            "item:totem",
+            "item:wooden-staff",
+            "item:yew-wand"
+          ],
+          "optional": true
+        }
+      }
+    }
   ]
 }

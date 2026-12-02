@@ -63,7 +63,10 @@ Effects are discriminated by `type`, so `damage-bonus` names its damage type
 - **Starting equipment** is a class's or background's `startingEquipment`:
   items (`{item, quantity}`), things no book prices by name alone (`{name,
   quantity}`, a background's keepsake), and coins (`{amount, currency}`), the book's
-  "Choose A or B" written as an optional choice of named options. A pick
+  "Choose A or B" written as an optional choice of named options. The 2014
+  books' several "(a) or (b)" lines are a choice each, and a pick on a line
+  with no options (a Holy Symbol: an Amulet, Emblem, or Reliquary) is
+  optional too, since the whole kit can be forgone. A pick
   inside an option is a choice in its `item` (Holy Symbol: an Amulet,
   Emblem, or Reliquary), or a read of another pick ("the Musical Instrument
   chosen for the tool proficiency above" is `{"chosen": "tools", "from":
