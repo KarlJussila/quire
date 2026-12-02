@@ -327,7 +327,7 @@ const TermDecls = {
   }),
   Rest: term('rest'),
   Restriction: term('restriction'),
-  Roll: term('roll', { d20Test: Opt(Type.Boolean()) }),
+  Roll: term('roll', { d20Test: Opt(Type.Boolean()), ability: Opt(AbilityRef) }), // ability: the one a roll of it uses unless another is named: Dexterity for Initiative
   SourceType: term('source-type', { impliedBy: Opt(Predicate) }),
   AreaShape: term('area-shape', { dimensions: Type.Array(OneOf('size', 'width', 'height')) }),
   Environment: term('environment'),

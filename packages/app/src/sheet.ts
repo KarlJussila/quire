@@ -66,8 +66,9 @@ export interface Sheet {
   hp: { current: number; temp: number; max: number }
   ac: unknown
   initiative: RollView
-  /** The ability initiative is a check of, as the skills show theirs. */
+  /** The ability initiative is a check of, and the proficiency in it, as the skills show theirs. */
   initiativeAbility: string
+  initiativeProficiency: number
   speeds: { name: string; speed: unknown }[]
   proficiencyBonus: unknown
   abilities: { id: string; name: string; abbr: string; score: unknown; mod: number; check: RollView; save: RollView; saveProficient: boolean }[]
@@ -439,14 +440,13 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   ]
 
   // The rest -----------------------------------------------------------------------------
+  const prof = (out.read('proficiencies') ?? {}) as Record<string, number>
   const abilities = ofKind('ability').map((a) => {
     const mods = (out.read('modifiers') ?? {}) as Record<string, number>
-    const prof = (out.read('proficiencies') ?? {}) as Record<string, number>
     return { id: a.id, name: String(a.name), abbr: typeof a.abbreviation === 'string' ? a.abbreviation : String(a.name),
       score: out.read(`abilities.${a.id}`), mod: mods[a.id] ?? 0, check: rollView(out.roll({ roll: 'roll:check', ability: a.id })),
       save: rollView(out.roll({ roll: 'roll:save', ability: a.id })), saveProficient: (prof[a.id] ?? 0) > 0 }
   })
-  const prof = (out.read('proficiencies') ?? {}) as Record<string, number>
   const skills = ofKind('skill').map((s) => ({ id: s.id, name: String(s.name), ability: abilities.find((a) => a.id === s.ability)?.abbr ?? nameOf(s.ability),
     roll: rollView(out.roll({ roll: 'roll:check', ability: s.ability, skill: s.id })), proficiency: prof[s.id] ?? prof[s.id.replace(/@\d{4}$/, '')] ?? 0 }))
   const shownElsewhere = new Set(['skill', 'ability'])
@@ -480,15 +480,16 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   const items$ = out.items()
   const weight = Math.round(items$.reduce((n, i) => { const e = entity(i.id); const q = typeof i.carried.quantity === 'number' ? i.carried.quantity : 1; return n + (typeof e?.weight === 'number' ? e.weight * q : 0) }, 0) * 100) / 100
 
-  const dex = abilities.find((a) => a.id.startsWith('ability:dex'))
+  const initiative = out.roll({ roll: 'roll:initiative' })
   const sheet: Sheet = {
     name: String(character.name ?? ''),
     ident: [`Level ${levels.total}`, character.species && nameOf(character.species.species), ...classes, character.background && nameOf(character.background.background)].filter(Boolean).join(' · '),
     level: levels.total,
     hp: { current: Number(hp.current ?? 0), temp: Number(hp.temp ?? 0), max: Number(hp.max ?? 0) },
     ac: out.read('ac'),
-    initiative: rollView(out.roll({ roll: 'roll:initiative', ability: dex?.id ?? 'ability:dex' })),
-    initiativeAbility: dex?.abbr ?? 'DEX',
+    initiative: rollView(initiative),
+    initiativeAbility: abilities.find((a) => bare(a.id) === bare(initiative.ability ?? ''))?.abbr ?? '',
+    initiativeProficiency: prof['roll:initiative'] ?? 0,
     speeds: Object.entries((out.read('speeds') ?? {}) as Record<string, O>).map(([m, s]) => ({ name: nameOf(m), speed: s.speed })),
     proficiencyBonus: out.read('proficiencyBonus'),
     abilities, skills,

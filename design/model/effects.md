@@ -14,7 +14,7 @@ Effect types are grammar, so the union is closed. This is the full list.
 | `bypass` | `resistance?`, `immunity?` (damage types) | Boon of Irresistible Offense |
 | `speed` | `mode`, `speed: Value`, `hover?` | fly speed, swim speed equal to walking |
 | `sense` | `sense`, `range: Value` | darkvision, blindsight, telepathy |
-| `proficiency` | `in: Id[]`, `level?: "proficient" \| "expertise" \| "half" \| "proficiency-or-expertise"` | skills, saves, tools, weapons, armor; languages known |
+| `proficiency` | `in: Id[]`, `level?: "proficient" \| "expertise" \| "half" \| "proficiency-or-expertise"` | skills, saves, tools, weapons, armor, a roll (Alert's Initiative); languages known |
 | `spell-access` | `spells`, `how: "prepared" \| "known" \| "innate"`, `counts?: boolean`, `countsAs?` (a class), `ability?`, `uses?`, `castAt?`, `set?` | domain spells, a feat's spells |
 | `spell-list` | `spells` (ids or a Predicate), `list`: a class, or `"spellcasting"` for every class you cast spells with | an Otherworldly Patron's expanded list, a dragonmark's or guild's spells |
 | `resource` | `key`, `max: Value`, `die?`, `dc?`, `rolled?`, `group?`, `values?`, `recover: Recovery[]` | rage uses, ki, sorcery points, wand charges ([costs-and-economy.md](costs-and-economy.md)) |
@@ -306,18 +306,24 @@ depends on which start won ("while wearing armor") says so in its `when`.
 ### Proficiency is a number
 
 `proficiencies` holds, by what a creature is proficient in (a skill, an
-ability's saving throws, a tool, a weapon group, a language), how many
+ability's saving throws, a tool, a weapon group, a roll, a language), how many
 times its proficiency bonus counts: 0.5, 1, or 2 for expertise. A
 `proficiency` effect raises that number to at least its level's, so the
 highest applies and nothing stacks. The saving throw and ability check
 rules then need no case for expertise or Jack of All Trades: a check adds
-`{times: {max: ["proficiencies.{skill}", "proficiencies.group:ability-checks"]},
-by: "proficiencyBonus"}`, rounded down.
+`{times: {max: ["proficiencies.{skill}", "proficiencies.{tool}",
+"proficiencies.{roll}", "proficiencies.group:ability-checks"]}, by:
+"proficiencyBonus"}`, rounded down. Proficiency in Initiative is the
+`{roll}` entry: Alert gives `{"type": "proficiency", "in": ["roll:initiative"]}`,
+and the check rule adds it like any other. No proficiency is added in engine
+code; a rule that reads `proficiencies` is the only way one counts.
 
 A proficiency whose `when` turns on a roll ("when you make an Intelligence
 or Wisdom check related to your favored terrain") isn't a field: it belongs
-to the rolls it can apply to, as advantage on them does, and the sheet lists
-it on each as holding at times. Its `in` can be a filter about the
+to the rolls it can apply to, as advantage on them does. On those rolls it
+counts through the same rules as any other, the higher of it and the
+creature's own; one whose `when` the engine can't settle is listed on each
+roll as holding at times. Its `in` can be a filter about the
 character: Natural Explorer's expertise is in `{kind: "skill", where:
 {proficient: "candidate"}}`, every skill the ranger is proficient in
 without it. Other tests beside it in an `all` narrow the candidates: "a

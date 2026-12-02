@@ -12,20 +12,10 @@
   "group": "group:origin",
   "effects": [
     {
-      "type": "change",
-      "of": "event",
-      "set": {
-        "total": {
-          "$add": "proficiencyBonus"
-        }
-      },
-      "when": {
-        "event": "event:roll-made",
-        "by": "self",
-        "match": {
-          "roll": "roll:initiative"
-        }
-      }
+      "type": "proficiency",
+      "in": [
+        "roll:initiative"
+      ]
     }
   ],
   "activities": [

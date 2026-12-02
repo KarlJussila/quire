@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { load as loadDirs } from '../src/files.ts'
-import { workOut, type Character } from '../src/index.ts'
+import { workOut, withEntity, type Character, type Entity } from '../src/index.ts'
 import { bundleDir } from '../scripts/bundles.ts'
 
 // Each character here is checked by hand against the SRD; the numbers are the sheet's.
@@ -262,6 +262,38 @@ test('a proficiency only on some rolls is listed on them: expertise on checks a 
     'on a check about the favored terrain, with the effect that says when')
   assert.deepEqual(explorer('skill:stealth', 'ability:dex'), [], 'a Dexterity check')
   assert.deepEqual(explorer('skill:nature', 'ability:int'), [], 'a skill the ranger isn\'t proficient in')
+})
+
+// Ilsa's High Elf lineage, with rules added to it: Dex 15, Int 18, proficiency bonus +3, proficient in History.
+const elf = (effects: unknown[]) => {
+  const e = load(ilsa.bundles as string[])
+  const lineage = e.entries.get('feature:elf/elven-lineage/high-elf@2024')!
+  return workOut(withEntity(e, lineage.bundle, { ...lineage.entity, effects: [...(lineage.entity.effects as unknown[] ?? []), ...effects] } as Entity), ilsa)
+}
+const onRoll = (match: Record<string, unknown>) => ({ event: 'event:roll-made', by: 'self', match })
+
+test('initiative is a Dexterity check by its term, and a rule can let another ability stand in', () => {
+  assert.deepEqual((({ total, ability }) => [total, ability])(out.roll({ roll: 'roll:initiative' })), [2, 'ability:dex'])
+  const int = elf([{ type: 'ability-substitute', for: onRoll({ roll: 'roll:initiative' }), use: 'ability:int' }]).roll({ roll: 'roll:initiative' })
+  assert.deepEqual([int.total, int.ability], [4, 'ability:int'])
+})
+
+test('proficiency in initiative counts as a check\'s proficiency does: Alert, and expertise', () => {
+  const alert = load(ilsa.bundles as string[]).entries.get('feat:alert@2024')!.entity.effects as unknown[]
+  assert.equal(elf(alert.filter((x) => (x as { type: string }).type === 'proficiency')).roll({ roll: 'roll:initiative' }).total, 5, 'Dexterity and the proficiency bonus')
+  assert.equal(elf([{ type: 'proficiency', in: ['roll:initiative'], level: 'expertise' }]).roll({ roll: 'roll:initiative' }).total, 8)
+})
+
+test('a proficiency only on some rolls counts on the ones it names, through the rules that read proficiency', () => {
+  const history = (c: ReturnType<typeof elf>, ability: string) => c.roll({ roll: 'roll:check', ability, skill: 'skill:history' }).total
+  const expert = elf([{ type: 'proficiency', in: ['skill:history'], level: 'expertise', when: onRoll({ roll: 'roll:check', ability: 'ability:int' }) }])
+  assert.deepEqual([history(expert, 'ability:int'), history(expert, 'ability:wis')], [10, 3], 'expertise on Intelligence checks only')
+  const tool = elf([{ type: 'proficiency', in: ['tool:calligraphers-supplies'], when: onRoll({ roll: 'roll:check', ability: 'ability:int' }) }])
+  assert.equal(tool.roll({ roll: 'roll:check', ability: 'ability:int', tool: 'tool:calligraphers-supplies' }).total, 7, 'a tool, as a skill')
+  const daylight = elf([{ type: 'proficiency', in: ['roll:initiative'], when: { all: [onRoll({ roll: 'roll:initiative' }), { prose: { text: 'In daylight' } }] } }])
+  const init = daylight.roll({ roll: 'roll:initiative' })
+  assert.equal(init.total, 2, 'not on the sheet, which can\'t tell')
+  assert.deepEqual(init.conditional.filter((c) => !c.id.startsWith('rule:')).map((c) => c.message), ['proficiency'], 'listed for the table')
 })
 
 test('a filter of activities by a spell prepared: a prepared Ritual spell can be cast as one', () => {

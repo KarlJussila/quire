@@ -41,7 +41,7 @@ else {
   const of = (kind: string) => [...catalog.entries.values()].map((e) => e.entity).filter((e) => e.id.startsWith(`${kind}:`) && !e.id.includes('@'))
   show('saving throws', of('ability').map((a) => { const r = out.roll({ roll: 'roll:save', ability: a.id }); return `${a.name} ${signed(r.total)}${notes(r)}` }).join(', '))
   show('skills', of('skill').map((s) => { const r = out.roll({ roll: 'roll:check', ability: s.ability, skill: s.id }); return `${s.name} ${signed(r.total)}${notes(r)}` }).join(', '))
-  const init = out.roll({ roll: 'roll:initiative', ability: 'ability:dex' })
+  const init = out.roll({ roll: 'roll:initiative' })
   show('initiative', `${signed(init.total)}${notes(init)}`)
   show('items', out.items().map((i) => `${i.name}${['worn', 'held', 'attuned'].filter((k) => i.carried[k]).map((k) => ` (${k})`).join('')}${Object.entries(i.pools).map(([k, p]) => `, ${k} ${p.current}/${p.max}`).join('')}`).join('; '))
   const damageText = (ds: { amount: unknown; bonus: Roll; type: unknown }[]) => ds.map((d) => `${d.amount}${d.bonus.total ? signed(d.bonus.total) : ''} ${typeof d.type === 'string' ? d.type.split(':')[1] : Array.isArray(d.type) ? d.type.map((t) => String(t).split(':')[1]).join(' or ') : 'of a type picked when used'}${notes(d.bonus)}`).join(' + ')

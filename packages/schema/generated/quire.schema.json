@@ -22365,6 +22365,9 @@
               "$ref": "#/$defs/StandIn"
             }
           ]
+        },
+        "ability": {
+          "$ref": "#/$defs/Id (ability)"
         }
       },
       "additionalProperties": false

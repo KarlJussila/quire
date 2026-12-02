@@ -5,7 +5,7 @@
     "book": "core"
   },
   "text": {
-    "plain": "An activity that calls for an ability check has each target make it, or the creature using the activity when the check is its own; a contest has both sides roll. An ability check adds the modifier of its ability, and the proficiency bonus as many times as the creature's proficiency in the check's skill counts it: half, once, or twice."
+    "plain": "An activity that calls for an ability check has each target make it, or the creature using the activity when the check is its own; a contest has both sides roll. An ability check adds the modifier of its ability, and the proficiency bonus as many times as the creature's proficiency in the check's skill or tool, or in the roll itself (as Initiative), counts it: half, once, or twice."
   },
   "group": "group:combat",
   "appliesTo": {
@@ -388,6 +388,7 @@
                 "max": [
                   "proficiencies.{skill}",
                   "proficiencies.{tool}",
+                  "proficiencies.{roll}",
                   "proficiencies.group:ability-checks"
                 ]
               },

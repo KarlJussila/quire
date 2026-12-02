@@ -5144,6 +5144,10 @@ group?: (string | [string, ...(string)[]])
  */
 isA?: string
 d20Test?: boolean
+/**
+ * An id of kind ability
+ */
+ability?: string
 }
 /**
  * This interface was referenced by `Declarations`'s JSON-Schema

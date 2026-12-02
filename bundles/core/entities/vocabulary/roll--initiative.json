@@ -4,5 +4,6 @@
   "source": {
     "book": "core"
   },
-  "isA": "roll:check"
+  "isA": "roll:check",
+  "ability": "ability:dex"
 }

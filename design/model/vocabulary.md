@@ -41,7 +41,7 @@ The vocabulary kinds:
 | `event:` | `event:roll-resolved`, `event:turn-start`, `event:dawn` | its payload fields, and `emittedBy: "engine"` for the ones no data emits ([triggers-and-events.md](triggers-and-events.md)) |
 | `rest:` | `rest:short`, `rest:long` | — |
 | `restriction:` | `restriction:cast-spells`, `restriction:concentrate`, `restriction:reactions` | what `forbid` forbids and `waive` lifts |
-| `roll:` | `roll:attack`, `roll:save`, `roll:check`, `roll:damage`, `roll:healing`, `roll:initiative`, `roll:death-save`, `roll:concentration`, `roll:contest` | `isA` (initiative isA check, death and concentration saves isA save; attack, check, and save isA `roll:d20-test`) |
+| `roll:` | `roll:attack`, `roll:save`, `roll:check`, `roll:damage`, `roll:healing`, `roll:initiative`, `roll:death-save`, `roll:concentration`, `roll:contest` | `isA` (initiative isA check, death and concentration saves isA save; attack, check, and save isA `roll:d20-test`); `ability`, the one a roll uses when nothing names another (Initiative, Dexterity), which an `ability-substitute` can replace |
 | `source-type:` | `source-type:poison`, `source-type:disease`, `source-type:magic`, `source-type:spell` | what implies it ([predicates.md](predicates.md) "Source types") |
 | `area-shape:` | `area-shape:cone`, `area-shape:emanation`, `area-shape:sphere`, `area-shape:line`, `area-shape:cube`, `area-shape:cylinder` | which dimensions it takes |
 | `environment:` | `environment:dim-light`, `environment:underwater` | — |

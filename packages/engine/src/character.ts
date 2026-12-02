@@ -867,6 +867,12 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     return out
   }
 
+  // The proficiencies a roll has only on itself, by its event: read with the character's own, the higher counting.
+  const rollProficiencies = new WeakMap<object, Record<string, number>>()
+  const withRolls = (path: string, holder: Gained, v: unknown): unknown => {
+    const own = holder.event && path.startsWith('proficiencies.') ? rollProficiencies.get(holder.event)?.[path.slice('proficiencies.'.length)] : undefined
+    return own === undefined ? v : Math.max(typeof v === 'number' ? v : 0, own)
+  }
   const thisField = (path: string, holder: Gained): unknown =>
     path.split('.').slice(1).reduce<unknown>((at, s) => (plain(at) ? at[s] : undefined), holder.item ?? holder.entity)
   function value(v: unknown, holder: Gained): unknown {
@@ -901,9 +907,9 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         if (typeof key !== 'string') { missing = true; return '' }
         return untagged(key)
       })
-      return missing ? undefined : read(path)
+      return missing ? undefined : withRolls(path, holder, read(path))
     }
-    if (typeof v === 'string') return DICE.test(v) || v === 'unlimited' || !PATH.test(v) ? v : read(v)
+    if (typeof v === 'string') return DICE.test(v) || v === 'unlimited' || !PATH.test(v) ? v : withRolls(v, holder, read(v))
     if (!plain(v)) throw new Unknown(`the value ${JSON.stringify(v)}`)
     if (typeof v.kind === 'string') return v // a filter, kept as written: the spells a class prepares from
     // The speed being moved with: a creature with one speed can only be moving with that one.
@@ -1047,7 +1053,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       const it = p.proficient === 'this' ? holder.item ?? holder.entity : resolve(catalog, p.proficient)?.entity
       const keys = it ? [...(kinds.get(it.id) ?? [it.id]), ...groupsOf(it)] : [p.proficient]
       const need = p.level === 'expertise' ? 2 : 1
-      return keys.some((k) => ((without(`proficiencies.${untagged(k)}`, holder) as number | undefined) ?? 0) >= need)
+      return keys.some((k) => ((withRolls(`proficiencies.${untagged(k)}`, holder, without(`proficiencies.${untagged(k)}`, holder)) as number | undefined) ?? 0) >= need)
     }
     if ('class' in p && typeof p.class === 'string' && p.class.startsWith('class:')) return (levels[untagged(p.class)] ?? 0) > 0
     if ('match' in p && plain(p.match) && !('event' in p)) {
@@ -1244,10 +1250,32 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   // A roll: every rule about the roll event whose `when` holds for it. A `change` of its total adds to the total,
   // or sets the least it can be; a `change` of the die or the critical range, a `roll-mod`, and a `die-mod` are
   // listed. A rule whose `when` turns on play is listed as conditional, with what it does.
-  const rollWith = (fields: O): Roll => {
+  // A proficiency only on some rolls counts on the rolls it names as any other does: through the rules that read
+  // `proficiencies`. One that turns on play is listed where counting it would raise the total. `assumed` is
+  // such a trial: the roll's own proficiencies, given.
+  const rollWith = (fields: O, assumed?: Record<string, number>): Roll => {
     const event = { event: 'event:roll-made', ...fields }
     sheetRolls.add(event)
     const out: Roll = { total: 0, parts: [], advantage: [], disadvantage: [], dice: [], conditional: [], ...typeof fields.ability === 'string' && { ability: fields.ability } }
+    const own: Record<string, number> = { ...assumed }
+    const unsure: { g: Gained; effect: O; key: string; times: number }[] = []
+    if (!assumed)
+      for (const g of gained)
+        for (const effect of effectsOf(g)) {
+          if (!plain(effect) || effect.type !== 'proficiency' || effect.to !== undefined || !inPlay(effect.when)) continue
+          const times = TIMES[(effect.level as string | undefined) ?? 'proficient']
+          if (times === undefined) continue
+          let holds: boolean | undefined
+          try { holds = test(effect.when, { ...g, event }) } catch (e) { if (!(e instanceof Unknown)) throw e }
+          if (holds === false) continue
+          const keys = list(effect.in).flatMap((entry) => { try { return proficientIn(entry, g) ?? [] } catch (e) { if (!(e instanceof Unknown)) throw e; return [] } })
+          for (const k of keys) {
+            try { if (k.when && !test(k.when, g)) continue } catch (e) { if (!(e instanceof Unknown)) throw e }
+            if (holds) own[k.key] = Math.max(own[k.key] ?? 0, times)
+            else unsure.push({ g, effect, key: k.key, times })
+          }
+        }
+    rollProficiencies.set(event, own)
     const said = (v: unknown) => (typeof v === 'number' || typeof v === 'string' && /^\d*d\d+$/.test(v) ? String(v) : 'a number')
     // What the advantage and disadvantage come to is a rule's to say, once every rule giving either is counted.
     const modes: { g: Gained; effect: O }[] = []
@@ -1259,23 +1287,6 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         if (effect.type === 'roll-mod' && (effect.mode === 'advantage' || effect.mode === 'disadvantage')) {
           const mode = effect.mode
           say = mode; apply = () => out[mode].push(g.id)
-        } else if (effect.type === 'proficiency' && inPlay(effect.when)) {
-          // On a check with a skill, or a save, the proficiency it gives: the proficiency bonus counted more times.
-          const at = fields.roll === 'roll:save' ? fields.ability : fields.skill
-          const times = TIMES[(effect.level as string | undefined) ?? 'proficient']
-          if (typeof at !== 'string' || times === undefined) continue
-          const hit = list(effect.in).flatMap((entry) => { try { return proficientIn(entry, g) ?? [] } catch (e) { if (!(e instanceof Unknown)) throw e; return [] } })
-            .find((k) => matches(k.key, at) || matches(at, k.key))
-          if (!hit) continue
-          try { if (hit.when && !test(hit.when, g)) continue } catch (e) { if (!(e instanceof Unknown)) throw e }
-          say = (effect.level as string | undefined) ?? 'proficiency'
-          apply = () => {
-            const pb = number('proficiencyBonus', g)
-            const had = [`proficiencies.${untagged(at)}`, ...fields.roll === 'roll:check' ? ['proficiencies.group:ability-checks'] : []]
-              .reduce((best, path) => Math.max(best, (read(path) as number | undefined) ?? 0), 0)
-            const n = Math.floor(times * pb) - Math.floor(had * pb)
-            if (n > 0) { out.total += n; out.parts.push({ id: g.id, amount: n }) }
-          }
         } else if (effect.type === 'die-mod') {
           const { type, when, key, ...how } = effect
           say = diceSaid(how); apply = () => out.dice.push({ id: g.id, ...how })
@@ -1314,6 +1325,12 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
           finally { aboutRoll = false }
         }
       }
+    for (const u of unsure) {
+      if (out.conditional.some((c) => c.id === u.g.id && c.effect === u.effect)) continue
+      try { if (!test(rollPart(u.effect.when), { ...u.g, event })) continue } catch { continue }
+      if (rollWith(fields, { ...own, [u.key]: Math.max(own[u.key] ?? 0, u.times) }).total > out.total)
+        out.conditional.push({ id: u.g.id, message: (u.effect.level as string | undefined) ?? 'proficiency', effect: u.effect })
+    }
     Object.assign(event, { advantage: out.advantage.length, disadvantage: out.disadvantage.length })
     for (const { g, effect } of modes) {
       const mode = (effect.set as O).mode
@@ -1340,8 +1357,10 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       }
     return [...out]
   }
-  /** A roll with the best ability it may use. */
-  const roll = (fields: O): Roll => {
+  /** A roll with the best ability it may use. A roll that names none uses its term's: Initiative, Dexterity. */
+  const roll = (asked: O): Roll => {
+    const own = typeof asked.ability !== 'string' && typeof asked.roll === 'string' ? resolve(catalog, asked.roll)?.entity.ability : undefined
+    const fields = typeof own === 'string' ? { ...asked, ability: own } : asked
     const all = abilitiesFor(fields).map((ability) => rollWith({ ...fields, ability }))
     return all.length ? all.reduce((best, r) => (r.total > best.total ? r : best)) : rollWith(fields)
   }
