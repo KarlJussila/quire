@@ -15,6 +15,8 @@ export interface OptionView {
   /** What picking it stores: its id, or a named option's name. */
   v: string
   name: string
+  /** Its rule text, to read before picking it. */
+  about?: string
   /** How many times it is picked. */
   on: number
   ok: boolean
@@ -69,6 +71,7 @@ export interface ChoicesView {
 
 export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet: Sheet): ChoicesView {
   const entity = (id: string): Entity | undefined => out.entity(id) ?? resolve(catalog, id)?.entity
+  const aboutOf = (e: Entity | undefined) => plain(e?.text) && typeof e.text.plain === 'string' && e.text.plain ? { about: e.text.plain } : {}
   const nameOf = (id: string) => String(entity(id)?.name ?? titled(id))
   const choiceOf = new Map<string, Choice>()
   const picksByChoice = new Map<string, Map<string, number>>()
@@ -124,7 +127,7 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
     const options: OptionView[] = ch.options.map((o) => {
       const v = o.id ?? o.name, e = o.id ? entity(o.id) : undefined
       const of = named.find((n) => n.name === o.name)?.of
-      return { v, name: o.name, on: picks.get(v) ?? 0, ok: o.ok, ...spellNote(e), ...of !== undefined && { text: contents(of) } }
+      return { v, name: o.name, on: picks.get(v) ?? 0, ok: o.ok, ...aboutOf(e), ...spellNote(e), ...of !== undefined && { text: contents(of) } }
     })
     // Abilities come in the sheet's order rather than by name.
     const at = (v: string) => sheet.abilities.findIndex((a) => a.id === entity(v)?.id)
@@ -174,7 +177,7 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
   const originPick = (what: 'species' | 'background'): ChoiceView => {
     const now = (c[what] as O | undefined)?.[what] as string | undefined
     const nowEntity = now ? entity(now) : undefined
-    const options = oneOfEach(catalog, what).map((e) => ({ v: e.id, name: String(e.name), on: nowEntity === e ? 1 : 0, ok: true }))
+    const options = oneOfEach(catalog, what).map((e) => ({ v: e.id, name: String(e.name), on: nowEntity === e ? 1 : 0, ok: true, ...aboutOf(e) }))
     if (now && !options.some((o) => o.on)) options.push({ v: now, name: nameOf(now), on: 1, ok: false })
     return { k: what, name: titled(what), inner: false, options, counted: false, long: options.length > 12, fixed: false,
       status: now ? '' : '1 to choose', todo: !now, problems: [] }

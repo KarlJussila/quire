@@ -403,8 +403,13 @@ const countMark = (c: ChoiceView, o: OptionView) => {
   const adds = c.counted && o.v.startsWith('ability:')
   return o.on > 1 || (o.on && adds) ? `<span class="ct">${adds ? '+' : '×'}${o.on}</span>` : ''
 }
+/** An option's rule text, read by hovering it as a condition's is; one not open to the character says so first. */
+const tip = (o: OptionView) => {
+  const t = [o.ok ? '' : 'Not open to the character as it stands.', o.about ?? ''].filter(Boolean).join('\n\n')
+  return t ? ` title="${esc(t)}"` : ''
+}
 const optWord = (c: ChoiceView, o: OptionView, act: string) =>
-  `<button class="cw${o.on ? ' on' : ''}${o.ok ? '' : ' no'}" data-act="${act}" data-k="${esc(c.k)}" data-v="${esc(o.v)}" aria-pressed="${!!o.on}"${o.ok ? '' : ' title="Not open to the character as it stands"'}>${esc(o.name)}${countMark(c, o)}</button>`
+  `<button class="cw${o.on ? ' on' : ''}${o.ok ? '' : ' no'}" data-act="${act}" data-k="${esc(c.k)}" data-v="${esc(o.v)}" aria-pressed="${!!o.on}"${tip(o)}>${esc(o.name)}${countMark(c, o)}</button>`
 const groupRank = (g = '') => g === 'Cantrips' ? 0 : parseInt(g) || (g ? 99 : -1)
 
 const picker = (c: ChoiceView, ui: Ui, act: string) => {
@@ -414,7 +419,7 @@ const picker = (c: ChoiceView, ui: Ui, act: string) => {
   const groups: [string, OptionView[]][] = []
   for (const o of shown) { const g = o.group ?? ''; const last = groups[groups.length - 1]; if (last && last[0] === g) last[1].push(o); else groups.push([g, [o]]) }
   return `<div class="cpk"><div class="search"><label for="cq-${esc(c.k)}">Search</label><input class="line" id="cq-${esc(c.k)}" data-q="${esc(c.k)}" value="${esc(typed)}" placeholder="${esc(c.name)}" autocomplete="off"></div>
-    ${groups.map(([g, os]) => `${g ? `<p class="cg">${esc(g)}</p>` : ''}<div class="cl">${os.map((o) => `<button class="co${o.on ? ' on' : ''}${o.ok ? '' : ' no'}" data-act="${act}" data-k="${esc(c.k)}" data-v="${esc(o.v)}" aria-pressed="${!!o.on}">${profMark(o.on ? 1 : 0)}<span class="cn">${esc(o.name)}${countMark(c, o)}</span>${o.note ? `<span class="ab">${esc(o.note)}</span>` : ''}</button>`).join('')}</div>`).join('')}
+    ${groups.map(([g, os]) => `${g ? `<p class="cg">${esc(g)}</p>` : ''}<div class="cl">${os.map((o) => `<button class="co${o.on ? ' on' : ''}${o.ok ? '' : ' no'}" data-act="${act}" data-k="${esc(c.k)}" data-v="${esc(o.v)}" aria-pressed="${!!o.on}"${tip(o)}>${profMark(o.on ? 1 : 0)}<span class="cn">${esc(o.name)}${countMark(c, o)}</span>${o.note ? `<span class="ab">${esc(o.note)}</span>` : ''}</button>`).join('')}</div>`).join('')}
     ${shown.length ? '' : `<p class="empty">Nothing matches “${esc(typed)}”.</p>`}</div>`
 }
 
