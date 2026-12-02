@@ -149,18 +149,19 @@ const hpForm = (s: Sheet, id = 'hp') => `<form class="hpx" data-form="hp"><input
 /** The rules' rests, by the rule's own name. */
 const restBtns = (s: Sheet) => s.rests.length ? `<span class="rests">${s.rests.map((r) => `<button class="btn quiet" data-act="rest" data-id="${esc(r.id)}" data-k="${esc(r.key)}">${esc(r.label)}</button>`).join('')}</span>` : ''
 
-/** A rest: what taking it will change, then what it changed and what it lets the character do now. */
+/** A rest: what taking it will change, then what it changed and what it lets the character spend now. Each change is a
+ *  row; a rest with nothing to show before it is taken is taken at once (see openRest). */
 export function restDialog(s: Sheet, ui: Ui): string {
   const r = ui.rest
   if (!r) return ui.resting ? restChoice(s) : ''
-  const list = (xs: string[]) => xs.length ? `<ul class="chg">${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''
-  const offers = r.done ? r.offered.map((o) => `<div class="offer"><span class="k">${esc(o.name)}</span>${o.pools.length ? o.pools.map((p) => `<button class="btn" data-act="offer" data-from="${esc(o.from)}" data-a="${esc(o.activity)}" data-pool="${esc(p.key)}" ${p.current ? '' : 'disabled'}>${esc(p.die ?? 'Use')} <span class="ab">${p.current} left</span></button>`).join('') : `<button class="btn" data-act="offer" data-from="${esc(o.from)}" data-a="${esc(o.activity)}">Use</button>`}</div>`).join('') : ''
+  const rows = (xs: string[]) => xs.length ? `<ul class="chg">${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''
+  const spend = r.done ? r.offered.flatMap((o) => o.pools.length
+    ? o.pools.map((p) => `<div class="offer"><span>${p.current} ${esc(p.die ?? '')} left</span><button class="btn" data-act="offer" data-from="${esc(o.from)}" data-a="${esc(o.activity)}" data-pool="${esc(p.key)}" ${p.current ? '' : 'disabled'}>${esc(o.name)}</button></div>`)
+    : [`<div class="offer"><span></span><button class="btn" data-act="offer" data-from="${esc(o.from)}" data-a="${esc(o.activity)}">${esc(o.name)}</button></div>`]).join('') : ''
   return `<div class="scrim" data-act="restClose"></div><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="restTitle">
-  <h3 id="restTitle">${esc(r.done ? `${r.label} finished` : r.label)}<button class="x" data-act="restClose" aria-label="Close">×</button></h3>
-  ${r.done ? '' : `<p class="small">When it finishes:</p>`}
-  ${list(r.changes) || `<p class="small">Nothing comes back on its own.</p>`}
-  ${r.done ? offers : r.offered.length ? `<p class="small">Then you can spend:</p><ul class="chg">${r.offered.map((o) => `<li>${esc(o.name)}${o.pools.length ? ` <span class="ab">${esc(o.pools.map((p) => `${p.die ? `${p.die}, ` : ''}${p.current} left`).join(' · '))}</span>` : ''}</li>`).join('')}</ul>` : ''}
-  ${r.left.length ? `<p class="small">To do by hand:</p>${list(r.left)}` : ''}
+  <h3 id="restTitle">${esc(r.label)}<button class="x" data-act="restClose" aria-label="Close">×</button></h3>
+  ${rows(r.changes)}${spend}
+  ${r.left.length ? `<p class="byhand">By hand</p>${rows(r.left)}` : ''}
   <div class="foot">${r.done ? '<button class="btn" data-act="restClose">Done</button>' : `<button class="btn quiet" data-act="restClose">Cancel</button><button class="btn" data-act="restTake">${esc(r.name)}</button>`}</div></div>`
 }
 
@@ -419,7 +420,7 @@ export function phoneHead(s: Sheet, ui: Ui, two = false): string {
   </div>`
   // Each ability on a card: its name, then the check, the score, and the save, each roll labelled beneath its number.
   const abil = `<div class="pab">${s.abilities.map((a) => `<div class="au"><span class="k">${esc(a.name)}</span><div class="ar">${rollBtn(a.check, `${a.name} check`, 'cv', 'Check')}<span class="asc">${num(a.score)}</span>${rollBtn(a.save, `${a.name} save`, `cv${a.saveProficient ? ' p' : ''}`, 'Save')}</div></div>`).join('')}</div>`
-  const head = `<div class="nameln"><h1>${esc(s.name)}</h1>${now.map(headPool).join('')}${s.rests.length ? campfire : ''}${s.inspiration ? seal(s.inspiration) : ''}</div>
+  const head = `<div class="nameln"><h1>${esc(s.name)}</h1>${now.map(headPool).join('')}${s.inspiration ? seal(s.inspiration) : ''}${s.rests.length ? campfire : ''}</div>
   <p class="ident">${esc(s.ident)}</p>${vitals}${abil}
   <div class="conds" id="conds" role="group" aria-label="Conditions">${condList(s)}</div>
   ${two ? phoneSkills(s) : ptabs(s, ui, true)}`

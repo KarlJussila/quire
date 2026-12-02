@@ -191,6 +191,8 @@ function openRest(id: string, key: string) {
   const after = sheetOf(catalog, withoutTurn(preview.character), workOut(catalog, preview.character))
   // What the rest then offers to spend (a short rest's Hit Dice) is shown before it is taken, to be spent after.
   ui.rest = { id, key, label: r.label, name: r.name, done: false, changes: changes(sheet, after), left: preview.left, offered: offersOf(preview) }
+  // Nothing to show before it is taken: it is taken at once, and what it lets the character spend is shown.
+  if (!ui.rest.changes.length && !ui.rest.left.length) { takeRest(); return }
   render()
   ;(document.querySelector('.dialog .foot .btn:last-child') as HTMLElement | null)?.focus()
 }
@@ -201,6 +203,8 @@ function takeRest() {
   let played: Played | undefined
   try { edit((c) => withoutTurn((played = use(catalog, c, { from: r.id, activity: r.key }, dice)).character)) } catch (e) { toast(esc((e as Error).message)); return }
   ui.rest = { ...r, done: true, changes: changes(before, sheet), left: played!.left, offered: offersOf(played!) }
+  // Nothing to show after it either: it is said in passing.
+  if (!ui.rest.changes.length && !ui.rest.left.length && !ui.rest.offered.length) { ui.rest = undefined; toast(`${esc(r.label)} taken.`) }
   render()
 }
 function offer(from: string, activity: string, pool?: string) {
