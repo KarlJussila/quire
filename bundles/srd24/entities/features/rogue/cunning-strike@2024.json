@@ -39,13 +39,13 @@
                       "where": {
                         "any": [
                           {
-                            "is": "feature:poison-cost-1d6/2"
+                            "is": "feature:rogue/cunning-strike/poison"
                           },
                           {
-                            "is": "feature:trip-cost-1d6"
+                            "is": "feature:rogue/cunning-strike/trip"
                           },
                           {
-                            "is": "feature:withdraw-cost-1d6"
+                            "is": "feature:rogue/cunning-strike/withdraw"
                           }
                         ]
                       }
@@ -70,7 +70,7 @@
                         "any": [
                           {
                             "not": {
-                              "is": "feature:poison-cost-1d6/2"
+                              "is": "feature:rogue/cunning-strike/poison"
                             }
                           },
                           {

@@ -53,7 +53,7 @@
     },
     {
       "key": "lay-on-hands-poison",
-      "name": "Lay On Hands",
+      "name": "Remove Poison",
       "cost": [
         {
           "resource": "bonus-action"

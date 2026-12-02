@@ -1,20 +1,20 @@
 {
-  "id": "feature:trip-cost-1d6@2024",
-  "name": "Trip (Cost: 1d6)",
+  "id": "feature:rogue/devious-strikes/obscure@2024",
+  "name": "Obscure",
   "source": {
     "book": "srd24"
   },
   "text": {
-    "formatted": "If the target is Large or smaller, it must succeed on a Dexterity saving throw or have the Prone condition.",
-    "plain": "If the target is Large or smaller, it must succeed on a Dexterity saving throw or have the Prone condition.",
+    "formatted": "The target must succeed on a Dexterity saving throw, or it has the Blinded condition until the end of its next turn.",
+    "plain": "The target must succeed on a Dexterity saving throw, or it has the Blinded condition until the end of its next turn.",
     "wording": "srd"
   },
   "values": {
-    "die-cost": 1
+    "die-cost": 3
   },
   "activities": [
     {
-      "key": "cunning-strike-trip",
+      "key": "cunning-strike-obscure",
       "standalone": false,
       "outcomes": [
         {
@@ -37,21 +37,17 @@
             "outcomes": [
               {
                 "applyState": {
-                  "state": "condition:prone"
-                },
-                "to": "target"
-              }
-            ]
-          },
-          "when": {
-            "creature": "subject",
-            "where": {
-              "match": {
-                "size": {
-                  "atMost": "size:large"
+                  "state": "condition:blinded",
+                  "ends": [
+                    {
+                      "event": "event:turn-end",
+                      "subject": "self",
+                      "next": true
+                    }
+                  ]
                 }
               }
-            }
+            ]
           }
         }
       ]

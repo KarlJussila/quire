@@ -166,7 +166,9 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     const p = poolBy.get(c.resource)
     const n = c.amount === undefined ? 1 : c.amount
     const name = p ? poolView(p).name : titled(c.resource)
-    return [`${typeof n === 'number' ? n : '?'} ${n === 1 ? name.replace(/s$/, '') : name}`]
+    // An amount the player chooses when using it reads as its least: "1 or more Lay on Hands".
+    const least = plain(n) && plain(n.choose) ? list(n.choose.from).map((f) => (plain(f) ? f.atLeast : undefined)).find((x) => typeof x === 'number') : undefined
+    return [`${typeof n === 'number' ? n : least !== undefined ? `${least} or more` : 'Some'} ${n === 1 ? name.replace(/s$/, '') : name}`]
   })
   const activities = out.activities()
   const damageOf = (ds: { amount: unknown; bonus: Roll; type: unknown }[]): DamageView[] => ds.map((d) => {

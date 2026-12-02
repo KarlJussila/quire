@@ -1,6 +1,6 @@
 {
-  "id": "feature:withdraw-cost-1d6@2024",
-  "name": "Withdraw (Cost: 1d6)",
+  "id": "feature:rogue/cunning-strike/withdraw@2024",
+  "name": "Withdraw",
   "source": {
     "book": "srd24"
   },

@@ -1,6 +1,6 @@
 {
-  "id": "feature:daze-cost-2d6@2024",
-  "name": "Daze (Cost: 2d6)",
+  "id": "feature:rogue/devious-strikes/daze@2024",
+  "name": "Daze",
   "source": {
     "book": "srd24"
   },

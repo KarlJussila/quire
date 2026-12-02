@@ -42,13 +42,13 @@
                   "where": {
                     "any": [
                       {
-                        "is": "feature:daze-cost-2d6"
+                        "is": "feature:rogue/devious-strikes/daze"
                       },
                       {
-                        "is": "feature:knock-out-cost-6d6"
+                        "is": "feature:rogue/devious-strikes/knock-out"
                       },
                       {
-                        "is": "feature:obscure-cost-3d6"
+                        "is": "feature:rogue/devious-strikes/obscure"
                       }
                     ]
                   }
