@@ -2,6 +2,9 @@
 // names, and the character files in one folder, which it reads and writes. The engine runs in the
 // browser; this only reads and writes files.
 //
+// The characters API: GET /api/characters lists them; POST there adds one and answers with its file name;
+// GET, PUT, and DELETE /api/characters/<file> read, save, and delete one.
+//
 // Usage, from the folder bundles are found from (see engine/scripts/bundles.ts):
 //   node quire/packages/app/server.ts [characters-folder] [--port 4173] [--host 127.0.0.1]
 // --host sets the address it listens on: this computer's alone by default, or another, such as a private network's,
@@ -9,7 +12,7 @@
 // The characters folder defaults to ./characters.
 
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
-import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, statSync } from 'node:fs'
+import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, statSync, renameSync } from 'node:fs'
 import { join, resolve, extname, dirname, sep } from 'node:path'
 import { createRequire, stripTypeScriptTypes } from 'node:module'
 import { gzipSync } from 'node:zlib'
@@ -85,17 +88,36 @@ createServer(async (req, res) => {
       return send(req, res, 200, JSON.stringify({ bundles: read.filter((b) => !Array.isArray(b)), findings: read.filter(Array.isArray).flat() }), types['.json'])
     }
 
+    // A new character gets a file named from its name, with a number added where that name is taken.
+    if (path === '/api/characters' && req.method === 'POST') {
+      const text = await body(req)
+      const stem = String(JSON.parse(text).name ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        .replace(/[^\w.-]+/g, '-').replace(/^[-.]+|-+$/g, '') || 'character'
+      let file = stem
+      for (let n = 2; existsSync(join(folder, `${file}.json`)); n++) file = `${stem}-${n}`
+      writeFileSync(join(folder, `${file}.json`), text.endsWith('\n') ? text : `${text}\n`)
+      return send(req, res, 201, JSON.stringify({ file }), types['.json'])
+    }
+
     if (path === '/api/characters') {
-      const list = readdirSync(folder).filter((f) => f.endsWith('.json') && !f.endsWith('.expected.json')).sort().map((f) => {
+      const list = readdirSync(folder).filter((f) => f.endsWith('.json') && !f.endsWith('.expected.json')).map((f) => {
         const file = f.slice(0, -5)
         try { return { file, name: JSON.parse(readFileSync(join(folder, f), 'utf8')).name ?? file } } catch { return { file, name: file } }
-      })
+      }).sort((a, b) => a.name.localeCompare(b.name) || a.file.localeCompare(b.file))
       return send(req, res, 200, JSON.stringify(list), types['.json'])
     }
 
     if (path.startsWith('/api/characters/')) {
       const file = characterFile(path.slice('/api/characters/'.length))
       if (!file) return send(req, res, 400, 'not a character name')
+      // A deleted character is moved aside into .deleted, where it can be got back by hand.
+      if (req.method === 'DELETE') {
+        if (!existsSync(file)) return send(req, res, 404, 'no such character')
+        const aside = join(folder, '.deleted')
+        mkdirSync(aside, { recursive: true })
+        renameSync(file, join(aside, `${path.slice('/api/characters/'.length)}-${Date.now()}.json`))
+        return send(req, res, 204, '')
+      }
       if (req.method === 'PUT') {
         const text = await body(req)
         JSON.parse(text)
