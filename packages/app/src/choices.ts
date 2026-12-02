@@ -138,6 +138,11 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
       const of = named.find((n) => n.name === o.name)?.of
       return { v, name: o.name, on: picks.get(v) ?? 0, ok: o.ok, ...aboutOf(e), ...spellNote(e), ...of !== undefined && { text: contents(of) } }
     })
+    // In a pick of skills, those the character is already proficient in from elsewhere say so; where every one
+    // offered already is, the pick builds on them (Expertise), and nothing is marked.
+    const skillOf = (v: string) => sheet.skills.find((x) => x.id === entity(v)?.id)
+    const had = options.filter((o) => !o.on && (skillOf(o.v)?.proficiency ?? 0) >= 1)
+    if (had.length && options.some((o) => !o.on && o.ok && skillOf(o.v) && !had.includes(o))) for (const o of had) o.note = 'Proficient'
     // Abilities come in the sheet's order rather than by name.
     const at = (v: string) => sheet.abilities.findIndex((a) => a.id === entity(v)?.id)
     if (options.every((o) => at(o.v) >= 0)) options.sort((a, b) => at(a.v) - at(b.v))

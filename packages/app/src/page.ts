@@ -454,7 +454,7 @@ const listOption = (c: ChoiceView, o: OptionView, ui: Ui, act: string) => {
   return `<div class="coi${open ? ' open' : ''}">${pick}${read}${open ? `<div class="ob">${para(o.about!)}</div>` : ''}</div>`
 }
 const optWord = (c: ChoiceView, o: OptionView, act: string) =>
-  `<button class="cw${o.on ? ' on' : ''}${o.ok ? '' : ' no'}" data-act="${act}" data-k="${esc(c.k)}" data-v="${esc(o.v)}" aria-pressed="${!!o.on}"${tip(o)}>${esc(o.name)}${countMark(c, o)}${o.legacy ? LEGACY : ''}</button>`
+  `<button class="cw${o.on ? ' on' : ''}${o.ok ? '' : ' no'}" data-act="${act}" data-k="${esc(c.k)}" data-v="${esc(o.v)}" aria-pressed="${!!o.on}"${tip(o)}>${esc(o.name)}${countMark(c, o)}${o.legacy ? LEGACY : ''}${o.note ? ` <span class="lg">${esc(o.note)}</span>` : ''}</button>`
 // Spell levels in order, cantrips first; editions newest first; any other group after them.
 const groupRank = (g = '') => g === 'Cantrips' ? 0 : /^\d{4} /.test(g) ? -parseInt(g) : parseInt(g) || (g ? 99 : -1e4)
 
