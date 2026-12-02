@@ -335,7 +335,16 @@ input.cname{font-size:17px;width:min(340px,70%)}
 .cpk .search{margin:4px 0 6px;max-width:380px}
 .cg{margin:12px 0 2px;font-family:var(--display);font-weight:700;font-variant-caps:all-small-caps;letter-spacing:.16em;font-size:14px;color:var(--muted)}
 .cl{columns:2;column-gap:28px}
-.co{all:unset;cursor:pointer;box-sizing:border-box;width:100%;display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:baseline;column-gap:2px;padding:4px 0;border-bottom:1px solid var(--rule-soft);break-inside:avoid;font-size:15px}
+.coi{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;border-bottom:1px solid var(--rule-soft);break-inside:avoid}
+.co{all:unset;cursor:pointer;box-sizing:border-box;width:100%;display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:baseline;column-gap:2px;padding:4px 0;font-size:15px}
+/* The mark that unfolds an option's rule text, as a feature's name does. */
+.oi{all:unset;cursor:pointer;box-sizing:border-box;width:30px;align-self:stretch;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px}
+.oi::before{content:"▸"}
+.oi[aria-expanded="true"]::before{content:"▾"}
+.oi:hover{color:var(--ink)}
+.oi:focus-visible{outline:2px solid var(--blue)}
+.ob{grid-column:1/-1;padding:0 8px 10px 22px;font-size:14px;line-height:1.45;color:var(--ink-body)}
+.ob p{margin:0 0 6px}
 .co .cn{min-width:0}
 .co:hover .cn{text-decoration:underline;text-decoration-color:var(--rule)}
 .co.on .cn{color:var(--blue);font-weight:600}
@@ -362,6 +371,7 @@ input.cname{font-size:17px;width:min(340px,70%)}
   .cpk{padding-left:0}
   .led .cw,.sc .cw,.opts.add .cw{padding:8px 9px;min-height:36px;box-sizing:border-box}
   .co{padding:8px 0}
+  .oi{width:44px;min-height:44px;font-size:13px}
   .led .fr.ch{grid-template-columns:minmax(14px,auto) minmax(0,1fr);row-gap:4px}
   .led .u{grid-column:2;padding-left:12px}
   .led .u:empty{display:none}
