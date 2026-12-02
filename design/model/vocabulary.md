@@ -30,7 +30,7 @@ The vocabulary kinds:
 | `damage-type:`, `damage-qualifier:` | `damage-type:fire`, `damage-qualifier:magical` | — |
 | `sense:`, `movement-mode:` | `sense:darkvision`, `movement-mode:fly` | — |
 | `currency:` | `currency:gp` | value in cp, symbol |
-| `spell-school:`, `hit-die:` | `spell-school:evocation`, `hit-die:d8` | sides |
+| `spell-school:`, `hit-die:` | `spell-school:evocation`, `hit-die:d8` | sides, and a Hit Die's `fixed` hit points per level |
 | `language:` | `language:deep-speech` | script, speakers; standard, rare, or exotic is a group |
 | `creature-type:` | `creature-type:undead` | — |
 | `creature-tag:` | `creature-tag:goblinoid`, `creature-tag:shapechanger` | — (the parenthetical in "Humanoid (Goblinoid)") |

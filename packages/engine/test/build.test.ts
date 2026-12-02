@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { load as loadDirs } from '../src/files.ts'
-import { workOut, addLevel, addItem, answer, changeItem, readCharacter, removeLevel, scoreMethods, rollScore, scoreCost, type Character } from '../src/index.ts'
+import { workOut, addLevel, levelHp, addItem, answer, changeItem, readCharacter, removeLevel, scoreMethods, rollScore, scoreCost, type Character } from '../src/index.ts'
 import { bundleDir } from '../scripts/bundles.ts'
 import { build } from '../scripts/build.ts'
 
@@ -179,4 +179,11 @@ test('starting equipment is a choice of the first class and the background, with
   const tool = workOut(catalog, monk).gained.find((g) => g.id === 'feature:monk/proficiencies@2024')!.picks.tools
   const taken = answer(monk, offered(monk, 'equipment', 'class:monk@2024'), 'A')
   assert.ok(workOut(catalog, taken).equipment()[0].items.some((i) => i.item === tool))
+})
+
+test('a new level\'s hit points: the Hit Die\'s most at first level, then its fixed value or a roll', () => {
+  const none = { ...structuredClone(ilsa), classes: {} }
+  assert.equal(levelHp(catalog, none, 'class:wizard@2024'), 6)
+  assert.equal(levelHp(catalog, ilsa, 'class:fighter@2024'), 6)
+  assert.equal(levelHp(catalog, ilsa, 'class:wizard@2024', (dice) => (assert.equal(dice, '1d6'), 3)), 3)
 })

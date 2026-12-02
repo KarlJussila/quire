@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { load } from '../src/files.ts'
 import { resolve, workOut, type Catalog, type Character, type Choice, type WorkedOut } from '../src/index.ts'
-import { addItem, addLevel, answer } from '../src/edit.ts'
+import { addItem, addLevel, answer, levelHp } from '../src/edit.ts'
 import { bundleDir } from './bundles.ts'
 
 const untagged = (id: string) => id.replace(/@\d{4}$/, '')
@@ -52,11 +52,9 @@ export function build(catalog: Catalog, bundles: string[], species: string, back
     abilities: Object.fromEntries(abilities.map((a, i) => [a.id, scores[i] ?? 10])),
     species: { species }, background: { background }, classes: {}, hp: { current: 0 },
   }
-  const die = resolve(catalog, resolve(catalog, cls)?.entity.hitDie as string)?.entity.sides as number | undefined
-  if (!die) throw new Error(`${cls} has no Hit Die the bundles define`)
   let result = settle(catalog, character)
   for (let level = 1; level <= levels; level++) {
-    character = addLevel(result.character, cls, level === 1 ? die : die / 2 + 1)
+    character = addLevel(result.character, cls, levelHp(catalog, result.character, cls))
     result = settle(catalog, character)
   }
   return result

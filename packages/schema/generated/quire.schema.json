@@ -19621,6 +19621,18 @@
               "$ref": "#/$defs/StandIn"
             }
           ]
+        },
+        "fixed": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "description": "The hit points a level gives instead of rolling the die"
+            },
+            {
+              "$ref": "#/$defs/StandIn"
+            }
+          ]
         }
       },
       "additionalProperties": false

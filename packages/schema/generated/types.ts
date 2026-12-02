@@ -4525,6 +4525,10 @@ group?: (string | [string, ...(string)[]])
  */
 isA?: string
 sides: number
+/**
+ * The hit points a level gives instead of rolling the die
+ */
+fixed?: number
 }
 /**
  * This interface was referenced by `Declarations`'s JSON-Schema

@@ -2,6 +2,8 @@
 // character out again (design/model/character.md); nothing here knows the content or the rules.
 
 import type { Character, Choice } from './character.ts'
+import { resolve, type Catalog } from './load.ts'
+import type { Roller } from './play.ts'
 
 type O = Record<string, unknown>
 type Picked = NonNullable<Choice['picked']>
@@ -62,6 +64,16 @@ export function addLevel(c: Character, cls: string, hp: number): Character {
   if (total === 0) out.firstClass = cls
   ;(out.classes[cls] ??= []).push({ hp })
   return out
+}
+
+/** The hit points a new level in a class gives: its Hit Die's most at the character's first level; after that, the
+ *  die rolled with `roll`, or its fixed value without. */
+export function levelHp(catalog: Catalog, c: Character, cls: string, roll?: Roller): number {
+  const die = resolve(catalog, resolve(catalog, cls)?.entity.hitDie as string ?? '')?.entity
+  const sides = die?.sides
+  if (typeof sides !== 'number') throw new Error(`${cls} has no Hit Die the loaded bundles define`)
+  if (!Object.values(c.classes).some((levels) => levels.length)) return sides
+  return roll ? roll(`1d${sides}`) : typeof die!.fixed === 'number' ? die!.fixed : Math.floor(sides / 2) + 1
 }
 
 /** Removes a class's last level, with the picks made there. */

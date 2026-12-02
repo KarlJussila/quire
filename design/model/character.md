@@ -117,8 +117,10 @@ the method can buy. Rolled scores aren't checked, and without a method the
 scores were set by hand, as a table can agree to anything.
 
 **Hit points per level** are the number that level's Hit Die gave: its
-maximum at the first level, afterwards the number rolled or the fixed value.
-The Constitution modifier isn't in it; the hit points rule adds that.
+maximum at the first level, afterwards the number rolled or the fixed value
+the die's term gives (`hit-die:d8` gives 5). `levelHp` works that number out
+for a builder adding a level. The Constitution modifier isn't in it; the hit
+points rule adds that.
 
 **Items carry their own picks.** Two suits of Armor of Resistance can resist
 different types, so an inventory entry holds its item's picks, whether it's
@@ -267,8 +269,8 @@ value instead.
   optional rules' entries. Each change is a plain edit that returns a new
   character (`packages/engine/src/edit.ts`): `answer` a choice the
   worked-out character offers ([choices.md](choices.md), "The choices a
-  builder reads"), `addLevel` and `removeLevel`, `addItem`, and
-  `changeItem`.
+  builder reads"), `addLevel` (with `levelHp` for its hit points) and
+  `removeLevel`, `addItem`, and `changeItem`.
 - **Play** (`packages/engine/src/play.ts`): what happens to the character
   as the game goes on, from the rules' data, so a sheet only asks for it.
   `happen(catalog, character, {event, ...fields})` answers an event about

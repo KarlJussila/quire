@@ -319,7 +319,7 @@ const TermDecls = {
   MovementMode: term('movement-mode'),
   Currency: term('currency', { cp: Type.Number(), symbol: Opt(Type.String()) }),
   SpellSchool: term('spell-school'),
-  HitDie: term('hit-die', { sides: Type.Integer() }),
+  HitDie: term('hit-die', { sides: Type.Integer(), fixed: Opt(Type.Integer({ minimum: 1, description: 'The hit points a level gives instead of rolling the die' })) }),
   Language: term('language', { script: Opt(Type.String()), speakers: Opt(Type.String()) }),
   CreatureType: term('creature-type'),
   CreatureTag: term('creature-tag'),
