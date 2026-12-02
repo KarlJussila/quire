@@ -405,21 +405,21 @@ const phoneHp = (s: Sheet) => {
   </form>`
 }
 
-/** The head; on two pages (a phone on its side, a tablet) the left page, with Skills under the head instead of a tab. */
-export function phoneHead(s: Sheet, ui: Ui, two = false): string {
+/** The head; on two pages (a phone on its side, a tablet) the left page, with the skills under it where they fit. */
+export function phoneHead(s: Sheet, ui: Ui, two = false, skillsTab = true): string {
   // A rule's tracker that applies now (not the death saves, which take the hit points' place) stays by the name.
   const now = s.pools.filter((p) => p.now && !deathSaves.includes(p.key))
-  const vitals = `<div class="pvit">${phoneHp(s)}
+  const vitals = `<div class="pvit">${phoneHp(s)}<div class="pvs">
     <form class="pv" data-form="temp"><label class="k" for="hpTemp">Temp</label><input class="tmp" id="hpTemp" name="temp" inputmode="numeric" pattern="[0-9]*" value="${s.hp.temp || ''}" placeholder="—" aria-label="Temporary hit points"></form>
     <div class="pv"><span class="k" title="Armor Class">AC</span><b>${num(s.ac)}</b></div>
     <div class="pv"><span class="k">Initiative</span>${rollBtn(s.initiative, 'Initiative', 'big')}</div>
     <div class="pv"><span class="k">Speed</span><b>${s.speeds.slice(0, 1).map((m) => `${num(m.speed)}<small> ft</small>`).join('')}</b></div>
-  </div>`
+  </div></div>`
   const abil = `<div class="pab">${s.abilities.map((a) => `<div class="au"><span class="k">${esc(a.name)}</span><div class="ar">${rollBtn(a.check, `${a.name} check`, 'cv', 'Check')}<span class="asc">${num(a.score)}</span>${rollBtn(a.save, `${a.name} save`, `cv${a.saveProficient ? ' p' : ''}`, 'Save')}</div></div>`).join('')}</div>`
   const head = `<div class="nameln"><h1>${esc(s.name)}</h1>${now.map(headPool).join('')}${s.inspiration ? seal(s.inspiration) : ''}${s.rests.length ? campfire : ''}</div>
   <p class="ident">${esc(s.ident)}</p>${vitals}${abil}
   <div class="conds" id="conds" role="group" aria-label="Conditions">${condList(s)}</div>
-  ${two ? phoneSkills(s) : ptabs(s, ui, true)}`
+  ${two ? (skillsTab ? '' : phoneSkills(s)) : ptabs(s, ui, true)}`
   return two ? `<div class="lin" id="lin">${head}</div>` : head
 }
 
@@ -427,7 +427,6 @@ const campfire = `<button class="fire" data-act="rest" aria-label="Rest" title="
   <path class="flame" d="M12 2.8c.6 2.7 4.3 4.5 4.3 8.3a4.3 4.3 0 0 1-8.6 0c0-2 1.1-3.3 2.1-4.2.2 1.5 1 2.5 2.2 2.8-.8-2.1-.9-4.6 0-6.9z"/>
   <path class="logs" d="M4 21l16-4.2M4 16.8L20 21"/></svg></button>`
 
-/** The phone's tabs: Skills is one on a single page, and on two pages it has the left page to itself. */
 const ptabs = (s: Sheet, ui: Ui, skills: boolean) => {
   const tabs = TABS.filter((t) => (t[0] !== 'character' || skills) && (t[0] !== 'spells' || s.spells.length))
   return `<nav class="ptabs" role="tablist" aria-label="Sheet sections">${tabs.map(([id, l]) => `<button role="tab" id="tab-${id}" aria-controls="panel" aria-selected="${ui.tab === id}" tabindex="${ui.tab === id ? 0 : -1}" data-act="tab" data-t="${id}">${id === 'character' ? 'Skills' : l}</button>`).join('')}</nav>`
@@ -438,7 +437,7 @@ const phoneSkills = (s: Sheet) => {
   ${skillsAndMore(s, s.speeds.slice(1).map((m) => [`${m.name} Speed`, `${num(m.speed)} ft`] as [string, string]))}`
 }
 
-export function phoneBody(s: Sheet, ui: Ui, two = false): string {
+export function phoneBody(s: Sheet, ui: Ui, two = false, skillsTab = true): string {
   const body = ({ character: () => phoneSkills(s), actions: () => actions(s, ui), spells: () => spells(s, ui), inventory: () => inventory(s, ui), features: () => features(s, ui) } as Record<string, () => string>)[ui.tab]?.() ?? ''
-  return `${two ? ptabs(s, ui, false) : ''}<div id="panel" role="tabpanel" aria-labelledby="tab-${ui.tab}">${body}</div>`
+  return `${two ? ptabs(s, ui, skillsTab) : ''}<div id="panel" role="tabpanel" aria-labelledby="tab-${ui.tab}">${body}</div>`
 }

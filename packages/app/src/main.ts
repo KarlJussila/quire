@@ -11,6 +11,9 @@ const $ = (id: string) => document.getElementById(id)!
 // that stays at the top and the open tab scrolling under it; wider (a phone on its side, a tablet), two pages side by side.
 const NARROW = matchMedia('(max-width:1180px)')
 const PHONE = matchMedia('(max-width:640px)')
+// On two pages the skills sit under the head only where the whole list fits; on a shorter screen they are a tab.
+const SHORT = matchMedia('(max-height:1160px)')
+const skillsTab = () => NARROW.matches && (PHONE.matches || SHORT.matches)
 const UI_KEY = 'quire-ui'
 
 let file = ''
@@ -55,7 +58,7 @@ function work() {
 }
 
 function render() {
-  if (ui.tab === 'character' && !PHONE.matches) ui.tab = 'actions'
+  if (ui.tab === 'character' && !skillsTab()) ui.tab = 'actions'
   if (ui.tab === 'spells' && !sheet.spells.length) ui.tab = 'actions'
   const focus = document.activeElement?.id
   // The phone's conditions scroll sideways; a tap on one keeps them where they were scrolled to.
@@ -72,9 +75,9 @@ function render() {
   // where a short screen has no room for a band of its own. It leaves the page before the page is drawn again.
   const foot = document.querySelector('.footnote')!
   book.after(foot)
-  $('left').innerHTML = NARROW.matches ? phoneHead(sheet, ui, two) : left(sheet, ui)
-  $('right').innerHTML = NARROW.matches ? phoneBody(sheet, ui, two) : right(sheet, ui)
-  if (two) $('lin').append(foot)
+  $('left').innerHTML = NARROW.matches ? phoneHead(sheet, ui, two, skillsTab()) : left(sheet, ui)
+  $('right').innerHTML = NARROW.matches ? phoneBody(sheet, ui, two, skillsTab()) : right(sheet, ui)
+  if (two) { $('lin').append(foot); document.querySelector('.page.r .ptabs [aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }
   book.dataset.tab = ui.tab
   $('dialogHost').innerHTML = restDialog(sheet, ui)
   const conds = document.getElementById('conds')
@@ -350,6 +353,7 @@ document.addEventListener('focusout', (e) => {
 })
 NARROW.addEventListener('change', () => { if (sheet) render() })
 PHONE.addEventListener('change', () => { if (sheet) render() })
+SHORT.addEventListener('change', () => { if (sheet) render() })
 
 // What scrolls: with two pages the book stays put and each page scrolls inside it; on a phone held upright, the window
 // scrolls under the head that stays at the top.

@@ -234,8 +234,11 @@
   .book.phone .ident{display:block;margin:0 0 8px;font-size:14.5px;font-style:italic;line-height:1.3}
 
   /* Vitals: hit points between − and +, then temporary hit points, AC, initiative, and speed */
-  .pvit{display:flex;align-items:stretch;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule)}
-  .phc{display:flex;align-items:center;gap:4px;padding-right:8px;border-right:1px solid var(--rule-soft)}
+  /* Where the vitals don't fit in one row, the four cells wrap together under the hit points. Their rules are shadows
+     that the row clips at its edges, so each shows only where it divides: left of the cells in one row, above them in two. */
+  .pvit{display:flex;flex-wrap:wrap;align-items:stretch;overflow:hidden;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule)}
+  .phc{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:4px;padding:5px 8px 5px 0}
+  .pvs{flex:999 0 auto;display:flex;box-shadow:-1px 0 var(--rule-soft),0 -1px var(--rule-soft)}
   .phc .hb{all:unset;cursor:pointer;box-sizing:border-box;width:40px;height:44px;display:grid;place-items:center;border:1px solid;border-radius:2px;font-size:24px;line-height:1}
   .phc .hb.harm{color:var(--rubric);border-color:var(--rubric)}
   .phc .hb.heal{color:var(--ok);border-color:var(--ok)}
@@ -248,7 +251,7 @@
   .phc .hpin:focus{outline:none}
   .phc.typing .hpin{display:block}
   .phc.typing .hpv,.phc.typing .dsv{display:none}
-  .pv{all:unset;flex:1 1 auto;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;padding:0 3px}
+  .pv{all:unset;flex:1 1 auto;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;padding:0 2px}
   .pv+.pv{border-left:1px solid var(--rule-soft)}
   .pv .k{font-size:12.5px;letter-spacing:.04em}
   .pv b{font-family:var(--display);font-weight:600;font-size:23px;line-height:1.05}
