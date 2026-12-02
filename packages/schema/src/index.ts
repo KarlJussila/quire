@@ -51,6 +51,7 @@ export type { Problem } from './explain.ts'
 export { BOUNDS, isBounds } from './core.ts'
 export { ROLES, PATH_ROOTS, unrooted } from './base.ts'
 export { closest } from './explain.ts'
+export { CHARACTER_FORMAT } from './character.ts'
 import type { Problem } from './explain.ts'
 
 let explain: ReturnType<typeof explainer> | undefined

@@ -2,7 +2,7 @@
 // engine, and draws it. A player's edit changes the saved character (hit points, spent pools,
 // states, inventory, currency) and the engine works it out again; nothing here decides a rule.
 
-import { assemble, workOut, changeItem, use, applyOutcome, rollDice, type Catalog, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
+import { assemble, workOut, readCharacter, changeItem, use, applyOutcome, rollDice, type Catalog, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
 import { sheetOf, titled, type Sheet, type PoolView } from './sheet.ts'
 import { left, right, phoneHead, phoneBody, restDialog, esc, type Ui, type RestUi } from './page.ts'
 
@@ -429,11 +429,20 @@ async function start() {
   file = params.get('c') ?? list[0]?.file ?? ''
   $('pick').innerHTML = list.map((c) => `<a href="?c=${encodeURIComponent(c.file)}" ${c.file === file ? 'aria-current="page"' : ''}>${esc(c.name)}</a>`).join(' · ')
   if (!file) { $('left').innerHTML = '<p class="empty">No characters in this folder yet.</p>'; return }
-  character = await json<Character>(`/api/characters/${encodeURIComponent(file)}`)
+  const saved = await json<Character>(`/api/characters/${encodeURIComponent(file)}`)
   const t0 = performance.now()
-  const read = await json<{ bundles: Bundle[]; findings: Finding[] }>(`/api/bundles?codes=${(character.bundles as string[]).map(encodeURIComponent).join(',')}`)
+  const read = await json<{ bundles: Bundle[]; findings: Finding[] }>(`/api/bundles?codes=${(saved.bundles as string[] ?? []).map(encodeURIComponent).join(',')}`)
   const t1 = performance.now()
   catalog = assemble(read.bundles, {}, read.findings)
+  // A character the engine can't read isn't drawn; one saved in an older format is saved again in this one.
+  const checked = readCharacter(catalog, saved)
+  if (!checked.character) {
+    $('left').innerHTML = `<p class="empty">Couldn't read ${esc(file)}:</p><ul class="empty">${checked.problems.map((p) => `<li>${esc(p.where)}: ${esc(p.message)}</li>`).join('')}</ul>`
+    return
+  }
+  character = checked.character
+  if (checked.upgradedFrom) save()
+  for (const p of checked.problems) console.warn(`${p.where}: ${p.message}`)
   const t2 = performance.now()
   work()
   console.info(`bundles ${Math.round(t1 - t0)} ms, assemble ${Math.round(t2 - t1)} ms, work out and draw ${Math.round(performance.now() - t2)} ms`)

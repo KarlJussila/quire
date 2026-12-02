@@ -2,7 +2,7 @@
 // content (design/model/character.md, "What the engine does with it"). Each problem says where it is, in
 // the document and in words, so a player can find it and an app can point to it.
 
-import { check } from '@quire/schema'
+import { check, CHARACTER_FORMAT } from '@quire/schema'
 import { resolve, type Catalog } from './load.ts'
 import type { Character } from './character.ts'
 import { scoreMethods, scoreProblems } from './scores.ts'
@@ -20,8 +20,24 @@ export interface CharacterProblem {
 const plain = (v: unknown): v is O => typeof v === 'object' && v !== null && !Array.isArray(v)
 const untagged = (id: string) => id.replace(/@\d{4}$/, '')
 
-/** A saved character, if it is one, and what is wrong with it. One that fails its schema isn't worked out. */
-export function readCharacter(catalog: Catalog, value: unknown): { character?: Character; problems: CharacterProblem[] } {
+/** How a character saved in an older format becomes the next one: the step at index n takes format n + 1 to n + 2.
+ *  A change to the saved shape raises CHARACTER_FORMAT and adds its step here. */
+const upgrades: ((c: O) => O)[] = []
+if (upgrades.length !== CHARACTER_FORMAT - 1) throw new Error(`format ${CHARACTER_FORMAT} needs ${CHARACTER_FORMAT - 1} upgrade steps, and there are ${upgrades.length}`)
+
+/** A saved character, if it is one, and what is wrong with it. One that fails its schema isn't worked out. One in
+ *  an older format is brought up to the current one first, and `upgradedFrom` says which it was, so it can be saved again. */
+export function readCharacter(catalog: Catalog, saved: unknown): { character?: Character; problems: CharacterProblem[]; upgradedFrom?: number } {
+  const format = plain(saved) ? saved.format : undefined
+  if (typeof format === 'number' && format > CHARACTER_FORMAT)
+    return { problems: [{ path: '/format', where: 'the character, format', message: `is ${format}, from a newer Quire than this one, which reads up to ${CHARACTER_FORMAT}` }] }
+  const old = typeof format === 'number' && Number.isInteger(format) && format >= 1 && format < CHARACTER_FORMAT ? format : undefined
+  const value = old ? upgrades.slice(old - 1).reduce((c, step) => step(c), structuredClone(saved) as O) : saved
+  const result = readCurrent(catalog, value)
+  return old ? { ...result, upgradedFrom: old } : result
+}
+
+function readCurrent(catalog: Catalog, value: unknown): { character?: Character; problems: CharacterProblem[] } {
   const named = (id: string) => (resolve(catalog, id)?.entity.name as string | undefined) ?? id
   const where = (path: string) => placeWords(path.split('/').slice(1), value, named)
   const problems: CharacterProblem[] = check('Character', value).map((p) => ({ ...p, where: where(p.path) }))

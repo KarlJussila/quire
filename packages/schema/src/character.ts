@@ -47,8 +47,12 @@ const Level = Obj({
   chosen: Opt(Picks),
 }, 'One level in a class, with the picks made there')
 
+/** The format characters are saved in. A change to the saved shape raises it, and the engine's `readCharacter`
+ *  gets a step that brings the format before up to it. */
+export const CHARACTER_FORMAT = 1
+
 const CharacterDecl = Obj({
-  format: Type.Literal(1),
+  format: Type.Literal(CHARACTER_FORMAT),
   id: Type.String({ pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', description: 'A uuid, not a content id' }),
   name: Type.String({ minLength: 1 }),
   bundles: Type.Array(BundleCode, { minItems: 1, description: 'The content it is built with' }),

@@ -245,6 +245,13 @@ value instead.
   ("Wizard level 2, hp"). One that fails its schema isn't worked out.
   Nothing empty is saved: a holder with no picks, or a `chosen` with
   none, is left out.
+- **Bring an older format up to date.** `format` is the version of the
+  saved shape (`CHARACTER_FORMAT` in the schema). A change to the shape
+  raises it and adds one step to `readCharacter`'s upgrades, which takes the
+  format before to the new one; a character saved in any older format runs
+  through the steps in order before it is checked, and the app saves it
+  again in the new one. A character from a newer format than the engine
+  reads is reported, not guessed at.
 - **Work out the character** from the stored layer and its content, applying
   every effect, whenever anything changes. The target is per
   keystroke. With about 40 books loaded (about 10,000

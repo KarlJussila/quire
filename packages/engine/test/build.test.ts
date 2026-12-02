@@ -122,6 +122,8 @@ test('a saved character is checked when read, with each problem\'s place in the 
   assert.deepEqual(read((c) => { delete c.firstClass }).problems.map((p) => p.message),
     ["has levels in several classes, and doesn't say which it took first (firstClass)"])
   assert.deepEqual(read((c) => { c.bundles.push('elsewhere') }).problems.map((p) => p.where), ['the character, bundles 3'])
+  // One saved by a newer Quire isn't read as if it were this one's.
+  assert.deepEqual(read((c) => { c.format = 99 }).problems.map((p) => p.message), ['is 99, from a newer Quire than this one, which reads up to 1'])
   // A pick is placed by the entity offering it, whose id is escaped in the path.
   const pick = read((c) => { c.classes['class:wizard@2024'][0].chosen['feature:wizard/spellcasting@2024'] = {} }).problems[0]
   assert.deepEqual(pick, { path: '/classes/class:wizard@2024/0/chosen/feature:wizard~1spellcasting@2024', where: 'Wizard level 1, Spellcasting',
