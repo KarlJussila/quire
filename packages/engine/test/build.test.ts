@@ -282,3 +282,20 @@ test('a pick stands as the character stood at its class level, so a later level 
   assert.deepEqual(knack.problems, [])
   assert.deepEqual(knack.options.map((o) => [o.id, o.ok]), [['skill:perception', true], ['skill:stealth', true]])
 })
+
+test('expertise in a skill you are proficient in can go to the skill the same feature gives', () => {
+  let cat = loadDirs([bundleDir('core'), new URL('./fixtures/bundles/ed14', import.meta.url).pathname])
+  const add = (e: object) => { cat = withEntity(cat, 'ed14', { source: { book: 'ed14' }, ...e } as Entity) }
+  add({ id: 'class:tinker', name: 'Tinker', hitDie: 'hit-die:d8', levels: { 1: ['feature:prodigious'] } })
+  add({ id: 'feature:prodigious', name: 'Prodigious', effects: [
+    { type: 'proficiency', in: [{ choose: { key: 'skill', name: 'Skill', from: ['skill:perception', 'skill:stealth'] } }] },
+    { type: 'proficiency', level: 'expertise', in: [{ choose: { key: 'expertise', name: 'Expertise', from: [{ kind: 'skill', where: { all: [
+      { proficient: 'candidate' }, { not: { proficient: 'candidate', level: 'expertise' } }] } }] } }] }] })
+  let c = addLevel(newCharacter(cat, 'Tinker', ['core', 'ed14']), 'class:tinker', 8)
+  c = answer(c, workOut(cat, c).choices().find((x) => x.key === 'skill')!, 'skill:stealth')
+  assert.deepEqual(workOut(cat, c).choices().find((x) => x.key === 'expertise')!.options.map((o) => o.id), ['skill:stealth'])
+  c = answer(c, workOut(cat, c).choices().find((x) => x.key === 'expertise')!, 'skill:stealth')
+  const out = workOut(cat, c)
+  assert.deepEqual(out.picks, [])
+  assert.equal(out.read('proficiencies.skill:stealth'), 2)
+})

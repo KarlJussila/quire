@@ -460,7 +460,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   // What the character has gained -------------------------------------------------------
 
   /** Every choice the character was offered, checked once everything is gained: answered, with the right number of picks, each one an option. */
-  const asked: { g: Gained; choose: O; when?: unknown }[] = []
+  /** `self` stands for the holder in the choice's own tests, when only the choosing effect's writes are left out. */
+  const asked: { g: Gained; choose: O; when?: unknown; self?: Gained }[] = []
   const used = new Map<Place, Set<string>>()
   /** What was gained because a choice picked it, and the entity whose choice it was. */
   const byPick = new Map<Gained, Gained>()
@@ -807,15 +808,17 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         for (const entry of list(effect.in)) {
           let keys: Proficient[] | undefined
           try { keys = proficientIn(entry, holder) } catch (e) { if (!(e instanceof Unknown)) throw e; skip(holder.id, `its proficiency needs ${e.message}`); continue }
-          if (plain(entry) && plain(entry.choose)) asked.push({ g: holder, choose: entry.choose, when: effect.when })
+          // "A tool you are proficient with" asks without this effect's own writes, but with the rest of the
+          // entity's: a feature that gives a tool's proficiency and expertise in tools you have doubles that tool,
+          // and a feat's expertise can go to the skill the feat gives.
+          const chosen = plain(entry) && plain(entry.choose)
+          const self = chosen || keys?.some((k) => k.when) ? { ...holder } : holder
+          if (chosen) asked.push({ g: holder, choose: (entry as O).choose as O, when: effect.when, self })
           // A proficiency only on some rolls is the roll's to list, as advantage on them is.
           if (!keys || inPlay(effect.when)) continue
-          // "A tool you are proficient with" asks without this effect's own writes, but with the rest of the
-          // entity's: a feature that gives a tool's proficiency and expertise in tools you have doubles that tool.
-          const self = keys.some((k) => k.when) ? { ...holder } : holder
           for (const { key, when } of keys) {
             const both = [effect.when, when].filter((t) => t !== undefined)
-            writes.push({ segs: ['proficiencies', key], op: '$atLeast', operand: times, holder: when ? self : holder, when: both.length > 1 ? { all: both } : both[0] })
+            writes.push({ segs: ['proficiencies', key], op: '$atLeast', operand: times, holder: when || chosen ? self : holder, when: both.length > 1 ? { all: both } : both[0] })
           }
         }
       }
@@ -1881,15 +1884,15 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     }
   try { read('size') } catch (e) { if (!(e instanceof Unknown)) throw e } // a species with several sizes asks for one
   const seen = new Map<Gained, Set<string>>()
-  const offered: { g: Gained; choose: O; problems: string[]; count?: { atLeast?: number; atMost?: number }
+  const offered: { g: Gained; choose: O; self?: Gained; problems: string[]; count?: { atLeast?: number; atMost?: number }
     store?: { at?: Choice['at']; needs?: string; picked?: Picked } }[] = []
-  for (const { g, choose, when } of asked) {
+  for (const { g, choose, when, self } of asked) {
     // A choice in an effect that doesn't apply isn't offered: a feature's second save proficiency, offered only when the character already has the first.
     if (when !== undefined && !applies({ when }, g)) continue
     const marks = seen.get(g) ?? new Set<string>()
     if (marks.has(choose.key as string)) continue
     seen.set(g, marks.add(choose.key as string))
-    const one: (typeof offered)[number] = { g, choose, problems: [] }
+    const one: (typeof offered)[number] = { g, choose, self, problems: [] }
     offered.push(one)
     const problem = (message: string) => { one.problems.push(message); picks.push({ id: g.id, message }) }
     try {
@@ -1910,11 +1913,11 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       problem(`"${choose.name}" has ${picked.length} picked, and gives ${least === most ? least : least === undefined ? `at most ${most}` : most === undefined ? `at least ${least}` : `${least} to ${most}`}`)
     for (const p of picked) asOf(g, choose, () => {
       if (typeof p !== 'string') return
-      const fits = list(choose.from).some((f) => offers(f, p, g))
+      const fits = list(choose.from).some((f) => offers(f, p, self ?? g))
       if (!fits) problem(`"${choose.name}": ${p} isn't one of its options`)
       // The choice's own condition on each pick: Expertise in a skill the character is proficient in.
       const entity = resolve(catalog, p)?.entity
-      if (fits && entity && !meetsWhere(choose, entity, g)) problem(`"${choose.name}": ${p} doesn't meet the choice's condition`)
+      if (fits && entity && !meetsWhere(choose, entity, self ?? g)) problem(`"${choose.name}": ${p} doesn't meet the choice's condition`)
     })
   }
 
@@ -1997,20 +2000,20 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     return held
   }
   /** What a pick of an entity would need now: the choice's own condition, and what the entity requires. */
-  const canPick = (choose: O, entity: Entity, g: Gained): boolean => {
-    if (!meetsWhere(choose, entity, g)) return false
+  const canPick = (choose: O, entity: Entity, g: Gained, self = g): boolean => {
+    if (!meetsWhere(choose, entity, self)) return false
     // One the character has already, other than by this choice, unless it can be taken again. Carrying a thing isn't having it.
     if (entity.repeatable !== true && (holding().get(entity) ?? []).some((x) => !x.carried && byPick.get(x) !== g)) return false
     const needs = entity.requires
     if (needs === undefined) return true
     try { return requires(needs, { id: entity.id, from: g.id, entity, picks: {} }) } catch (e) { if (!(e instanceof Unknown)) throw e; return true }
   }
-  const choices = (): Choice[] => offered.map(({ g, choose, problems, count, store }) => asOf(g, choose, () => {
+  const choices = (): Choice[] => offered.map(({ g, choose, self, problems, count, store }) => asOf(g, choose, () => {
     const options: Choice['options'] = []
     // An option is named as a reference names it: with no edition, unless that would name another entity.
     const add = (e: Entity) => {
       const id = resolve(catalog, untagged(e.id))?.entity === e ? untagged(e.id) : e.id
-      if (!options.some((o) => o.id === id)) options.push({ id, name: e.name as string, ok: canPick(choose, e, g) })
+      if (!options.some((o) => o.id === id)) options.push({ id, name: e.name as string, ok: canPick(choose, e, g, self) })
     }
     for (const f of list(choose.from)) {
       if (typeof f === 'string') {
@@ -2019,7 +2022,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         else if (f.startsWith('group:')) groupMembers(f).forEach(add)
         else options.push({ id: f, name: f, ok: true })
       } else if (plain(f) && typeof f.kind === 'string') {
-        const fits = (e: Entity) => f.where === undefined || candidateFits(e, f.where, g)
+        const fits = (e: Entity) => f.where === undefined || candidateFits(e, f.where, self ?? g)
         const loosely = (e: Entity) => { looseBounds = true; try { return fits(e) } finally { looseBounds = false } }
         for (const e of ofKind(f.kind)) { try { if (fits(e)) add(e) } catch (x) { if (!(x instanceof Unknown)) throw x; try { if (loosely(e)) add(e) } catch (y) { if (!(y instanceof Unknown)) throw y; add(e) } } }
       } else if (plain(f) && typeof f.name === 'string') options.push({ name: f.name, ok: true })

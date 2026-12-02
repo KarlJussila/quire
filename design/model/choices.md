@@ -180,7 +180,9 @@ from the spell list it picks) is offered after that pick, and until it is
 answered, its options are what the rest of its filter allows from any of
 that pick's options: cantrips from the three lists. In a choice's filter,
 "one you have" or "one you're proficient in" leaves out what the choosing
-entity gives, so a pick doesn't rule itself out. A choice made at a class
+entity gives, so a pick doesn't rule itself out. A proficiency choice leaves
+out only its own effect: a feat that gives a skill and expertise in a skill
+you're proficient in can double the skill it gives. A choice made at a class
 level is tested as the character stood then: what later levels of that
 class give is left out, so Resilient (Constitution) taken at Monk 4 is still
 a fair pick once Monk 14 gives every saving throw. Other classes' levels
