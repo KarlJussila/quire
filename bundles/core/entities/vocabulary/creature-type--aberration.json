@@ -2,6 +2,9 @@
   "id": "creature-type:aberration",
   "name": "Aberration",
   "source": {
-    "book": "core"
+    "book": "srd"
+  },
+  "text": {
+    "plain": "Aberrations are utterly alien beings. Many of them have innate magical abilities drawn from the creature's alien mind rather than the mystical forces of the world. The quintessential aberrations are aboleths, beholders, mind flayers, and slaadi."
   }
 }

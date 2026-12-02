@@ -11,5 +11,17 @@
   },
   "group": "group:potion",
   "rarity": "rarity:very-rare",
-  "weight": 0.5
+  "weight": 0.5,
+  "activities": [
+    {
+      "key": "drink",
+      "outcomes": [
+        {
+          "heal": {
+            "amount": "10d4+20"
+          }
+        }
+      ]
+    }
+  ]
 }
