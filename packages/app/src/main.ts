@@ -81,7 +81,7 @@ function render() {
   // where a short screen has no room for a band of its own. It leaves the page before the page is drawn again.
   const foot = document.querySelector('.footnote')!
   book.after(foot)
-  choiceList = ui.tab === 'choices' ? choicesOf(catalog, character, out, sheet) : undefined
+  choiceList = ui.tab === 'choices' || ui.tab === 'spells' ? choicesOf(catalog, character, out, sheet) : undefined
   if (choiceList && sources.length) choiceList.sources = sourcesChoice(sources, character.bundles as string[] ?? [])
   $('left').innerHTML = NARROW.matches ? phoneHead(sheet, ui, two, skillsTab()) : left(sheet, ui)
   $('right').innerHTML = NARROW.matches ? phoneBody(sheet, ui, two, skillsTab(), choiceList) : right(sheet, ui, choiceList)

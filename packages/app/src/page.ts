@@ -289,7 +289,9 @@ const spellRow = (s: Sheet, sp: SpellView, ui: Ui) => {
    ${open ? `<div class="detail"><span class="meta">${esc([sp.level ? `${ord(sp.level)}-level ${sp.school}` : `${sp.school} cantrip`, sp.components, sp.how].filter(Boolean).join(' · '))}</span>${ways.more}${para(sp.text)}</div>` : ''}</div>`
 }
 
-export function spells(s: Sheet, ui: Ui): string {
+/** The Spells tab. With the character's choices worked out, each spell choice opens here to be picked from, so spells
+ *  are prepared where they are cast. */
+export function spells(s: Sheet, ui: Ui, cl?: ChoicesView): string {
   const f = ui.sfilt, q = ui.sq.trim().toLowerCase()
   const levels = [...new Set([...s.spells.map((x) => x.level), ...s.slots.map((x) => x.level)])].sort((a, b) => a - b)
   const timeKeys = [...new Set(s.spells.flatMap((x) => x.times))]
@@ -309,7 +311,9 @@ export function spells(s: Sheet, ui: Ui): string {
   <div class="search"><label for="spellFind">Search</label><input class="line" id="spellFind" placeholder="Your spells" value="${esc(ui.sq)}" autocomplete="off"></div></div>
   <div class="tstrip">${casting.map((c) => `<div><span class="k">${esc(c.source)}</span><span class="mid w">${esc(c.ability)}</span> <span class="small cast">DC ${num(c.dc)} · Attack ${typeof c.attack === 'number' ? signed(c.attack) : num(c.attack)}</span></div>`).join('')}
    ${s.spellPools.map((p) => `<div class="grow"><span class="k">${esc(p.name)}</span><span class="spl-sp">${p.max > 12 ? '' : `<span class="mid">${p.current}<small> / ${p.max}</small></span>`}${pips(p, 'dia')}</span></div>`).join('')}</div>
-  ${f === 'all' && !q && s.spellPicks.length ? (() => { const groups = s.spellPicks.map((p, i) => ({ p, k: `pk:${i}:${p.name}`, some: p.spells.some((x) => !x.onSheet) }))
+  ${f === 'all' && !q && cl?.spells.length ? (() => { const groups = cl.spells.filter((c) => !c.fixed || c.options.some((o) => o.on)).map((c) => ({ c, k: `sc:${c.k}`, n: c.options.reduce((a, o) => a + o.on, 0) }))
+    return `<div class="picks${ui.open.picks ? ' open' : ''}"><button class="putog pickhead" data-act="open" data-k="picks" aria-expanded="${!!ui.open.picks}"><span class="k">Spell Choices</span> <span class="ab">${groups.length}</span></button><span class="k pickk">Spell Choices</span><div class="pickbar">${groups.map(({ c, k, n }) => `<button class="putog${c.todo ? ' todo' : ''}" data-act="open" data-k="${esc(k)}" aria-expanded="${!!ui.open[k]}">${esc(c.name)} <span class="ab">${n}${c.status ? ` · ${esc(c.status)}` : ''}</span></button>`).join('')}</div>${groups.filter(({ k }) => ui.open[k]).map(({ c }) => `<div class="pickopen"><span class="k">${esc(c.name)}</span>${c.fixed ? `<ul class="picked">${c.options.filter((o) => o.on).map((o) => `<li><span>${esc(o.name)}</span><span class="ab">${esc(o.group ?? '')}</span></li>`).join('')}</ul>` : picker(c, ui, 'choose')}</div>`).join('')}</div>` })()
+  : f === 'all' && !q && s.spellPicks.length ? (() => { const groups = s.spellPicks.map((p, i) => ({ p, k: `pk:${i}:${p.name}`, some: p.spells.some((x) => !x.onSheet) }))
     return `<div class="picks${ui.open.picks ? ' open' : ''}"><button class="putog pickhead" data-act="open" data-k="picks" aria-expanded="${!!ui.open.picks}"><span class="k">Spell Choices</span> <span class="ab">${groups.length}</span></button><span class="k pickk">Spell Choices</span><div class="pickbar">${groups.map(({ p, k, some }) => `<button class="putog" data-act="open" data-k="${esc(k)}" aria-expanded="${!!ui.open[k]}">${esc(p.name)} <span class="ab">${p.count}${p.of !== undefined ? ` / ${p.of}` : ''}${some ? ` · ${p.spells.filter((x) => x.onSheet).length} prepared` : ''}</span></button>`).join('')}</div>${groups.filter(({ k }) => ui.open[k]).map(({ p, some }) => `<div class="pickopen"><span class="k">${esc(p.name)}</span><ul class="picked">${p.spells.map((x) => pickedRow(x, some)).join('')}</ul></div>`).join('')}</div>` })() : ''}
   ${f === 'all' && !q ? s.poolUses.map((g) => { const k = `pu:${g.key}`, open = !!ui.open[k], names = [...new Set(g.uses.map((a) => a.source))]
     return `<div class="puses"><button class="putog" data-act="open" data-k="${esc(k)}" aria-expanded="${open}"><span class="k">${esc(g.name)}</span> ${esc(names.join(', '))}</button>${open ? activityRows(g.uses, ui, true) : ''}</div>` }).join('') : ''}
@@ -514,7 +518,7 @@ export const TABS: [string, string][] = [['character', 'Abilities'], ['actions',
 export function right(s: Sheet, ui: Ui, choiceList?: ChoicesView): string {
   const tabs = TABS.filter((t) => t[0] !== 'character').filter((t) => t[0] !== 'spells' || s.spells.length)
   const ribbons = `<nav class="ribbons" role="tablist" aria-label="Sheet sections">${tabs.map(([id, l]) => `<button role="tab" id="tab-${id}" aria-controls="panel" aria-selected="${ui.tab === id}" tabindex="${ui.tab === id ? 0 : -1}" data-act="tab" data-t="${id}">${l}</button>`).join('')}</nav>`
-  const body = ui.tab === 'choices' && choiceList ? choices(choiceList, ui) : ({ actions, spells, inventory, features } as Record<string, (s: Sheet, ui: Ui) => string>)[ui.tab]?.(s, ui) ?? ''
+  const body = ui.tab === 'choices' && choiceList ? choices(choiceList, ui) : ({ actions, spells: (s: Sheet, ui: Ui) => spells(s, ui, choiceList), inventory, features } as Record<string, (s: Sheet, ui: Ui) => string>)[ui.tab]?.(s, ui) ?? ''
   return `<div class="tabbar" id="tabbar">${ribbons}</div><div id="panel" role="tabpanel" aria-labelledby="tab-${ui.tab}">${body}</div>`
 }
 
@@ -568,6 +572,6 @@ const phoneSkills = (s: Sheet) => `<p class="pbonus"><span>Proficiency Bonus</sp
   ${skillTable(s, true)}`
 
 export function phoneBody(s: Sheet, ui: Ui, two = false, skillsTab = true, choiceList?: ChoicesView): string {
-  const body = ({ character: () => phoneSkills(s), actions: () => actions(s, ui), spells: () => spells(s, ui), inventory: () => inventory(s, ui), features: () => features(s, ui, true), choices: () => choiceList ? choices(choiceList, ui) : '' } as Record<string, () => string>)[ui.tab]?.() ?? ''
+  const body = ({ character: () => phoneSkills(s), actions: () => actions(s, ui), spells: () => spells(s, ui, choiceList), inventory: () => inventory(s, ui), features: () => features(s, ui, true), choices: () => choiceList ? choices(choiceList, ui) : '' } as Record<string, () => string>)[ui.tab]?.() ?? ''
   return `${two ? ptabs(s, ui, skillsTab) : ''}<div id="panel" role="tabpanel" aria-labelledby="tab-${ui.tab}">${body}</div>`
 }
