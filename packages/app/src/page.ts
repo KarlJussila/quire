@@ -421,7 +421,8 @@ const tip = (o: OptionView) => {
 }
 const optWord = (c: ChoiceView, o: OptionView, act: string) =>
   `<button class="cw${o.on ? ' on' : ''}${o.ok ? '' : ' no'}" data-act="${act}" data-k="${esc(c.k)}" data-v="${esc(o.v)}" aria-pressed="${!!o.on}"${tip(o)}>${esc(o.name)}${countMark(c, o)}</button>`
-const groupRank = (g = '') => g === 'Cantrips' ? 0 : parseInt(g) || (g ? 99 : -1)
+// Spell levels in order, cantrips first; editions newest first; any other group after them.
+const groupRank = (g = '') => g === 'Cantrips' ? 0 : /^\d{4} /.test(g) ? -parseInt(g) : parseInt(g) || (g ? 99 : -1e4)
 
 const picker = (c: ChoiceView, ui: Ui, act: string) => {
   const typed = ui.pick[`q:${c.k}`] ?? '', q = typed.trim().toLowerCase()
@@ -475,6 +476,7 @@ export function choices(l: ChoicesView, ui: Ui): string {
   let h = `<div class="tabhead"><h3>Choices</h3>${filt('cfilt', ui.cfilt, [['all', 'All'], ['todo', l.todo ? `To Choose ${l.todo}` : 'To Choose']])}</div><div id="choiceList">`
   const origin = [
     ...todo ? [] : [`<div class="fr ch"><span class="lv"></span><div class="cb"><label class="cn" for="charName">Name</label><input class="line cname" id="charName" value="${esc(l.name)}" autocomplete="off"></div><span class="u"></span></div>`],
+    ...todo || !l.sources ? [] : [choiceRow(l.sources, ui, 'source')],
     ...keep([l.species]).map((c) => choiceRow(c, ui, 'origin')), ...keep(l.origin.species).map((c) => choiceRow(c, ui)),
     ...keep([l.background]).map((c) => choiceRow(c, ui, 'origin')), ...keep(l.origin.background).map((c) => choiceRow(c, ui)),
     ...keep(l.origin.other).map((c) => choiceRow(c, ui))]

@@ -4,7 +4,7 @@ import { load } from '@quire/engine/files'
 import { workOut, newCharacter, setOrigin, addLevel, levelHp, answer, type Character } from '@quire/engine'
 import { bundleDir } from '../../engine/scripts/bundles.ts'
 import { sheetOf } from '../src/sheet.ts'
-import { choicesOf } from '../src/choices.ts'
+import { choicesOf, toggleSource, type Source } from '../src/choices.ts'
 
 // The Choices tab arranges the choices the engine reports, under where each was gained.
 const catalog = load(['core', 'srd24'].map(bundleDir))
@@ -36,4 +36,12 @@ test('a class level carries its die, and spells to prepare go with the other spe
   assert.equal(v.classes[0].levels[0].hp, 6)
   assert.ok(v.spells.some((ch) => ch.name === 'Prepared Wizard Spells'))
   assert.ok(!v.classes[0].levels[0].choices.some((ch) => ch.name === 'Prepared Wizard Spells'))
+})
+
+test('a source turned on brings what it needs, and one turned off takes what needs it', () => {
+  const all: Source[] = [{ id: 'core', name: 'Core', kind: 'official', requires: [] }, { id: 'base', name: 'Base', kind: 'official', requires: ['core'] },
+    { id: 'more', name: 'More', kind: 'official', requires: ['core', 'base'] }, { id: 'brew', name: 'Brew', kind: 'homebrew', requires: ['core'] }]
+  assert.deepEqual(toggleSource(all, ['core'], 'more'), ['core', 'base', 'more'])
+  assert.deepEqual(toggleSource(all, ['core', 'base', 'more', 'brew'], 'base'), ['core', 'brew'])
+  assert.deepEqual(toggleSource(all, ['core', 'brew'], 'brew'), ['core'])
 })

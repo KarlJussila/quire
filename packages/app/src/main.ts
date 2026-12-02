@@ -5,7 +5,7 @@
 import { assemble, workOut, readCharacter, changeItem, use, applyOutcome, rollDice, answer, setOrigin, addLevel, levelHp, removeLevel, addItem, newCharacter, rollScore, type Catalog, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
 import { sheetOf, titled, type Sheet, type PoolView } from './sheet.ts'
 import { left, right, phoneHead, phoneBody, restDialog, esc, type Ui, type RestUi } from './page.ts'
-import { choicesOf, type ChoicesView } from './choices.ts'
+import { choicesOf, sourcesChoice, toggleSource, type ChoicesView, type Source } from './choices.ts'
 
 const $ = (id: string) => document.getElementById(id)!
 // Up to a small laptop's width the sheet is built from the phone's pieces: on a phone held upright, one page with a head
@@ -24,6 +24,8 @@ let sheet: Sheet
 let out: WorkedOut
 // The Choices tab's arrangement, worked out only while it is open.
 let choiceList: ChoicesView | undefined
+// The bundles the server can give, for the Choices tab's Sources.
+let sources: Source[] = []
 const ui: Ui = { tab: 'actions', afilt: 'all', sfilt: 'all', ifilt: 'all', ffilt: 'all', cfilt: 'all', sq: '', fq: '', iq: '', open: {}, pick: {}, hpAt0: false }
 const kept = (u: Ui) => ({ ...u, open: {}, pick: {}, rest: undefined })
 try { Object.assign(ui, kept({ ...ui, ...JSON.parse(localStorage.getItem(UI_KEY) ?? '{}') })) } catch { /* the defaults */ }
@@ -80,6 +82,7 @@ function render() {
   const foot = document.querySelector('.footnote')!
   book.after(foot)
   choiceList = ui.tab === 'choices' ? choicesOf(catalog, character, out, sheet) : undefined
+  if (choiceList && sources.length) choiceList.sources = sourcesChoice(sources, character.bundles as string[] ?? [])
   $('left').innerHTML = NARROW.matches ? phoneHead(sheet, ui, two, skillsTab()) : left(sheet, ui)
   $('right').innerHTML = NARROW.matches ? phoneBody(sheet, ui, two, skillsTab(), choiceList) : right(sheet, ui, choiceList)
   if (two) { $('lin').append(foot); document.querySelector('.page.r .ptabs [aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }
@@ -380,7 +383,8 @@ document.addEventListener('click', (e) => {
     case 'dropLevel': { const n = character.classes[d.cls!]?.length ?? 0; edit((c) => withHp(c, (x) => removeLevel(x, d.cls!)), `${nameOfClass(d.cls!)} ${n} removed`); break }
     case 'takeEq': takeEquipment(d.k!); break
     case 'newChar': addCharacter(); break
-    case 'undo': { const was = undo.pop(); if (was) { character = was; work(); save(); $('toastHost').innerHTML = '' } break }
+    case 'source': changeSources(d.v!); break
+    case 'undo': { const was = undo.pop(); if (was) { const books = String(was.bundles) !== String(character.bundles); character = was; $('toastHost').innerHTML = ''; if (books) void reload(); else { work(); save() } } break }
   }
 })
 document.addEventListener('change', (e) => {
@@ -533,6 +537,37 @@ function chooseTheme(v: string) {
 }
 renderTheme()
 
+const catalogOf = async (codes: string[]) => {
+  const read = await json<{ bundles: Bundle[]; findings: Finding[] }>(`/api/bundles?codes=${codes.map(encodeURIComponent).join(',')}`)
+  return assemble(read.bundles, {}, read.findings)
+}
+
+// The character's books changed: the catalog is put together again from them, and the character read against it.
+async function reload() {
+  const next = await catalogOf(character.bundles as string[] ?? [])
+  const checked = readCharacter(next, character)
+  if (!checked.character) throw new Error(checked.problems.map((p) => `${p.where}: ${p.message}`).join('; '))
+  catalog = next
+  character = checked.character
+  work()
+  save()
+}
+
+async function changeSources(id: string) {
+  const was = character, had = character.bundles as string[] ?? []
+  const now = toggleSource(sources, had, id)
+  const name = (b: string) => sources.find((x) => x.id === b)?.name ?? b
+  const on = now.filter((b) => !had.includes(b)), off = had.filter((b) => !now.includes(b))
+  undo.push(was)
+  character = { ...structuredClone(character), bundles: now }
+  try { await reload() } catch (e) {
+    undo.pop(); character = was
+    toast(`Couldn't change the sources: ${esc((e as Error).message)}`)
+    return
+  }
+  toast(esc([on.length && `${on.map(name).join(', ')} on`, off.length && `${off.map(name).join(', ')} off`].filter(Boolean).join('; ')), true)
+}
+
 // Start -----------------------------------------------------------------------------------------
 async function start() {
   const params = new URLSearchParams(location.search)
@@ -542,9 +577,7 @@ async function start() {
   if (!file) { $('left').innerHTML = '<p class="empty">No characters in this folder yet.</p>'; return }
   const saved = await json<Character>(`/api/characters/${encodeURIComponent(file)}`)
   const t0 = performance.now()
-  const read = await json<{ bundles: Bundle[]; findings: Finding[] }>(`/api/bundles?codes=${(saved.bundles as string[] ?? []).map(encodeURIComponent).join(',')}`)
-  const t1 = performance.now()
-  catalog = assemble(read.bundles, {}, read.findings)
+  ;[catalog, sources] = await Promise.all([catalogOf(saved.bundles as string[] ?? []), json<Source[]>('/api/sources').catch(() => [])])
   // A character the engine can't read isn't drawn; one saved in an older format is saved again in this one.
   const checked = readCharacter(catalog, saved)
   if (!checked.character) {
@@ -556,7 +589,7 @@ async function start() {
   for (const p of checked.problems) console.warn(`${p.where}: ${p.message}`)
   const t2 = performance.now()
   work()
-  console.info(`bundles ${Math.round(t1 - t0)} ms, assemble ${Math.round(t2 - t1)} ms, work out and draw ${Math.round(performance.now() - t2)} ms`)
+  console.info(`bundles ${Math.round(t2 - t0)} ms, work out and draw ${Math.round(performance.now() - t2)} ms`)
   document.title = `${character.name} · Quire`
 }
 start().catch((e) => { $('left').innerHTML = `<p class="empty">Couldn't load: ${esc((e as Error).message)}</p>`; console.error(e) })

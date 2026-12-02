@@ -4,6 +4,7 @@
 //
 // The characters API: GET /api/characters lists them; POST there adds one and answers with its file name;
 // GET, PUT, and DELETE /api/characters/<file> read, save, and delete one.
+// GET /api/sources lists every bundle found, from its manifest, for a character to choose its books from.
 //
 // Usage, from the folder bundles are found from (see engine/scripts/bundles.ts):
 //   node quire/packages/app/server.ts [characters-folder] [--port 4173] [--host 127.0.0.1]
@@ -18,7 +19,7 @@ import { createRequire, stripTypeScriptTypes } from 'node:module'
 import { gzipSync } from 'node:zlib'
 import { readBundle } from '@quire/engine/files'
 import type { Bundle, Finding } from '@quire/engine'
-import { bundleDir } from '../engine/scripts/bundles.ts'
+import { bundleDir, bundleRoots } from '../engine/scripts/bundles.ts'
 
 const args = process.argv.slice(2)
 const portAt = args.indexOf('--port')
@@ -81,6 +82,19 @@ createServer(async (req, res) => {
     const path = decodeURIComponent(url.pathname)
 
     if (path === '/') return send(req, res, 200, readFileSync(join(packages, 'app/src/index.html'), 'utf8').replace('<!--importmap-->', importMap), types['.html'])
+
+    // Every bundle a character could use, from its manifest: the Choices tab's sources.
+    if (path === '/api/sources') {
+      const seen = new Set<string>()
+      const list = bundleRoots.flatMap((root) => existsSync(root) ? readdirSync(root) : []).filter((code) => !seen.has(code) && seen.add(code)).flatMap((code) => {
+        try {
+          const m = JSON.parse(readFileSync(join(bundleDir(code), 'bundle.json'), 'utf8'))
+          return [{ id: String(m.id ?? code), name: String(m.name ?? code), ...m.edition && { edition: String(m.edition) }, kind: String(m.kind ?? ''),
+            requires: (Array.isArray(m.requires) ? m.requires : []).map((r: { bundle?: unknown }) => r.bundle).filter((x: unknown): x is string => typeof x === 'string') }]
+        } catch { return [] }
+      })
+      return send(req, res, 200, JSON.stringify(list), types['.json'])
+    }
 
     if (path === '/api/bundles') {
       const codes = (url.searchParams.get('codes') ?? '').split(',').filter(Boolean)

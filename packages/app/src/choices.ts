@@ -51,8 +51,12 @@ export interface ChoiceView {
 }
 export interface LevelView { cls: string; index: number; level: number; hp: number | string; die: string; sides?: number; fixed?: number; first: boolean; last: boolean; choices: ChoiceView[] }
 export interface ScoreRow { id: string; name: string; base: number; total: unknown; mod: number; bonus: number; cost?: number }
+/** A bundle a character could use, as the server lists it. */
+export interface Source { id: string; name: string; edition?: string; kind: string; requires: string[] }
 export interface ChoicesView {
   name: string
+  /** The books and homebrew the character draws on, when the server lists them. */
+  sources?: ChoiceView
   todo: number
   species: ChoiceView
   background: ChoiceView
@@ -228,4 +232,34 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
     ...classes.flatMap((x) => x.levels.flatMap((l) => l.choices)), ...choiceList.spells]
   choiceList.todo = all.filter((x) => x.todo).length + (Object.keys(c.classes).length ? 0 : 1)
   return choiceList
+}
+
+/** The sources as a choice: every listed bundle but the core rules, grouped by edition, with the character's on. */
+export function sourcesChoice(all: Source[], on: string[]): ChoiceView {
+  const options: OptionView[] = all.filter((b) => b.id !== 'core').map((b) => ({ v: b.id, name: b.name, on: on.includes(b.id) ? 1 : 0, ok: true,
+    group: b.kind === 'homebrew' ? 'Homebrew' : b.edition ? `${b.edition} Rules` : '',
+    ...b.requires.some((r) => r !== 'core') && { about: `Needs ${b.requires.filter((r) => r !== 'core').map((r) => all.find((x) => x.id === r)?.name ?? r).join(', ')}` } }))
+  return { k: 'sources', name: 'Sources', inner: false, options, counted: false, long: true, fixed: false, status: '', todo: false, problems: [] }
+}
+
+/** The character's sources with a bundle turned on, and what it needs, or off, and what needs it. In loading order. */
+export function toggleSource(all: Source[], on: string[], id: string): string[] {
+  const needs = (b: string): string[] => all.find((x) => x.id === b)?.requires ?? []
+  const set = new Set(on)
+  if (set.has(id)) {
+    const drop = new Set([id])
+    for (let grew = true; grew;) { grew = false; for (const b of set) if (!drop.has(b) && needs(b).some((r) => drop.has(r))) { drop.add(b); grew = true } }
+    for (const b of drop) set.delete(b)
+  } else {
+    const add = (b: string) => { if (set.has(b) || !all.some((x) => x.id === b)) return; set.add(b); needs(b).forEach(add) }
+    add(id)
+  }
+  set.add('core')
+  const ordered: string[] = []
+  while (ordered.length < set.size) {
+    const next = [...set].find((b) => !ordered.includes(b) && needs(b).every((r) => ordered.includes(r) || !set.has(r)))
+    if (!next) { ordered.push(...[...set].filter((b) => !ordered.includes(b))); break }
+    ordered.push(next)
+  }
+  return ordered
 }
