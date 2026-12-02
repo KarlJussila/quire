@@ -64,6 +64,11 @@ three abilities with `each: 2`, and the Ability Score Improvement feat's
 such a pick as a count per candidate: `{"ability:int": 2, "ability:con":
 1}`.
 
+A `repeatable` candidate may be picked more than once in a choice without
+`each`, stored the same way, and its own choices are asked once per pick:
+an infusion that can be learned again for another item, picked twice, asks
+for two items.
+
 An ability score increase never needs to exclude a homebrew Resolve score itself. An ability
 with `changedBy: "manual"` is never a candidate for a choice that a change
 raises, and one whose optional rule is off isn't loaded at all.

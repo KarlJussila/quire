@@ -63,6 +63,8 @@ export interface Gained {
   item?: Entity
   /** Where in the saved character its picks are stored: the species, a class level, an item carried. */
   place?: Place
+  /** How many times one choice picked it, where it can be taken more than once: its own choices are asked that many times. */
+  times?: number
   /** For a feature gained from a class's or subclass's levels: that class, whose level a class-level table reads.
    *  For a spell: the class it is cast as. */
   class?: string
@@ -99,8 +101,9 @@ export interface Choice {
   each?: number
   optional: boolean
   /** Each candidate: an entity by id, or a plain label. `ok` is false where picking it now would be a problem
-   *  (the choice's own condition, or what the option requires). */
-  options: { id?: string; name: string; ok: boolean }[]
+   *  (the choice's own condition, or what the option requires). `repeatable` where it may be picked more than once
+   *  in this choice, each time with picks of its own (an infusion learned again for another item). */
+  options: { id?: string; name: string; ok: boolean; repeatable?: true }[]
   picked?: Picked
   problems: string[]
 }
@@ -505,7 +508,14 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       const answer = holder.picks[part.choose.key as string]
       asked.push({ g: holder, choose: part.choose })
       for (const picked of plain(answer) ? Object.keys(answer) : list(answer))
-        if (typeof picked === 'string' && picked.includes(':')) { const at = gained.length; gain(picked, place, from, {}, cls); if (gained[at]) byPick.set(gained[at], holder) }
+        if (typeof picked === 'string' && picked.includes(':')) {
+          const at = gained.length
+          gain(picked, place, from, {}, cls)
+          if (!gained[at]) continue
+          byPick.set(gained[at], holder)
+          const times = plain(answer) ? answer[picked] : 1
+          if (typeof times === 'number' && times > 1) gained[at].times = times
+        }
     } else skip(holder.id, `a part the engine doesn't read yet: ${JSON.stringify(part).slice(0, 80)}`)
   }
   /** What a class or subclass gives at one level. A choice there (an optional class feature) is answered under its id in that level's picks. */
@@ -1906,9 +1916,11 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       // A count is a whole number, so a strict bound is the next one in: more than 1 is at least 2.
       const ends = (inclusive: number | undefined, strict: number | undefined, step: number, pick: (...n: number[]) => number) =>
         [inclusive, strict === undefined ? undefined : strict + step].filter((n) => n !== undefined).reduce<number | undefined>((a, n) => a === undefined ? n : pick(a, n), undefined)
-      const least = range ? ends(range.atLeast, range.greaterThan, 1, Math.max) : want
-      const most = range ? ends(range.atMost, range.lessThan, -1, Math.min) : want
-      one.count = { ...typeof least === 'number' && { atLeast: least }, ...typeof most === 'number' && { atMost: most } }
+      // Each time an entity was picked asks its choices again: an option learned twice for two items asks for both.
+      const times = g.times ?? 1
+      const least = (range ? ends(range.atLeast, range.greaterThan, 1, Math.max) : want) as number | undefined
+      const most = (range ? ends(range.atMost, range.lessThan, -1, Math.min) : want) as number | undefined
+      one.count = { ...typeof least === 'number' && { atLeast: least * times }, ...typeof most === 'number' && { atMost: most * times } }
     } catch (e) { if (!(e instanceof Unknown)) throw e }
     const answer = g.picks[choose.key as string]
     if (answer === undefined) { if (choose.optional !== true) problem(`"${choose.name}" isn't answered`); continue }
@@ -2018,7 +2030,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     // An option is named as a reference names it: with no edition, unless that would name another entity.
     const add = (e: Entity) => {
       const id = resolve(catalog, untagged(e.id))?.entity === e ? untagged(e.id) : e.id
-      if (!options.some((o) => o.id === id)) options.push({ id, name: e.name as string, ok: canPick(choose, e, g, self) })
+      if (!options.some((o) => o.id === id)) options.push({ id, name: e.name as string, ok: canPick(choose, e, g, self), ...e.repeatable === true && choose.each === undefined && { repeatable: true as const } })
     }
     for (const f of list(choose.from)) {
       if (typeof f === 'string') {
