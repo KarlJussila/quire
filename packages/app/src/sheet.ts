@@ -278,8 +278,14 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
 
   // Spells -----------------------------------------------------------------------------
   const castOf = (e: Entity) => list(e.activities).find((a) => plain(a) && a.key === 'cast') as O | undefined
-  const durationOf = (d: unknown): string => d === undefined ? '' : typeof d === 'string' ? titled(d)
-    : plain(d) ? `${d.upTo ? 'Up to ' : ''}${d.amount} ${d.amount === 1 ? String(d.unit) : `${d.unit}s`}` : ''
+  // An amount that depends on the slot (Hunter's Mark's hours) is worked out for the spell's own level, given `cast`.
+  const durationOf = (d: unknown, cast?: { id: string; slot: number }): string => {
+    if (d === undefined) return ''
+    if (typeof d === 'string') return titled(d)
+    if (!plain(d)) return ''
+    const n = typeof d.amount === 'number' || !cast ? d.amount : out.evaluate(d.amount, cast.id, { slot: cast.slot })
+    return typeof n === 'number' ? `${d.upTo ? 'Up to ' : ''}${n} ${n === 1 ? String(d.unit) : `${d.unit}s`}` : ''
+  }
   const timeWords = (a: O | undefined): string => {
     if (!a) return ''
     if (plain(a.time)) return durationOf(a.time)
@@ -321,9 +327,9 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
       // What else this way of casting spends, and when in a turn, beside the slot the player picks.
       costs: costWords({ ...activity, cost: list(activity.cost).filter((c) => !(plain(c) && c.resource === 'spell-slots')) }),
       ...costKeys(activity).find((k) => turnKeys.includes(k)) && { time: titled(costKeys(activity).find((k) => turnKeys.includes(k))!) },
-      range: rangeOf(activity), duration: durationOf(activity.duration) }))
+      range: rangeOf(activity), duration: durationOf(activity.duration, { id: e.id, slot: Number(e.level ?? 0) }) }))
     spells.push({ id: e.id, name: String(e.name), level: typeof e.level === 'number' ? e.level : 0, school: nameOf(e.school), time: timeWords(cast), range: rangeOf(cast),
-      duration: durationOf(cast?.duration), concentration: !!cast?.concentration, components: componentsOf(e.components), ritual: !!e.ritual,
+      duration: durationOf(cast?.duration, { id: e.id, slot: Number(e.level ?? 0) }), concentration: !!cast?.concentration, components: componentsOf(e.components), ritual: !!e.ritual,
       ...atk && { hit: atk.hit }, ...sv && { dc: { dc: sv.dc, ability: sv.ability } }, damage: atk?.damage ?? sv?.damage ?? [], text: textOf(e), how: titled(h.how),
       ...pool && { pool: poolView(pool) }, times: [...spellTimes.get(e.id) ?? []], casts,
       get bySlot() { return (atSlot().get(e.id) ?? []).filter((x) => x.level > (typeof e.level === 'number' ? e.level : 0)
