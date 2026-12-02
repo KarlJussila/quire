@@ -70,10 +70,10 @@
 /* The rest dialog. Its tabs are its title. */
 .scrim{position:fixed;inset:0;z-index:40;background:rgba(22,17,14,.5)}
 .dialog{position:fixed;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 32px));max-height:calc(100% - 48px);overflow:auto;box-sizing:border-box;background:var(--card);border:1px solid var(--ink);box-shadow:0 18px 40px -12px rgba(0,0,0,.6);padding:4px 20px 20px}
-.rtabs{display:flex;align-items:stretch;border-bottom:1px solid var(--ink);margin-bottom:14px}
+.rtabs{display:flex;align-items:stretch;border-bottom:2px solid var(--rule);margin-bottom:14px}
 .rtabs [role=tablist]{flex:1;display:flex}
 .rtabs [role=tab]{all:unset;cursor:pointer;flex:1;height:48px;display:flex;justify-content:center;font-family:var(--display);font-style:italic;font-weight:600;font-size:22px;color:var(--faint)}
-.rtabs [role=tab] span{display:flex;align-items:center;padding:0 2px;border-bottom:2.5px solid transparent;margin-bottom:-1px}
+.rtabs [role=tab] span{display:flex;align-items:center;padding:0 2px;border-bottom:2px solid transparent;margin-bottom:-2px}
 .rtabs [role=tab]:hover{color:var(--ink-2)}
 .rtabs [role=tab]:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 .rtabs [role=tab].on{cursor:default;color:var(--ink)}
@@ -279,8 +279,8 @@
   .book.phone .conds::after{content:"";flex:none;width:24px}
 
   /* The tabs, under the head */
-  .ptabs{display:flex;justify-content:space-between;margin:0 -16px;padding:0 16px;border-bottom:1px solid var(--ink)}
-  .ptabs button{all:unset;cursor:pointer;height:44px;display:flex;align-items:center;font-variant-caps:all-small-caps;letter-spacing:.1em;font-size:15.5px;color:var(--muted);border-bottom:2.5px solid transparent;margin-bottom:-1px}
+  .ptabs{display:flex;justify-content:space-between;margin:0 -16px;padding:0 16px;border-bottom:2px solid var(--rule)}
+  .ptabs button{all:unset;cursor:pointer;height:44px;display:flex;align-items:center;font-variant-caps:all-small-caps;letter-spacing:.1em;font-size:15.5px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-2px}
   .ptabs button[aria-selected="true"]{color:var(--ink);font-weight:600;border-bottom-color:var(--rubric)}
   .ptabs button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 
