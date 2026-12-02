@@ -90,7 +90,7 @@ createServer(async (req, res) => {
         try {
           const m = JSON.parse(readFileSync(join(bundleDir(code), 'bundle.json'), 'utf8'))
           return [{ id: String(m.id ?? code), name: String(m.name ?? code), ...m.edition && { edition: String(m.edition) }, kind: String(m.kind ?? ''),
-            requires: (Array.isArray(m.requires) ? m.requires : []).map((r: { bundle?: unknown }) => r.bundle).filter((x: unknown): x is string => typeof x === 'string') }]
+            requires: (Array.isArray(m.requires) ? m.requires : []).filter((r: { optional?: unknown }) => !r.optional).map((r: { bundle?: unknown }) => r.bundle).filter((x: unknown): x is string => typeof x === 'string') }]
         } catch { return [] }
       })
       return send(req, res, 200, JSON.stringify(list), types['.json'])

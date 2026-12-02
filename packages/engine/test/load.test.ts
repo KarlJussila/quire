@@ -58,6 +58,19 @@ test('requirements: an unmet anyOf warns, and references outside the declared sc
   assert.deepEqual(codes('undeclared-dependency').map((f) => f.id), ['feature:uses-core'])
 })
 
+test('an optional requirement is in scope when loaded, and missing it is no problem', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'quire-'))
+  try {
+    const brew = join(tmp, 'brew')
+    cpSync(dir('brew'), brew, { recursive: true })
+    writeFileSync(join(brew, 'bundle.json'), JSON.stringify({ id: 'brew', name: 'Homebrew', version: '0.1.0',
+      requires: [{ anyOf: [{ bundle: 'other' }, { bundle: 'another' }] }, { bundle: 'core', optional: true }, { bundle: 'absent', optional: true }] }))
+    const c = load([dir('core'), dir('ext'), brew])
+    assert.deepEqual(c.findings.filter((f) => f.code === 'undeclared-dependency'), [])
+    assert.deepEqual(c.findings.filter((f) => f.code === 'missing-requirement').map((f) => f.message), ['requires other or another, which isn\'t loaded'])
+  } finally { rmSync(tmp, { recursive: true }) }
+})
+
 test('nothing else is reported', () => {
   const expected = new Set(['reprint-override', 'patch-target-missing', 'patch-invalid', 'missing-vocabulary',
     'dangling-reference', 'invalid-entity', 'missing-requirement', 'undeclared-dependency',

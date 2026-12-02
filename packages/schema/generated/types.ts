@@ -5619,6 +5619,10 @@ edition?: ("2014" | "2024")
 requires?: ({
 bundle: string
 version?: string
+/**
+ * Referred to when loaded, and not needed: a spell naming a class another book prints
+ */
+optional?: true
 } | {
 /**
  * @minItems 2
@@ -5633,6 +5637,10 @@ version?: string
 bundle: string
 version?: string
 })[]]
+/**
+ * Referred to when loaded, and not needed: a spell naming a class another book prints
+ */
+optional?: true
 })[]
 license?: string
 attribution?: string

@@ -24384,6 +24384,11 @@
                   "version": {
                     "type": "string",
                     "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+                  },
+                  "optional": {
+                    "type": "boolean",
+                    "const": true,
+                    "description": "Referred to when loaded, and not needed: a spell naming a class another book prints"
                   }
                 },
                 "additionalProperties": false
@@ -24414,6 +24419,11 @@
                       "additionalProperties": false
                     },
                     "minItems": 2
+                  },
+                  "optional": {
+                    "type": "boolean",
+                    "const": true,
+                    "description": "Referred to when loaded, and not needed: a spell naming a class another book prints"
                   }
                 },
                 "additionalProperties": false

@@ -41,7 +41,7 @@ export interface Manifest {
   name: string
   version: string
   releaseDate?: string
-  requires?: ({ bundle: string } | { anyOf: { bundle: string }[] })[]
+  requires?: (({ bundle: string } | { anyOf: { bundle: string }[] }) & { optional?: true })[]
   [key: string]: unknown
 }
 
@@ -102,8 +102,9 @@ export function entityProblem(entity: Entity): string | undefined {
   if (entity.id.endsWith('@2014')) return 'no entity id ends in @2014: the 2014 version is the untagged id'
 }
 
-const requirementsOf = (m: Manifest): string[][] =>
-  (m.requires ?? []).map((r) => ('anyOf' in r ? r.anyOf.map((a) => a.bundle) : [r.bundle]))
+/** Each requirement's alternatives; `needed` leaves out the optional ones. */
+const requirementsOf = (m: Manifest, needed = false): string[][] =>
+  (m.requires ?? []).filter((r) => !needed || !r.optional).map((r) => ('anyOf' in r ? r.anyOf.map((a) => a.bundle) : [r.bundle]))
 
 /** Bundles this bundle may reference: itself and its requirements, transitively. */
 function scopeOf(id: string, bundles: Map<string, Bundle>, memo = new Map<string, Set<string>>()): Set<string> {
@@ -235,7 +236,7 @@ export function assemble(read: Bundle[], options: LoadOptions = {}, unread: Find
 
   // 3. Requirements
   for (const b of bundles.values())
-    for (const alternatives of requirementsOf(b.manifest))
+    for (const alternatives of requirementsOf(b.manifest, true))
       if (!alternatives.some((a) => bundles.has(a)))
         findings.push({ severity: 'warning', code: 'missing-requirement', bundle: b.manifest.id,
           message: `requires ${alternatives.join(' or ')}, which isn't loaded` })
@@ -247,7 +248,7 @@ export function assemble(read: Bundle[], options: LoadOptions = {}, unread: Find
   const buildsOn = (a: string, b: string, seen = new Set<string>()): boolean => {
     if (seen.has(a)) return false
     seen.add(a)
-    const required = requirementsOf(bundles.get(a)!.manifest).filter((alts) => alts.length === 1).map(([r]) => r)
+    const required = requirementsOf(bundles.get(a)!.manifest, true).filter((alts) => alts.length === 1).map(([r]) => r)
     return required.some((r) => r === b || (bundles.has(r) && buildsOn(r, b, seen)))
   }
   for (const b of bundles.values()) {

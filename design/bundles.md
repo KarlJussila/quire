@@ -20,7 +20,10 @@ bundles/<code>/
 ```
 
 `requires` lists the bundles this one refers to. An entry can be
-`{ "anyOf": [...] }` when any one provider will do. Every bundle requires
+`{ "anyOf": [...] }` when any one provider will do, and either can be
+`"optional": true` when the bundle refers to the other only if it's loaded
+and works without it (a spell naming a class from another book, a deity
+suggesting another book's domain). Every bundle requires
 `core`, which is always loaded and has no edition. It holds what both
 editions share:
 - **the vocabulary:** abilities, skills, damage types, sizes, named
@@ -155,8 +158,8 @@ else runs in a browser too, on bundles read elsewhere:
    turns rules on with `enableRules`.
 7. **Resolve references.** A missing vocabulary term is an error. Missing
    content is a dangling reference, a warning: a player can load any subset of
-   books. A reference into a loaded bundle that isn't required is an
-   undeclared dependency, a warning.
+   books. A reference into a loaded bundle that isn't required, even
+   optionally, is an undeclared dependency, a warning.
 8. **Check what rules reach into** (`links.ts`), an error if it isn't there:
    a `change` must patch something its target has (each `$where` matches an
    element, each keyed element exists), an activity a filter names by key

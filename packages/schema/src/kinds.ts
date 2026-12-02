@@ -351,6 +351,7 @@ const TermDecls = {
 const BundleCode = Type.String({ pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' })
 const Version = Type.String({ pattern: '^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$' })
 const Requirement = Obj({ bundle: BundleCode, version: Opt(Version) })
+const Optional = Opt(Type.Literal(true, { description: 'Referred to when loaded, and not needed: a spell naming a class another book prints' }))
 
 const ManifestDecl = Obj({
   id: BundleCode,
@@ -358,7 +359,7 @@ const ManifestDecl = Obj({
   version: Version,
   kind: Opt(OneOf('official', 'homebrew', 'playtest')),
   edition: Opt(OneOf('2014', '2024')),
-  requires: Opt(Type.Array(Type.Union([Requirement, Obj({ anyOf: Type.Array(Requirement, { minItems: 2 }) })]))),
+  requires: Opt(Type.Array(Type.Union([Obj({ bundle: BundleCode, version: Opt(Version), optional: Optional }), Obj({ anyOf: Type.Array(Requirement, { minItems: 2 }), optional: Optional })]))),
   license: Opt(Type.String()),
   attribution: Opt(Type.String()),
   releaseDate: Opt(Type.String({ pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' })),
