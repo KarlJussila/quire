@@ -59,6 +59,7 @@ function work() {
 
 function render() {
   if (ui.tab === 'character' && !skillsTab()) ui.tab = 'actions'
+  if (!NARROW.matches && (ui.ffilt === 'senses' || ui.ffilt === 'defenses')) ui.ffilt = 'all'
   if (ui.tab === 'spells' && !sheet.spells.length) ui.tab = 'actions'
   const focus = document.activeElement?.id
   // The phone's conditions scroll sideways; a tap on one keeps them where they were scrolled to.

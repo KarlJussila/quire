@@ -101,15 +101,12 @@ const profMark = (n: number) => { const [cls, title, art] = n >= 2 ? ['exp', 'Ex
   : ['', 'Not proficient', '<circle cx="5.5" cy="5.5" r="3.9" fill="none" stroke-width="1.2"/>']
   return `<svg class="pm ${cls}" viewBox="0 0 11 11" role="img" aria-label="${title}"><title>${title}</title>${art}</svg>` }
 const rows = (xs: [string, string][]) => xs.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="n">${b}</td></tr>`).join('')
-const skillsAndMore = (s: Sheet, extra: [string, string][] = []) => {
+const skillTable = (s: Sheet) => {
   const skills = s.skills.map((k) => `<tr class="${k.proficiency ? 'p' : ''}"><td class="pp">${profMark(k.proficiency)}</td><td${k.id in s.passives ? ` title="Passive ${esc(k.name)} ${num(s.passives[k.id])}"` : ''}>${esc(k.name)}</td><td class="ab">${esc(k.ability)}</td><td class="n">${rollBtn(k.roll, k.name)}</td></tr>`).join('')
-  const senses: [string, string][] = [...extra, ...s.senses.map((x) => [x.name, `${num(x.range)} ft`] as [string, string])]
-  return `<h2>Skills</h2><table class="rows skills"><tbody>${skills}</tbody></table>
-  ${senses.length || s.defenses.length ? `<div class="cols">
-    ${senses.length ? `<div><h2>Senses</h2><table class="rows"><tbody>${rows(senses)}</tbody></table></div>` : ''}
-    ${s.defenses.length ? `<div><h2>Defenses</h2><table class="rows"><tbody>${rows(s.defenses.map((d) => [d.label, esc(d.names.join(', '))]))}</tbody></table></div>` : ''}
-  </div>` : ''}`
+  return `<h2>Skills</h2><table class="rows skills"><tbody>${skills}</tbody></table>`
 }
+const senseRows = (s: Sheet) => rows(s.senses.map((x) => [x.name, `${num(x.range)} ft`]))
+const defenseRows = (s: Sheet) => s.defenses.map((d) => `<tr><td>${esc(d.label)}</td><td>${esc(d.names.join(', '))}</td></tr>`).join('')
 
 export function left(s: Sheet, ui: Ui): string {
   const conds = condList(s)
@@ -135,7 +132,11 @@ export function left(s: Sheet, ui: Ui): string {
     <div><span class="k">Proficiency</span><div><span class="big">${typeof s.proficiencyBonus === 'number' ? signed(s.proficiencyBonus) : num(s.proficiencyBonus)}</span><span class="k">Bonus</span></div></div>
   </div>
   <div class="conds" id="conds" role="group" aria-label="Conditions">${conds}</div>
-  ${skillsAndMore(s)}</div>`
+  ${skillTable(s)}
+  ${s.senses.length || s.defenses.length ? `<div class="cols">
+    ${s.senses.length ? `<div><h2>Senses</h2><table class="rows"><tbody>${senseRows(s)}</tbody></table></div>` : ''}
+    ${s.defenses.length ? `<div><h2>Defenses</h2><table class="rows"><tbody>${defenseRows(s)}</tbody></table></div>` : ''}
+  </div>` : ''}</div>`
 }
 
 const hpForm = (s: Sheet, id = 'hp') => `<form class="hpx" data-form="hp"><input class="amt" id="${id}Amt" name="amount" inputmode="numeric" pattern="[0-9]*" placeholder="0" aria-label="Hit points to heal or lose"><button class="btn heal" name="do" value="heal">Heal</button><button class="btn harm" name="do" value="damage">Damage</button><label class="hpf"><span class="ab">Temp</span><input id="${id}Temp" name="temp" inputmode="numeric" pattern="[0-9]*" value="${s.hp.temp}" aria-label="Temporary hit points"></label><button class="btn quiet" name="do" value="temp" aria-label="Set temporary hit points">Set</button></form>`
@@ -346,15 +347,27 @@ export function inventory(s: Sheet, ui: Ui): string {
   return h
 }
 
-export function features(s: Sheet, ui: Ui): string {
+/** The Features tab; on the phone it also keeps the senses and defenses, which the wide sheet's left page has. */
+export function features(s: Sheet, ui: Ui, traits = false): string {
   const q = ui.fq.trim().toLowerCase()
   const f = ui.ffilt
   const kinds = [...new Set(s.features.map((g) => g.kind))]
-  let h = `<div class="tabhead"><h3>Features</h3>${filt('ffilt', f, [['all', 'All'], ...kinds.map((k) => [k, k] as [string, string]), ...s.proficiencies.length ? [['prof', 'Proficiencies']] as [string, string][] : []])}
+  const senses = traits ? s.senses.filter((x) => !q || x.name.toLowerCase().includes(q)) : []
+  const defenses = traits ? s.defenses.filter((d) => !q || `${d.label} ${d.names.join(' ')}`.toLowerCase().includes(q)) : []
+  const chips: [string, string][] = [['all', 'All'], ...traits && s.senses.length ? [['senses', 'Senses']] as [string, string][] : [], ...traits && s.defenses.length ? [['defenses', 'Defenses']] as [string, string][] : [], ...kinds.map((k) => [k, k] as [string, string]), ...s.proficiencies.length ? [['prof', 'Proficiencies']] as [string, string][] : []]
+  let h = `<div class="tabhead"><h3>Features</h3>${filt('ffilt', f, chips)}
   <div class="search"><label for="findFeature">Search</label><input class="line" id="findFeature" placeholder="Feature name or text" value="${esc(ui.fq)}" autocomplete="off"></div></div><div id="featList">`
   // A tracker the left page keeps, such as Hit Dice, isn't repeated on the feature that gives it.
   const onLeft = new Set(s.pools.map((p) => p.key))
   let n = 0
+  if ((f === 'all' || f === 'senses') && senses.length) {
+    h += `<h2>Senses</h2><table class="rows"><tbody>${senseRows({ ...s, senses })}</tbody></table>`
+    n += senses.length
+  }
+  if ((f === 'all' || f === 'defenses') && defenses.length) {
+    h += `<h2 class="${n ? 'sec' : ''}">Defenses</h2><table class="rows pf"><tbody>${defenseRows({ ...s, defenses })}</tbody></table>`
+    n += defenses.length
+  }
   for (const g of s.features) {
     if (f !== 'all' && g.kind !== f) continue
     const rows = g.rows.filter((r) => !q || `${r.name} ${r.text}`.toLowerCase().includes(q))
@@ -387,8 +400,8 @@ export function right(s: Sheet, ui: Ui): string {
 
 // The phone ------------------------------------------------------------------------------------
 // A head that stays at the top: the name, the vitals, the abilities, the conditions, and the tabs. The open tab scrolls
-// beneath it. The Skills tab holds what the book's left page has below the abilities, except the rests and the Hit
-// Dice they spend, which a campfire by the name opens.
+// beneath it. Initiative is in the Skills tab rather than the head, so the head has room for every speed; the senses and
+// defenses are in the Features tab; the rests are behind the campfire by the name.
 
 /** Hit points between − and +. A tap on either opens the phone's own number pad in the cell, where the typed number
  *  takes the hit points' place until it is applied or cancelled. At 0 hit points the death saves take the number's place. */
@@ -412,8 +425,7 @@ export function phoneHead(s: Sheet, ui: Ui, two = false, skillsTab = true): stri
   const vitals = `<div class="pvit">${phoneHp(s)}<div class="pvs">
     <form class="pv" data-form="temp"><label class="k" for="hpTemp">Temp</label><input class="tmp" id="hpTemp" name="temp" inputmode="numeric" pattern="[0-9]*" value="${s.hp.temp || ''}" placeholder="—" aria-label="Temporary hit points"></form>
     <div class="pv"><span class="k" title="Armor Class">AC</span><b>${num(s.ac)}</b></div>
-    <div class="pv"><span class="k">Initiative</span>${rollBtn(s.initiative, 'Initiative', 'big')}</div>
-    <div class="pv"><span class="k">Speed</span><b>${s.speeds.slice(0, 1).map((m) => `${num(m.speed)}<small> ft</small>`).join('')}</b></div>
+    <div class="pv"><span class="k">Speed</span><b>${s.speeds.slice(0, 1).map((m) => `${num(m.speed)}<small> ft</small>`).join('')}</b>${s.speeds.slice(1).map((m) => `<span class="small">${esc(m.name)} ${num(m.speed)} ft</span>`).join('')}</div>
   </div></div>`
   const abil = `<div class="pab">${s.abilities.map((a) => `<div class="au"><span class="k">${esc(a.name)}</span><div class="ar">${rollBtn(a.check, `${a.name} check`, 'cv', 'Check')}<span class="asc">${num(a.score)}</span>${rollBtn(a.save, `${a.name} save`, `cv${a.saveProficient ? ' p' : ''}`, 'Save')}</div></div>`).join('')}</div>`
   const head = `<div class="nameln"><h1>${esc(s.name)}</h1>${now.map(headPool).join('')}${s.inspiration ? seal(s.inspiration) : ''}${s.rests.length ? campfire : ''}</div>
@@ -432,12 +444,11 @@ const ptabs = (s: Sheet, ui: Ui, skills: boolean) => {
   return `<nav class="ptabs" role="tablist" aria-label="Sheet sections">${tabs.map(([id, l]) => `<button role="tab" id="tab-${id}" aria-controls="panel" aria-selected="${ui.tab === id}" tabindex="${ui.tab === id ? 0 : -1}" data-act="tab" data-t="${id}">${id === 'character' ? 'Skills' : l}</button>`).join('')}</nav>`
 }
 
-const phoneSkills = (s: Sheet) => {
-  return `<p class="pbonus"><span>Proficiency Bonus</span><b>${typeof s.proficiencyBonus === 'number' ? signed(s.proficiencyBonus) : num(s.proficiencyBonus)}</b></p>
-  ${skillsAndMore(s, s.speeds.slice(1).map((m) => [`${m.name} Speed`, `${num(m.speed)} ft`] as [string, string]))}`
-}
+const phoneSkills = (s: Sheet) => `<p class="pbonus"><span>Proficiency Bonus</span><b>${typeof s.proficiencyBonus === 'number' ? signed(s.proficiencyBonus) : num(s.proficiencyBonus)}</b></p>
+  <table class="rows init"><tbody><tr><td>Initiative</td><td class="n">${rollBtn(s.initiative, 'Initiative')}</td></tr></tbody></table>
+  ${skillTable(s)}`
 
 export function phoneBody(s: Sheet, ui: Ui, two = false, skillsTab = true): string {
-  const body = ({ character: () => phoneSkills(s), actions: () => actions(s, ui), spells: () => spells(s, ui), inventory: () => inventory(s, ui), features: () => features(s, ui) } as Record<string, () => string>)[ui.tab]?.() ?? ''
+  const body = ({ character: () => phoneSkills(s), actions: () => actions(s, ui), spells: () => spells(s, ui), inventory: () => inventory(s, ui), features: () => features(s, ui, true) } as Record<string, () => string>)[ui.tab]?.() ?? ''
   return `${two ? ptabs(s, ui, skillsTab) : ''}<div id="panel" role="tabpanel" aria-labelledby="tab-${ui.tab}">${body}</div>`
 }

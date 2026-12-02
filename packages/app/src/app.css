@@ -293,7 +293,8 @@
   .fire .logs{stroke-width:2.1}
   .fire:hover,.fire:active{background:var(--ink);color:var(--paper)}
   .fire:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-  /* The Skills tab opens on the proficiency bonus */
+  /* The Skills tab opens on the proficiency bonus and initiative */
+  .rows.init{margin-bottom:18px}
   .pbonus{display:flex;align-items:baseline;gap:8px;margin:0 0 12px}
   .pbonus span{font-variant-caps:all-small-caps;letter-spacing:.08em;color:var(--muted)}
   .pbonus::after{content:"";flex:1;order:1;border-bottom:1px dotted var(--rule)}
