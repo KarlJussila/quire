@@ -146,8 +146,8 @@ export function restDialog(s: Sheet, ui: Ui): string {
   const r = ui.rest
   if (!r) return ''
   const tabs = s.rests.map((x) => x.id === r.id && x.key === r.key
-    ? `<button role="tab" aria-selected="true" class="on">${esc(x.label)}</button>`
-    : `<button role="tab" aria-selected="false" data-act="rest" data-id="${esc(x.id)}" data-k="${esc(x.key)}">${esc(x.label)}</button>`).join('')
+    ? `<button role="tab" aria-selected="true" class="on"><span>${esc(x.label)}</span></button>`
+    : `<button role="tab" aria-selected="false" data-act="rest" data-id="${esc(x.id)}" data-k="${esc(x.key)}"><span>${esc(x.label)}</span></button>`).join('')
   const pct = (n: number) => (r.hp.max ? Math.max(0, Math.min(100, (n / r.hp.max) * 100)) : 0)
   const low = Math.min(r.hp.was, r.hp.now), gain = r.hp.now - r.hp.was
   const hp = `<div class="rhp"><span class="k">Hit Points</span><span class="gauge"><i style="width:${pct(low)}%"></i>${gain > 0 ? `<i class="gain" style="width:${pct(r.hp.now) - pct(low)}%"></i>` : ''}</span>
