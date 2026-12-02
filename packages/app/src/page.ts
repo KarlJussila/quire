@@ -101,8 +101,11 @@ const profMark = (n: number) => { const [cls, title, art] = n >= 2 ? ['exp', 'Ex
   : ['', 'Not proficient', '<circle cx="5.5" cy="5.5" r="3.9" fill="none" stroke-width="1.2"/>']
   return `<svg class="pm ${cls}" viewBox="0 0 11 11" role="img" aria-label="${title}"><title>${title}</title>${art}</svg>` }
 const rows = (xs: [string, string][]) => xs.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="n">${b}</td></tr>`).join('')
-const skillTable = (s: Sheet) => {
-  const skills = s.skills.map((k) => `<tr class="${k.proficiency ? 'p' : ''}"><td class="pp">${profMark(k.proficiency)}</td><td${k.id in s.passives ? ` title="Passive ${esc(k.name)} ${num(s.passives[k.id])}"` : ''}>${esc(k.name)}</td><td class="ab">${esc(k.ability)}</td><td class="n">${rollBtn(k.roll, k.name)}</td></tr>`).join('')
+// On the phone initiative is listed with the skills, in its place by name: it acts like one, though no rule calls it
+// one. Nothing marks proficiency in it, so it has no mark, only its total.
+const skillTable = (s: Sheet, initiative = false) => {
+  const all = initiative ? [...s.skills, { id: 'initiative', name: 'Initiative', ability: s.initiativeAbility, roll: s.initiative, proficiency: undefined }].sort((a, b) => a.name.localeCompare(b.name)) : s.skills
+  const skills = all.map((k) => `<tr class="${k.proficiency ? 'p' : ''}"><td class="pp">${k.proficiency === undefined ? '' : profMark(k.proficiency)}</td><td${k.id in s.passives ? ` title="Passive ${esc(k.name)} ${num(s.passives[k.id])}"` : ''}>${esc(k.name)}</td><td class="ab">${esc(k.ability)}</td><td class="n">${rollBtn(k.roll, k.name)}</td></tr>`).join('')
   return `<h2>Skills</h2><table class="rows skills"><tbody>${skills}</tbody></table>`
 }
 const senseRows = (s: Sheet) => rows(s.senses.map((x) => [x.name, `${num(x.range)} ft`]))
@@ -445,8 +448,7 @@ const ptabs = (s: Sheet, ui: Ui, skills: boolean) => {
 }
 
 const phoneSkills = (s: Sheet) => `<p class="pbonus"><span>Proficiency Bonus</span><b>${typeof s.proficiencyBonus === 'number' ? signed(s.proficiencyBonus) : num(s.proficiencyBonus)}</b></p>
-  <p class="pbonus"><span>Initiative</span>${rollBtn(s.initiative, 'Initiative')}</p>
-  ${skillTable(s)}`
+  ${skillTable(s, true)}`
 
 export function phoneBody(s: Sheet, ui: Ui, two = false, skillsTab = true): string {
   const body = ({ character: () => phoneSkills(s), actions: () => actions(s, ui), spells: () => spells(s, ui), inventory: () => inventory(s, ui), features: () => features(s, ui, true) } as Record<string, () => string>)[ui.tab]?.() ?? ''

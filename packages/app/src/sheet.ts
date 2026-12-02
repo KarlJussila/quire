@@ -66,6 +66,8 @@ export interface Sheet {
   hp: { current: number; temp: number; max: number }
   ac: unknown
   initiative: RollView
+  /** The ability initiative is a check of, as the skills show theirs. */
+  initiativeAbility: string
   speeds: { name: string; speed: unknown }[]
   proficiencyBonus: unknown
   abilities: { id: string; name: string; abbr: string; score: unknown; mod: number; check: RollView; save: RollView; saveProficient: boolean }[]
@@ -478,13 +480,15 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   const items$ = out.items()
   const weight = Math.round(items$.reduce((n, i) => { const e = entity(i.id); const q = typeof i.carried.quantity === 'number' ? i.carried.quantity : 1; return n + (typeof e?.weight === 'number' ? e.weight * q : 0) }, 0) * 100) / 100
 
+  const dex = abilities.find((a) => a.id.startsWith('ability:dex'))
   const sheet: Sheet = {
     name: String(character.name ?? ''),
     ident: [`Level ${levels.total}`, character.species && nameOf(character.species.species), ...classes, character.background && nameOf(character.background.background)].filter(Boolean).join(' · '),
     level: levels.total,
     hp: { current: Number(hp.current ?? 0), temp: Number(hp.temp ?? 0), max: Number(hp.max ?? 0) },
     ac: out.read('ac'),
-    initiative: rollView(out.roll({ roll: 'roll:initiative', ability: abilities.find((a) => a.id.startsWith('ability:dex'))?.id ?? 'ability:dex' })),
+    initiative: rollView(out.roll({ roll: 'roll:initiative', ability: dex?.id ?? 'ability:dex' })),
+    initiativeAbility: dex?.abbr ?? 'DEX',
     speeds: Object.entries((out.read('speeds') ?? {}) as Record<string, O>).map(([m, s]) => ({ name: nameOf(m), speed: s.speed })),
     proficiencyBonus: out.read('proficiencyBonus'),
     abilities, skills,
