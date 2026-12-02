@@ -35,12 +35,14 @@ export function fitsPattern(value: Json, pattern: Json): boolean {
 }
 
 /** Adds two values: numbers add, time spans in the same unit add, anything else becomes a sum.
- *  {amount, upTo} adds without raising the number past `upTo`, or lowering one already above it. */
+ *  {amount, upTo} adds without passing `upTo`, or moving a number already past it: a raise stops at a maximum,
+ *  and a lowering (a negative amount) at a minimum. */
 function add(current: Json, by: Json): Json {
   if (plain(by) && 'upTo' in by) {
     const sum = add(current, by.amount)
-    if (typeof sum === 'number' && typeof current === 'number' && typeof by.upTo === 'number') return Math.max(current, Math.min(sum, by.upTo))
-    return { min: [sum, { max: [current ?? 0, by.upTo] }] }
+    const down = typeof by.amount === 'number' && by.amount < 0
+    if (typeof sum === 'number' && typeof current === 'number' && typeof by.upTo === 'number') return down ? Math.min(current, Math.max(sum, by.upTo)) : Math.max(current, Math.min(sum, by.upTo))
+    return down ? { max: [sum, { min: [current ?? 0, by.upTo] }] } : { min: [sum, { max: [current ?? 0, by.upTo] }] }
   }
   if (current === undefined) return by
   if (typeof current === 'number' && typeof by === 'number') return current + by

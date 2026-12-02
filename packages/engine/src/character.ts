@@ -573,7 +573,9 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     const mine = picksFor(carried, carried.item as string)
     const item = itemOf(carried.item as string, mine)
     if (!item) { skip(carried.item as string, "isn't in the loaded bundles (from inventory)"); continue }
-    gained.push({ id: item.id, from: 'inventory', entity: item, picks: mine, place: carried, carried, item })
+    const held: Gained = { id: item.id, from: 'inventory', entity: item, picks: mine, place: carried, carried, item }
+    gained.push(held)
+    for (const part of list(item.features)) grant(part, carried, held, item.id)
   }
   // A weapon one of the character's own activities creates is on the sheet as one carried: a Warlock's pact weapon.
   for (const g of [...gained]) {
@@ -1290,7 +1292,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         const capped = adds.filter(plain) as { amount: number; upTo: number }[]
         for (const a of capped.sort((x, y) => x.upTo - y.upTo)) {
           const now = (n as number | undefined) ?? 0
-          n = Math.max(now, Math.min(now + a.amount, a.upTo))
+          n = a.amount < 0 ? Math.min(now, Math.max(now + a.amount, a.upTo)) : Math.max(now, Math.min(now + a.amount, a.upTo))
         }
         for (const m of of('$multiply')) if (typeof n === 'number') n *= m as number
         for (const f of of('$atLeast')) n = n === undefined ? f : Math.max(n as number, f as number)

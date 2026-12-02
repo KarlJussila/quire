@@ -381,7 +381,7 @@ const PatchValueDecl = Type.Union([
   Obj({ $base: Value },
     'A starting value for a number that nothing stores: the proficiency bonus by level, 10 + Dexterity modifier as AC, 13 + Dexterity modifier under Mage Armor. Where several apply, or a value is stored too, the highest is the start, and every other operator works on it'),
   Obj({ $add: AddValue },
-    'Adds to a number, or to a time span: a ritual takes 10 minutes longer. With `upTo`, not past that number. A missing field counts as 0'),
+    'Adds to a number, or to a time span: a ritual takes 10 minutes longer. With `upTo`, not past that number: a maximum when adding, a minimum when the amount is negative (\"decreases by 2, to a minimum of 3\"). A missing field counts as 0'),
   Obj({ $subtract: Value }),
   Obj({ $multiply: Type.Number() }),
   Obj({ $atLeast: Value }, 'Raises the number to at least this: "you can attack twice, instead of once"'),

@@ -143,6 +143,8 @@ test('a patch edits numbers, time spans, and the list elements a pattern picks',
   assert.deepEqual(applyPatch(creature, pick), creature, 'an entry picked in play is left for play')
   assert.deepEqual(applyPatch({ str: 19, dex: 21, hp: 10 }, { str: { $add: { amount: 2, upTo: 20 } }, dex: { $add: { amount: 2, upTo: 20 } }, hp: { $subtract: 3 } }),
     { str: 20, dex: 21, hp: 7 }, 'a capped add stops at the cap and never lowers')
+  assert.deepEqual(applyPatch({ cha: 4, wis: 2 }, { cha: { $add: { amount: -2, upTo: 3 } }, wis: { $add: { amount: -2, upTo: 3 } } }),
+    { cha: 3, wis: 2 }, 'a capped lowering stops at the floor and never raises')
   assert.deepEqual(applyPatch({ times: 3 }, { times: { $atLeast: 2 } }), { times: 3 }, 'two Extra Attacks don\'t stack')
 })
 

@@ -137,6 +137,11 @@ Ring of Spell Storing's are the same with the slot level each takes up
 nothing to prepare from, and a second book holds its own spells. A pool that
 holds the same thing twice is reported.
 
+An item's `features` are gained while it's carried, like a species' or a
+feat's. Their choices are asked on the item's entry and stored in its
+`chosen`, so two copies of one item can be set up differently and each keeps
+its own picks.
+
 **A thing no book prices** (a keepsake, a letter, a trophy) is an inventory
 entry with a `name` and no `item`: `{"name": "Letter from a dead colleague"}`.
 It's listed with the character's items and has no rules. `items()` gives

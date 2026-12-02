@@ -24644,7 +24644,7 @@
                 }
               },
               "additionalProperties": false,
-              "description": "Adds to a number, or to a time span: a ritual takes 10 minutes longer. With `upTo`, not past that number. A missing field counts as 0"
+              "description": "Adds to a number, or to a time span: a ritual takes 10 minutes longer. With `upTo`, not past that number: a maximum when adding, a minimum when the amount is negative (\"decreases by 2, to a minimum of 3\"). A missing field counts as 0"
             },
             {
               "type": "object",

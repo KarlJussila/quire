@@ -114,7 +114,7 @@ in the patch body of a `change`. A field holds one operator:
 | Operator | Meaning | Example |
 |---|---|---|
 | `$add` | add; a negative number subtracts | `{set: {ac: {$add: 1}}}` |
-| `$add: {amount, upTo}` | a capped add: not past `upTo`, and never lowering a number already above it; `upTo: "maximum"` is the ability's maximum | an ASI's `{$add: {amount: 2, upTo: 20}}` |
+| `$add: {amount, upTo}` | a capped add: not past `upTo`, and never lowering a number already above it; with a negative amount `upTo` is a floor, and a number already below it is never raised; `upTo: "maximum"` is the ability's maximum | an ASI's `{$add: {amount: 2, upTo: 20}}` |
 | `$subtract` | subtract a Value | Uncanny Dodge's intercept, "reduce the damage by 1d10 + your level" |
 | `$multiply` | multiply | Slow's `{set: {speeds: {$where: true, speed: {$multiply: 0.5}}}}` |
 | `$atLeast` | a floor, or a setter that only helps | Barkskin's AC 16, a Belt of Giant Strength |
@@ -262,6 +262,8 @@ maximum 20" item comes out at 20.
   Clear Thought ("increases by 2, as does your maximum for that score") is
   `$add: 2`; Body and Mind ("your maximum for those scores is now 25") is
   `$atLeast: 25`.
+- A lowering takes a floor the same way: `{$add: {amount: -2, upTo: 3}}`
+  stops at 3 and leaves a score already below 3 alone.
 
 The ASI's "20" means "your maximum", so a Tome lets a later ASI reach 22.
 
