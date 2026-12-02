@@ -3,7 +3,7 @@
 // arranges what the engine and the loaded content say.
 
 import { resolve, scoreMethods, scoreCost, scoreProblems, type Catalog, type Character, type Choice, type WorkedOut, type Entity, type ScoreMethod } from '@quire/engine'
-import { oneOfEach, titled, plural, isLegacy, type Sheet } from './sheet.ts'
+import { oneOfEach, titled, plural, broadest, isLegacy, type Sheet } from './sheet.ts'
 
 type O = Record<string, unknown>
 const plain = (v: unknown): v is O => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -269,7 +269,7 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
     // A prerequisite (Piety 10) is tested as the character's own entities read it; the state isn't held yet.
     const self = out.gained[0]?.id
     const options: OptionView[] = oneOfEach(catalog, 'state').filter((e) => e.persists === true && typeof e.isA === 'string' && e.isA.startsWith('state:') && entity(e.isA))
-      .map((e) => ({ v: held.get(e.id) ?? e.id, name: String(e.name), on: held.has(e.id) ? 1 : 0, ok: e.requires === undefined || !self || out.holds(e.requires, self) !== false, group: plural(nameOf(String(e.isA))), ...aboutOf(e) }))
+      .map((e) => ({ v: held.get(e.id) ?? e.id, name: String(e.name), on: held.has(e.id) ? 1 : 0, ok: e.requires === undefined || !self || out.holds(e.requires, self) !== false, group: plural(nameOf(broadest(catalog, e.id))), ...aboutOf(e) }))
     if (!options.length) return []
     const pick: ChoiceView = { k: 'lasting', name: 'Effects', inner: false, options, counted: false, long: true, fixed: false,
       status: held.size ? '' : 'Optional', todo: false, problems: [] }

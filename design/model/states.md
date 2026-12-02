@@ -107,7 +107,7 @@ Thought". The schema only has to provide those parent names.
 diseases, and madness each have a parent state, and every member names it:
 
 - `state:charm/lucky-coin` has `isA: "state:charm"`, and
-  `state:curse/lycanthropy/werewolf` has `isA: "state:curse"`.
+  `state:curse/shield-of-missile-attraction` has `isA: "state:curse"`.
 - `state:disease/sewer-plague` has `isA: "state:disease"`, and
   `state:madness/short-term/...` works the same way.
 

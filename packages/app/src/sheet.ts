@@ -13,6 +13,13 @@ const SMALL = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'in', 'of', 'o
 /** A key's words, for a field or pool that has no entity to name it: "bonus-action" is "Bonus Action". */
 /** A family's name for several of it: Charm, Charms. */
 export const plural = (name: string) => /s$/.test(name) ? name : `${name}s`
+
+/** The broadest thing an id belongs to, by following `isA`: Simple Weapon up to Weapon, a werewolf's curse up to Curse. */
+export function broadest(catalog: Catalog, id: string): string {
+  let g = id
+  for (let i = 0; i < 10; i++) { const up = list(resolve(catalog, g)?.entity.isA)[0]; if (typeof up !== 'string') break; g = up }
+  return g
+}
 export const titled = (key: string) => key.replace(/^[a-z-]+:/, '').replace(/@\d{4}$/, '').split(/[-/]/).filter(Boolean)
   .map((w, i) => (i && SMALL.has(w) ? w : w[0].toUpperCase() + w.slice(1))).join(' ')
 export const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)
@@ -46,9 +53,8 @@ export function itemsToAdd(catalog: Catalog): ItemToAdd[] {
   const name = (id: unknown) => typeof id === 'string' ? String(resolve(catalog, id)?.entity.name ?? titled(id)) : ''
   const first = (x: unknown) => (Array.isArray(x) ? x[0] : x) as unknown
   const made = oneOfEach(catalog, 'item').map((e) => {
-    // Filed under its broadest group, by the groups' own `isA`: a Longsword under Weapon.
-    let g = first(e.group)
-    for (let i = 0; typeof g === 'string' && i < 10; i++) { const up = first(resolve(catalog, g)?.entity.isA); if (typeof up !== 'string') break; g = up }
+    // Filed under its broadest group: a Longsword under Weapon.
+    const g = typeof first(e.group) === 'string' ? broadest(catalog, first(e.group) as string) : undefined
     const cost = e.cost as { amount?: unknown; currency?: unknown } | undefined
     const price = cost && typeof cost.amount === 'number' ? `${cost.amount} ${String(resolve(catalog, String(cost.currency))?.entity.symbol ?? '').toUpperCase()}`.trim() : ''
     const note = [e.rarity ? name(e.rarity) : price, typeof e.weight === 'number' && e.weight ? `${e.weight} lb` : ''].filter(Boolean).join(' · ')
@@ -411,8 +417,8 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     const root = rootOf(g.id)
     const feat = kindOf(g.id) === 'feat'
     // A lasting effect is filed under its family's name (Charms, Curses), or under its own when it has none.
-    const family = lasting(root) ? entity(root)?.isA : undefined
-    const label = feat ? titled(`${kindOf(g.id)}s`) : typeof family === 'string' ? plural(nameOf(family)) : nameOf(root)
+    const family = lasting(root) ? broadest(catalog, root) : root
+    const label = feat ? titled(`${kindOf(g.id)}s`) : family !== root ? plural(nameOf(family)) : nameOf(root)
     const kind = feat ? label : lasting(root) ? 'Lasting Effects' : titled(kindOf(root))
     const group = groups.get(label) ?? groups.set(label, { kind, rows: [] }).get(label)!
     // A feature gained at several levels is one row, with each level; its name leaves out the level the book heads it with.
@@ -500,9 +506,9 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   const profGroups = new Map<string, string[]>()
   for (const id of Object.keys(prof)) {
     if (shownElsewhere.has(kindOf(id)) || !prof[id]) continue
-    // Under the broadest group it belongs to, by the groups' own `isA`: Simple Weapon and a Longsword under Weapon.
-    let g: string | undefined = kindOf(id) === 'group' ? id : list(entity(id)?.group).find((x): x is string => typeof x === 'string')
-    for (let i = 0; g && i < 10; i++) { const up = list(entity(g)?.isA)[0]; if (typeof up !== 'string') break; g = up }
+    // Under the broadest group it belongs to: Simple Weapon and a Longsword under Weapon.
+    const own = kindOf(id) === 'group' ? id : list(entity(id)?.group).find((x): x is string => typeof x === 'string')
+    const g = own && broadest(catalog, own)
     const label = g ? nameOf(g) : titled(kindOf(id))
     ;(profGroups.get(label) ?? profGroups.set(label, []).get(label)!).push(nameOf(id))
   }
