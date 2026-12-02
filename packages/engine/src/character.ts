@@ -344,13 +344,18 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
 
   /** Whether an entity passes a filter's `where`, by its own stored fields and groups. */
   /** A pattern with each bound that is a value worked out for the holder: "of a level you have spell slots for". */
+  let looseBounds = false
+  // The entity whose requirement is being tested, which doesn't count toward it.
+  let requiring: Entity | undefined
   const bounded = (pattern: unknown, holder: Gained | undefined): unknown => {
     if (!plain(pattern)) return pattern
     // A pick stands in for itself: "from the spell list you chose"
     const key = plain(pattern.choose) ? pattern.choose.key : typeof pattern.chosen === 'string' && Object.keys(pattern).length === 1 ? pattern.chosen : undefined
     if (typeof key === 'string' && holder) {
-      if (holder.picks[key] === undefined) throw new Unknown(`the pick "${key}", which isn't answered`)
-      return holder.picks[key]
+      if (holder.picks[key] !== undefined) return holder.picks[key]
+      // Listing a choice's options before the pick it depends on: any of that pick's options, so the rest of the filter still holds.
+      if (!looseBounds) throw new Unknown(`the pick "${key}", which isn't answered`)
+      return plain(pattern.choose) && list(pattern.choose.from).every((x) => typeof x === 'string') ? list(pattern.choose.from) : true
     }
     return Object.fromEntries(Object.entries(pattern).map(([k, v]) => [k,
       isBounds(pattern) && typeof v !== 'number' && holder ? candidateBound(v, holder) : bounded(v, holder)]))
@@ -419,8 +424,9 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       return list(e.activities).some((a) => plain(a) && activityFits(self, a, (where.activity as O).where, holder ?? self))
     }
     // "One you don't have yet" in a choice doesn't count what the choosing entity itself gave: a feat it was picked for.
-    if (where.has === 'candidate' && holder && Object.keys(where).length === 1 && !e.id.startsWith('spell:'))
-      return gained.some((g) => g.from !== holder.entity.id && (matches(e.id, g.id) || groupsOf(g.entity).has(e.id)))
+    if (where.has === 'candidate' && holder && Object.keys(where).length === 1)
+      return e.id.startsWith('spell:') ? spells().some((h) => h.from !== holder.id && (matches(e.id, h.spell) || matches(h.spell, e.id)))
+        : gained.some((g) => g.from !== holder.entity.id && (matches(e.id, g.id) || groupsOf(g.entity).has(e.id)))
     // A test of the character about the candidate: "a skill you are proficient in", "a spell you have".
     for (const k of ['proficient', 'has'])
       if (where[k] === 'candidate' && holder) return test({ ...where, [k]: e.id }, holder)
@@ -1053,6 +1059,12 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       return within(n, Object.fromEntries(BOUNDS.filter((b) => p[b] !== undefined).map((b) => [b, number(p[b], holder)])))
     }
     if ('has' in p && (p.chosen === undefined || plain(p.chosen)) && p.source === undefined) {
+      // A filter: a spell known that fits it, or anything gained of its kind that does.
+      if (plain(p.has) && typeof p.has.kind === 'string') {
+        const of = p.has
+        if (of.kind === 'spell') return spells().some((h) => { const e = resolve(catalog, h.spell)?.entity; return !!e && (of.where === undefined || candidateFits(e, of.where, holder)) })
+        return gained.some((g) => g.entity.id.startsWith(`${of.kind}:`) && (of.where === undefined || candidateFits(g.entity, of.where, holder)))
+      }
       const refs = list(p.has)
       if (refs.some((r) => typeof r !== 'string')) throw new Unknown('a test for something picked by a filter')
       // `chosen` narrows to one whose pick is this: a Hunter who chose Colossus Slayer. An unanswered pick is no pick.
@@ -1062,7 +1074,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       // A spell is had when some effect gives it or lets the character pick it: Agonizing Blast's Eldritch Blast.
       if (p.match === undefined && p.chosen === undefined && refs.some((r) => (r as string).startsWith('spell:'))
         && spells().some((h) => refs.some((r) => matches(r as string, h.spell) || matches(h.spell, r as string)))) return true
-      return gained.some((g) => picked(g) && (p.match === undefined || (g.from === 'inventory' && fitsPattern(g.carried, p.match)))
+      return gained.some((g) => g.entity !== requiring && picked(g) && (p.match === undefined || (g.from === 'inventory' && fitsPattern(g.carried, p.match)))
         && refs.some((r) => r === 'this' ? (holder.carried ? g.carried === holder.carried && g.from === 'inventory' : g.entity === holder.entity && g.from === holder.from)
           : matches(r as string, g.id) || groupsOf(g.entity).has(r as string)))
     }
@@ -1624,13 +1636,19 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     return out
   }
 
+  // What gives the grants whose condition is being tested: "unless you already know it" asks about spells from elsewhere.
+  const testing = new Set<Gained>()
   const spells = (): SpellHeld[] => {
     const out: SpellHeld[] = []
     // "When you have them prepared" holds of each spell, so it is settled once every other source is in: Spell Mastery.
     const whilePrepared: [Gained, O][] = []
     const access = (g: Gained, effect: O, only?: Set<string>) => {
+      if (testing.has(g)) return
       try {
-        if (effect.when !== undefined && !only && !test(effect.when, g)) return
+        if (effect.when !== undefined && !only) {
+          testing.add(g)
+          try { if (!test(effect.when, g)) return } finally { testing.delete(g) }
+        }
         // A list of spells or picks, or one pick by its key (Magical Secrets' {chosen}); a filter alone is every spell it fits.
         const entries = Array.isArray(effect.spells) ? effect.spells : plain(effect.spells) && 'chosen' in effect.spells ? [effect.spells] : undefined
         if (!entries) throw new Unknown('every spell a test picks')
@@ -1762,7 +1780,11 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   const choicesIn = (v: unknown, g: Gained) => {
     if (Array.isArray(v)) v.forEach((x) => choicesIn(x, g))
     else if (plain(v)) {
-      if (plain(v.choose) && typeof v.choose.key === 'string') asked.push({ g, choose: v.choose })
+      if (plain(v.choose) && typeof v.choose.key === 'string') {
+        // A pick its options depend on comes first: the spell list before the cantrips from it.
+        for (const f of list(v.choose.from)) if (plain(f) && f.where !== undefined) choicesIn(f.where, g)
+        asked.push({ g, choose: v.choose })
+      }
       // A choice inside a step is made each time the step runs, so the character records none: which Cunning Strike options to use on this hit.
       for (const [k, x] of Object.entries(v)) if (k !== 'outcomes' && k !== 'step') choicesIn(x, g)
     }
@@ -1802,13 +1824,19 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     return whole ? kit : undefined
   }
   for (const g of outfitters) outfit(g, true)
-  // What a feat, invocation, or other picked entity requires is tested against the character as it stands now.
+  // What a feat, invocation, or other picked entity requires is tested against the character as it stands now, less
+  // the entity itself: a feat that requires "no other feat of this group".
+  const requires = (needs: unknown, g: Gained): boolean => {
+    const was = requiring
+    requiring = g.entity
+    try { return test(needs, g) } finally { requiring = was }
+  }
   // A class's requirement is for multiclassing: it applies once the character has levels in more than one.
   const several = Object.keys(character.classes).length > 1
   for (const g of gained) {
     const needs = g.entity.requires ?? (several && plain(g.entity.multiclass) ? g.entity.multiclass.requires : undefined)
     if (needs === undefined) continue
-    try { if (!test(needs, g)) picks.push({ id: g.id, message: "is picked, and the character doesn't meet what it requires" }) }
+    try { if (!requires(needs, g)) picks.push({ id: g.id, message: "is picked, and the character doesn't meet what it requires" }) }
     catch (e) { if (!(e instanceof Unknown)) throw e; skip(g.id, `what it requires needs ${e.message}`) }
   }
   // A feat or option is taken once unless it says it can be taken again: a picked one the character already has.
@@ -1948,7 +1976,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     if (entity.repeatable !== true && (holding().get(entity) ?? []).some((x) => !x.carried && byPick.get(x) !== g)) return false
     const needs = entity.requires
     if (needs === undefined) return true
-    try { return test(needs, { id: entity.id, from: g.id, entity, picks: {} }) } catch (e) { if (!(e instanceof Unknown)) throw e; return true }
+    try { return requires(needs, { id: entity.id, from: g.id, entity, picks: {} }) } catch (e) { if (!(e instanceof Unknown)) throw e; return true }
   }
   const choices = (): Choice[] => offered.map(({ g, choose, problems, count, store }) => {
     const options: Choice['options'] = []
@@ -1964,7 +1992,9 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         else if (f.startsWith('group:')) groupMembers(f).forEach(add)
         else options.push({ id: f, name: f, ok: true })
       } else if (plain(f) && typeof f.kind === 'string') {
-        for (const e of ofKind(f.kind)) { try { if (f.where === undefined || candidateFits(e, f.where, g)) add(e) } catch (x) { if (!(x instanceof Unknown)) throw x; add(e) } }
+        const fits = (e: Entity) => f.where === undefined || candidateFits(e, f.where, g)
+        const loosely = (e: Entity) => { looseBounds = true; try { return fits(e) } finally { looseBounds = false } }
+        for (const e of ofKind(f.kind)) { try { if (fits(e)) add(e) } catch (x) { if (!(x instanceof Unknown)) throw x; try { if (loosely(e)) add(e) } catch (y) { if (!(y instanceof Unknown)) throw y; add(e) } } }
       } else if (plain(f) && typeof f.name === 'string') options.push({ name: f.name, ok: true })
     }
     const key = choose.key as string

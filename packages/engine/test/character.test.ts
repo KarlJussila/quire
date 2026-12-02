@@ -352,6 +352,11 @@ test("a spell's attack with any weapon of a kind is each such carried weapon's a
   assert.ok(line('Longsword: Ringing Strike (Versatile)'), 'the two-handed form too')
 })
 
+test('a spell granted unless the character already knows it asks about the other spells only', () => {
+  const known = (c: ReturnType<typeof brewFighter>) => c.spells().map((h) => h.spell)
+  assert.ok(known(brewFighter()).includes('spell:ringing-strike') && !known(brewFighter()).includes('spell:light'))
+})
+
 test('pools list what declares them and how they come back, and a pool with a start begins there', () => {
   const pool = (key: string) => out.pools().find((p) => p.key === key)
   assert.deepEqual(pool('spell-slot-1')?.group, 'spell-slots')

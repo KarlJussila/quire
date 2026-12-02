@@ -108,15 +108,45 @@
     {
       "category": "choice",
       "name": "Each repeat of Repelling Blast must choose a different eligible cantrip."
-    },
-    {
-      "category": "content-dependency",
-      "name": "The eligible cantrip filter needs typed attack and damage outcomes on the Warlock cantrips."
     }
   ],
   "requires": {
-    "compare": "levels.class:warlock",
-    "atLeast": 2
+    "all": [
+      {
+        "compare": "levels.class:warlock",
+        "atLeast": 2
+      },
+      {
+        "has": {
+          "kind": "spell",
+          "where": {
+            "all": [
+              {
+                "match": {
+                  "level": 0,
+                  "lists": "class:warlock"
+                }
+              },
+              {
+                "activity": {
+                  "kind": "activity",
+                  "where": {
+                    "match": {
+                      "delivery": {
+                        "attack": true
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "dealsDamage": true
+              }
+            ]
+          }
+        }
+      }
+    ]
   },
   "repeatable": true
 }

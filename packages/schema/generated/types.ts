@@ -119,10 +119,10 @@ match: {
 } | {
 class: string
 } | {
-/**
- * A flat id: kind:key
- */
-has: string
+has: (string | {
+kind: ("ability" | "skill" | "language" | "tool" | "feat" | "feature" | "spell" | "item" | "species" | "background" | "class" | "subclass" | "creature" | "damage-type" | "weapon-mastery" | "group" | "movement-mode" | "state" | "condition" | "activity")
+where?: Predicate
+})
 chosen?: {
 /**
  * This interface was referenced by `undefined`'s JSON-Schema definition

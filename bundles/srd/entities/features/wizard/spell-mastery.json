@@ -29,7 +29,7 @@
                       }
                     },
                     {
-                      "has": "candidate"
+                      "stored": "spellbook"
                     }
                   ]
                 }
@@ -53,7 +53,7 @@
                       }
                     },
                     {
-                      "has": "candidate"
+                      "stored": "spellbook"
                     }
                   ]
                 }

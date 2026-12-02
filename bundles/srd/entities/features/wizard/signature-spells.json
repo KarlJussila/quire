@@ -30,7 +30,7 @@
                       }
                     },
                     {
-                      "has": "candidate"
+                      "stored": "spellbook"
                     }
                   ]
                 }

@@ -170,11 +170,11 @@ const PredicateDecl = Type.Union([
 
   // Build
   Obj({ class: Type.Union([ClassRef, SubclassRef]) }, 'Has a level in this class, or has this subclass. A level threshold is a `compare`: {compare: "levels.class:cleric", atLeast: 3}'),
-  Obj({ has: AnyId,
+  Obj({ has: Type.Union([AnyId, Pick]),
     chosen: Opt(KeyedBy('^[a-z0-9][a-z0-9-]*$', Type.Union([OneOrMany(AnyId), Type.String({ minLength: 1, description: 'The name of a named option: "Potent Spellcasting"' })]))),
     match: Opt(Type.Record(Type.String(), Type.Unknown(), { minProperties: 1 })),
     source: Opt(Role) },
-    'Has a feature, feat, spell known, item, background, species, state, or condition (a subspecies counts as its parent, and a species as any it `countsAs`). A group id: has anything in that group, as "a Spellcasting or Pact Magic feature". `chosen`: with these picks made in its choices, by key: Draconic Ancestry with the red dragon picked. `match`: for an item, how it is carried, by the fields a saved character keeps on the item (`worn`, `held`, `attuned`): wearing armor is {has: "group:armor", match: {worn: true}}, attuned to and holding this item {has: "this", match: {attuned: true, held: true}}; with no `match`, carrying it at all. `source`: for a state, the role that applied it: "a creature grappled by you" is {has: "condition:grappled", source: "self"}. In a choice filter, `candidate` is the option being considered.'),
+    'Has a feature, feat, spell known, item, background, species, state, or condition (a subspecies counts as its parent, and a species as any it `countsAs`). A group id: has anything in that group, as "a Spellcasting or Pact Magic feature". A filter: has one of that kind that matches it, as "a Warlock cantrip that deals damage" ({has: {kind: spell, where: …}}). `chosen`: with these picks made in its choices, by key: Draconic Ancestry with the red dragon picked. `match`: for an item, how it is carried, by the fields a saved character keeps on the item (`worn`, `held`, `attuned`): wearing armor is {has: "group:armor", match: {worn: true}}, attuned to and holding this item {has: "this", match: {attuned: true, held: true}}; with no `match`, carrying it at all. `source`: for a state, the role that applied it: "a creature grappled by you" is {has: "condition:grappled", source: "self"}. In a choice filter, `candidate` is the option being considered.'),
   Obj({ lowers: Type.Array(Ref('Path'), { minItems: 1 }) },
     'A state whose effects lower one of these fields: a long rest ends {kind: state, where: {lowers: ["hp.max"]}}, the states reducing your hit point maximum'),
   Obj({ group: GroupRef, for: Opt(Type.Union([ClassRef, SubclassRef])) },

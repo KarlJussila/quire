@@ -218,6 +218,29 @@ test('a new class is open when its multiclass requirement and every current clas
   assert.ok(!workOut(srd, sharp).canAddLevel('class:monk'))
 })
 
+test('a choice whose options depend on another pick comes after it, and before that pick lists what the rest of its filter allows', () => {
+  const srd = load(['core', 'srd24'])
+  let c = setOrigin(newCharacter(srd, 'Test', ['core', 'srd24']), 'species', 'species:human@2024')
+  c = answer(c, workOut(srd, c).choices().find((x) => x.options.some((o) => o.id === 'feat:magic-initiate'))!, 'feat:magic-initiate')
+  const keys = workOut(srd, c).choices().map((x) => x.key)
+  assert.ok(keys.indexOf('class') < keys.indexOf('cantrips'))
+  const cantrips = workOut(srd, c).choices().find((x) => x.key === 'cantrips')!
+  assert.ok(cantrips.options.length > 0 && cantrips.options.every((o) => (srd.entries.get(o.id!)?.entity.level ?? 0) === 0))
+})
+
+test('a prerequisite can ask for something that fits a filter: a Warlock cantrip that deals damage', () => {
+  const srd = load(['core', 'srd24'])
+  const blank = newCharacter(srd, 'Test', ['core', 'srd24'])
+  let c = addLevel(blank, 'class:warlock', levelHp(srd, blank, 'class:warlock'))
+  c = addLevel(c, 'class:warlock', 5)
+  const spear = (cantrips: string[]) => {
+    const x = answer(c, workOut(srd, c).choices().find((ch) => ch.key === 'cantrips' && ch.id.includes('warlock'))!, cantrips)
+    return workOut(srd, x).choices().find((ch) => ch.options.some((o) => o.id === 'feature:warlock/eldritch-spear'))!.options.find((o) => o.id === 'feature:warlock/eldritch-spear')!.ok
+  }
+  assert.equal(spear(['spell:mage-hand', 'spell:prestidigitation']), false)
+  assert.equal(spear(['spell:eldritch-blast', 'spell:mage-hand']), true)
+})
+
 test('items keep their inventory entry\'s place, and a thing carried by its name alone is listed', () => {
   let c = addItem(structuredClone(ilsa), { item: 'item:no-such-thing' })
   c = addItem(c, { name: 'Letter from a dead colleague' })

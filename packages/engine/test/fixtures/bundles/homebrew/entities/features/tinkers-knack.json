@@ -5,7 +5,7 @@
     "book": "homebrew"
   },
   "text": {
-    "plain": "You are proficient with smith's tools, and your proficiency bonus is doubled for any ability check you make with a tool you are proficient with. You also know the Ringing Strike cantrip; Intelligence is your spellcasting ability for it."
+    "plain": "You are proficient with smith's tools, and your proficiency bonus is doubled for any ability check you make with a tool you are proficient with. You also know the Ringing Strike cantrip; Intelligence is your spellcasting ability for it. If you already know Ringing Strike, you learn Light instead."
   },
   "effects": [
     {
@@ -40,7 +40,24 @@
       ],
       "how": "known",
       "counts": false,
-      "ability": "ability:int"
+      "ability": "ability:int",
+      "when": {
+        "not": {
+          "has": "spell:ringing-strike"
+        }
+      }
+    },
+    {
+      "type": "spell-access",
+      "spells": [
+        "spell:light"
+      ],
+      "how": "known",
+      "counts": false,
+      "ability": "ability:int",
+      "when": {
+        "has": "spell:ringing-strike"
+      }
     }
   ]
 }

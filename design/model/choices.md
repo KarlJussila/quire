@@ -175,8 +175,20 @@ earlier pick: `{has: "feature:ranger/favored-enemy", chosen: {"enemy-1":
 "creature-type:humanoid"}}` asks for two humanoid races only of a Ranger who
 chose humanoids. A species with several sizes (`size: ["size:medium", "size:small"]`) offers
 a choice of one, answered under the species with the key `size`.
+A choice whose options depend on another pick (Magic Initiate's cantrips,
+from the spell list it picks) is offered after that pick, and until it is
+answered, its options are what the rest of its filter allows from any of
+that pick's options: cantrips from the three lists. In a choice's filter,
+"one you have" or "one you're proficient in" leaves out what the choosing
+entity gives, so a pick doesn't rule itself out.
 What a picked entity `requires` is tested against the character as it
-stands: a Warlock with Agonizing Blast and no Eldritch Blast is reported.
+stands, without the entity itself: a Warlock with Agonizing Blast and no
+Eldritch Blast is reported, and a feat that requires "no other feat of this
+group" doesn't count itself. A requirement can ask for something
+that fits a filter: the 2024 invocations' "a Warlock cantrip that deals
+damage" is `{has: {kind: "spell", where: …}}`. A grant whose `when` asks
+what the character has ("you learn Minor Illusion unless you already know
+it") is tested without what its own entity gives.
 A class's `multiclass.requires` is tested once the character has levels in
 more than one class. Before a level is added, `canAddLevel(class)` on the
 worked-out character says whether it may be: a class it has, a first class,

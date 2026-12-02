@@ -11,8 +11,30 @@
   },
   "group": "group:eldritch-invocation",
   "requires": {
-    "compare": "levels.class:warlock",
-    "atLeast": 2
+    "all": [
+      {
+        "compare": "levels.class:warlock",
+        "atLeast": 2
+      },
+      {
+        "has": {
+          "kind": "spell",
+          "where": {
+            "all": [
+              {
+                "match": {
+                  "level": 0,
+                  "lists": "class:warlock"
+                }
+              },
+              {
+                "dealsDamage": true
+              }
+            ]
+          }
+        }
+      }
+    ]
   },
   "repeatable": true,
   "effects": [
@@ -92,12 +114,6 @@
           }
         }
       }
-    }
-  ],
-  "gaps": [
-    {
-      "category": "content-dependency",
-      "name": "The damaging-cantrip selector depends on the Warlock cantrips’ damage outcomes, which are not transcribed yet."
     }
   ]
 }
