@@ -162,6 +162,8 @@ const withHp = (c: Character, change: (c: Character) => Character): Character =>
   else if (hp.current > after) next.hp = { ...hp, current: after }
   return next
 }
+const levelHpTo = (cls: string, i: number, n: number, message?: string) =>
+  edit((c) => withHp(c, (x) => { x.classes[cls][i].hp = n; return x }), message)
 const nameOfClass = (cls: string) => choiceList?.addable.find((x) => x.id === cls)?.name ?? titled(cls)
 function addClassLevel(cls: string) {
   const n = (character.classes[cls]?.length ?? 0) + 1
@@ -372,6 +374,8 @@ document.addEventListener('click', (e) => {
     case 'arr': arrayScore(d.ab!, Number(d.v)); break
     case 'score': setScore(d.ab!, Number(d.n)); break
     case 'rollScore': { const m = choiceList?.scores.method; if (m?.roll) setScore(d.ab!, rollScore(m)); break }
+    case 'hpRoll': { const n = rollDice(`1d${d.n}`); levelHpTo(d.cls!, Number(d.i), n, `Rolled ${n}`); break }
+    case 'hpTake': levelHpTo(d.cls!, Number(d.i), Number(d.n)); break
     case 'addLevel': addClassLevel(d.cls!); break
     case 'dropLevel': { const n = character.classes[d.cls!]?.length ?? 0; edit((c) => withHp(c, (x) => removeLevel(x, d.cls!)), `${nameOfClass(d.cls!)} ${n} removed`); break }
     case 'takeEq': takeEquipment(d.k!); break
@@ -387,7 +391,7 @@ document.addEventListener('change', (e) => {
   if (t.dataset.score) setScore(t.dataset.score, Number(t.value))
   if (t.dataset.hp) {
     const [cls, i] = t.dataset.hp.split('|'), n = Math.floor(Number(t.value))
-    if (n >= 1) edit((c) => withHp(c, (x) => { x.classes[cls][Number(i)].hp = n; return x }))
+    if (n >= 1) levelHpTo(cls, Number(i), n)
   }
   if (t.dataset.cur) { const id = t.dataset.cur, n = Math.max(0, Math.floor(Number(t.value) || 0)); edit((c) => { const cur = { ...(c.currency as Record<string, number> | undefined) }; if (n) cur[id] = n; else delete cur[id]; c.currency = cur; if (!Object.keys(cur).length) delete c.currency; return c }) }
 })

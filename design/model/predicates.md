@@ -57,7 +57,7 @@ critical hit, which is also a success), `attack`, `spell`, `slot`, and
   throws against poison" is `{event: "event:roll-made", by: "self", match:
   {roll: "roll:save", against: {sourceType: "source-type:poison"}}}`, and
   "saves against being cursed" is `against: {state: "state:curse"}`.
-- A use's `spent` is what it spent: Bewitching Magic's "using an action and
+- A use's `spent` is what it spent: a feature that triggers on "using an action and
   a spell slot" is `match: {spent: ["action", "spell-slots"]}` on
   `event:activity-used`.
 

@@ -160,7 +160,7 @@ and `set` says how, in the patch grammar of patch files
   and, on the spell itself, `{"components": {"verbal": {"$delete": true},
   "somatic": {"$delete": true}}}`.
 - Doing without a spell's component changes the spell, as Telekinetic
-  does: Improved Illusions (2024) is `{"of": {"kind": "spell", "where":
+  does: a 2024 illusionist feature that drops verbal components is `{"of": {"kind": "spell", "where":
   {"match": {"school": "spell-school:illusion"}}}, "set": {"components":
   {"verbal": {"$delete": true}}}}`. Armor without its drawbacks changes
   the armor: Mithral Armor is `{"of": "this", "set": {"armor": {"strength":

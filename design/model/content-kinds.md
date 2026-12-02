@@ -165,9 +165,9 @@ interface Item extends Entity {
   gets it: on a hit with a weapon that names this mastery, when the weapon
   is one the attacker has mastered (`{compare: "masteries.{attack.item}",
   equals: true}`), it runs the activity. A feature that gives the property
-  some other way runs the activity itself, as Battering Roots runs Push or
-  Topple. A weapon names its mastery, and the 2024 Weapon Mastery feature
-  is a choice of weapons.
+  some other way runs the activity itself, as a subclass feature that
+  pushes or topples on a hit runs Push or Topple. A weapon names its
+  mastery, and the 2024 Weapon Mastery feature is a choice of weapons.
 - **Cursed items** apply a curse state on attunement ([states.md](states.md) "Permanent
   changes").
 - **The base item** is the mundane item a magic item is made from. It

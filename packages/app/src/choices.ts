@@ -49,7 +49,7 @@ export interface ChoiceView {
   /** Starting equipment the picks give, ready to put in the inventory. */
   take?: string
 }
-export interface LevelView { cls: string; index: number; level: number; hp: number | string; die: string; first: boolean; last: boolean; choices: ChoiceView[] }
+export interface LevelView { cls: string; index: number; level: number; hp: number | string; die: string; sides?: number; fixed?: number; first: boolean; last: boolean; choices: ChoiceView[] }
 export interface ScoreRow { id: string; name: string; base: number; total: unknown; mod: number; bonus: number; cost?: number }
 export interface ChoicesView {
   name: string
@@ -124,7 +124,8 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
       picks.set(v, (picks.get(v) ?? 0) + n)
     }
     picksByChoice.set(k, picks)
-    const options: OptionView[] = ch.options.map((o) => {
+    // Options the character can't take aren't offered; one already picked still shows, so it can be taken back.
+    const options: OptionView[] = ch.options.filter((o) => o.ok || picks.has(o.id ?? o.name)).map((o) => {
       const v = o.id ?? o.name, e = o.id ? entity(o.id) : undefined
       const of = named.find((n) => n.name === o.name)?.of
       return { v, name: o.name, on: picks.get(v) ?? 0, ok: o.ok, ...aboutOf(e), ...spellNote(e), ...of !== undefined && { text: contents(of) } }
@@ -194,9 +195,11 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
 
   const classes = Object.entries(c.classes).map(([cls, levels]) => {
     const e = entity(cls)
-    const sides = entity(String(e?.hitDie ?? ''))?.sides
-    const die = typeof sides === 'number' ? `d${sides}` : ''
-    return { id: cls, name: nameOf(cls), die, levels: levels.map((lv, i) => ({ cls, index: i, level: i + 1, hp: lv.hp, die,
+    const hitDie = entity(String(e?.hitDie ?? ''))
+    const sides = typeof hitDie?.sides === 'number' ? hitDie.sides : undefined
+    const die = sides ? `d${sides}` : ''
+    const fixed = typeof hitDie?.fixed === 'number' ? hitDie.fixed : undefined
+    return { id: cls, name: nameOf(cls), die, levels: levels.map((lv, i) => ({ cls, index: i, level: i + 1, hp: lv.hp, die, sides, fixed,
       first: cls === c.firstClass && i === 0, last: i === levels.length - 1,
       choices: ordered(rest.filter((ch) => at(placeOf(ch), 'classes', cls, i))) })) }
   })

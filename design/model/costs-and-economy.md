@@ -159,7 +159,7 @@ A cost names the group to spend any slot: `{resource: "spell-slots"}`. Since
 the group holds both kinds, a Warlock slot can pay for a Wizard spell and the
 other way round, which is the multiclassing rule. A narrower cost is a
 filter over pools, whose `match` reads the `resource` effect's fields:
-"a spell slot of level 2 or higher" (Moonlight Step) is `{resource: {kind:
+"a spell slot of level 2 or higher" (a 2024 Druid subclass feature) is `{resource: {kind:
 "pool", where: {match: {group: "spell-slots", values: {level: {atLeast:
 2}}}}}}`, "a level 5 spell slot" (Holy Nimbus) matches `level: 5`, and "a
 Warlock spell slot" (Minions of Chaos) is `{resource: "pact-slots"}`.
