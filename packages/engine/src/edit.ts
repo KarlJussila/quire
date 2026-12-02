@@ -3,6 +3,7 @@
 
 import type { Character, Choice } from './character.ts'
 import { resolve, type Catalog } from './load.ts'
+import { CHARACTER_FORMAT } from '@quire/schema'
 import type { Roller } from './play.ts'
 
 type O = Record<string, unknown>
@@ -56,6 +57,21 @@ export function answer(c: Character, choice: Pick<Choice, 'at' | 'key' | 'needs'
 /** The ids a pick names. */
 const idsIn = (p: Picked | undefined): string[] => p === undefined ? []
   : typeof p === 'object' && !Array.isArray(p) ? Object.keys(p) : [p].flat().filter((x): x is string => typeof x === 'string')
+
+/** A new character built with `bundles`: no species, background, or class yet, and a 10 in each ability the loaded rules have. */
+export function newCharacter(catalog: Catalog, name: string, bundles: string[]): Character {
+  const abilities: Record<string, number> = {}
+  for (const { entity } of catalog.entries.values()) if (entity.id.startsWith('ability:')) abilities[entity.id.replace(/@\d{4}$/, '')] = 10
+  return { format: CHARACTER_FORMAT, id: crypto.randomUUID(), name, bundles, abilities, classes: {}, hp: { current: 0 } } as Character
+}
+
+/** Sets the species or background, or clears it with `undefined`. The picks made for the one before go with it. */
+export function setOrigin(c: Character, what: 'species' | 'background', id: string | undefined): Character {
+  const out = copy(c)
+  if (id === undefined) delete out[what]
+  else if ((out[what] as O | undefined)?.[what] !== id) (out as O)[what] = { [what]: id }
+  return out
+}
 
 /** Adds a level in a class, with the hit points its Hit Die gave. A character's first level makes it the first class. */
 export function addLevel(c: Character, cls: string, hp: number): Character {

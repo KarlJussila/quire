@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { load as loadDirs } from '../src/files.ts'
-import { workOut, addLevel, levelHp, addItem, answer, changeItem, readCharacter, removeLevel, scoreMethods, rollScore, scoreCost, type Character } from '../src/index.ts'
+import { workOut, addLevel, levelHp, newCharacter, setOrigin, addItem, answer, changeItem, readCharacter, removeLevel, scoreMethods, rollScore, scoreCost, type Character } from '../src/index.ts'
 import { bundleDir } from '../scripts/bundles.ts'
 import { build } from '../scripts/build.ts'
 
@@ -186,4 +186,15 @@ test('a new level\'s hit points: the Hit Die\'s most at first level, then its fi
   assert.equal(levelHp(catalog, none, 'class:wizard@2024'), 6)
   assert.equal(levelHp(catalog, ilsa, 'class:fighter@2024'), 6)
   assert.equal(levelHp(catalog, ilsa, 'class:wizard@2024', (dice) => (assert.equal(dice, '1d6'), 3)), 3)
+})
+
+test('a new character reads with no problems, and a new species or background drops the old one\'s picks', () => {
+  const fresh = newCharacter(catalog, 'New', ilsa.bundles as string[])
+  assert.deepEqual(readCharacter(catalog, fresh).problems, [])
+  assert.equal(Object.keys(fresh.abilities).length, 6)
+  const sage = ilsa.background as { background: string; chosen?: unknown }
+  assert.ok(sage.chosen)
+  assert.deepEqual(setOrigin(ilsa, 'background', sage.background).background, ilsa.background)
+  assert.deepEqual(setOrigin(ilsa, 'background', 'background:acolyte@2024').background, { background: 'background:acolyte@2024' })
+  assert.equal(setOrigin(ilsa, 'species', undefined).species, undefined)
 })

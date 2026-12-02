@@ -267,10 +267,13 @@ value instead.
   table: a level adds an entry to its class in `classes`, a pick answers a choice,
   play changes hit points, spent pools, states, inventory, currency, and the
   optional rules' entries. Each change is a plain edit that returns a new
-  character (`packages/engine/src/edit.ts`): `answer` a choice the
-  worked-out character offers ([choices.md](choices.md), "The choices a
-  builder reads"), `addLevel` (with `levelHp` for its hit points) and
-  `removeLevel`, `addItem`, and `changeItem`.
+  character (`packages/engine/src/edit.ts`): `newCharacter`, with every
+  ability the loaded rules define at 10 and nothing else chosen;
+  `setOrigin`, which sets or clears the species or background and drops the
+  old one's picks; `answer` a choice the worked-out character offers
+  ([choices.md](choices.md), "The choices a builder reads"); `addLevel`
+  (with `levelHp` for its hit points) and `removeLevel`; `addItem`; and
+  `changeItem`.
 - **Play** (`packages/engine/src/play.ts`): what happens to the character
   as the game goes on, from the rules' data, so a sheet only asks for it.
   `happen(catalog, character, {event, ...fields})` answers an event about
