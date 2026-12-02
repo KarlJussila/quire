@@ -136,18 +136,21 @@ const setLevel = (id: string, n: number) => edit((c) => {
 // Choices: the builder's edits, each through the engine's own ----------------------------------------
 type Picked = NonNullable<Parameters<typeof answer>[2]>
 /** A tap on an option: a choice of one takes it (or clears it, tapped again); a choice of several adds or takes it away;
- *  one picked more than once (an ability score's +2) counts up to what the choice allows, then starts again. */
+ *  one picked more than once (an ability score's +2, an option that can be learned again) counts up to what the
+ *  choice allows, then starts again. */
 function choose(k: string, v: string) {
   const ch = choiceList?.choiceOf.get(k)
   if (!ch) return
   const many = (ch.count?.atMost ?? 2) > 1
   const was = choiceList!.picksOf.get(k) ?? new Map<string, number>()
   let now: Picked | undefined
-  if (ch.each && ch.each > 1) {
+  const each = ch.each && ch.each > 1 ? ch.each : undefined
+  if (each || ch.options.some((o) => o.repeatable)) {
     const counts: Record<string, number> = Object.fromEntries(was)
     const total = Object.values(counts).reduce((a, b) => a + b, 0)
     const n = counts[v] ?? 0
-    if (n < ch.each && (ch.count?.atMost === undefined || total < ch.count.atMost)) counts[v] = n + 1
+    const most = each ?? (ch.options.find((o) => (o.id ?? o.name) === v)?.repeatable ? Infinity : 1)
+    if (n < most && (ch.count?.atMost === undefined || total < ch.count.atMost)) counts[v] = n + 1
     else delete counts[v]
     now = Object.keys(counts).length ? counts : undefined
   } else if (!many) now = was.has(v) ? undefined : v

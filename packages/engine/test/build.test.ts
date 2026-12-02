@@ -61,6 +61,24 @@ test('a feat is picked once, unless it can be taken more than once', () => {
   assert.ok(workOut(catalog, twice).picks.some((p) => p.message === "is picked again, and isn't one that can be taken more than once"))
 })
 
+test('a repeatable option picked twice in one choice asks its own choice twice', () => {
+  const src = { book: 'srd24' }
+  let cat = withEntity(catalog, 'srd24', { id: 'feature:workshop/copy', name: 'Copy', source: src, group: 'group:workshop-knack', repeatable: true,
+    effects: [{ type: 'record', pick: { choose: { key: 'item', name: 'Copied Item', from: ['item:rope', 'item:lamp', 'item:mirror'] } } }] } as Entity)
+  cat = withEntity(cat, 'srd24', { id: 'feature:workshop/mend', name: 'Mend', source: src, group: 'group:workshop-knack' } as Entity)
+  cat = withEntity(cat, 'srd24', { id: 'state:workshop', name: 'Workshop', source: src, persists: true,
+    features: [{ choose: { key: 'knacks', name: 'Knacks', count: 3, from: ['group:workshop-knack'] } }] } as Entity)
+  const knacks = { 'feature:workshop/copy': 2, 'feature:workshop/mend': 1 }
+  const c: Character = { ...ilsa, states: [{ state: 'state:workshop', chosen: { 'state:workshop': { knacks } } }] }
+  const out = workOut(cat, c)
+  const offered = out.choices().find((x) => x.key === 'knacks')!
+  assert.deepEqual(offered.options.map((o) => [o.id, o.repeatable]), [['feature:workshop/copy', true], ['feature:workshop/mend', undefined]])
+  assert.deepEqual(out.choices().find((x) => x.key === 'item')!.count, { atLeast: 2, atMost: 2 })
+  assert.equal(out.picks.some((p) => p.message.includes('Knacks')), false)
+  const copied = answer(c, out.choices().find((x) => x.key === 'item')!, ['item:rope', 'item:lamp'])
+  assert.deepEqual(workOut(cat, copied).picks.filter((p) => p.id.startsWith('feature:workshop') || p.id === 'state:workshop'), [])
+})
+
 test('the spells a Wizard\'s levels add are a choice kept in the spellbook', () => {
   const book = choice(ilsa, 'new-spells')
   const index = (ilsa.inventory as { item: string }[]).findIndex((i) => i.item.startsWith('item:spellbook'))
