@@ -17,19 +17,23 @@ export interface Ui {
   iq: string
   /** What the player has picked in an open row, such as a spell's slot and way of casting it. */
   pick: Record<string, string>
-  /** A rest being taken: what it will change, then what it changed and what it makes available. */
+  /** A rest being taken, on a copy until it is finished: what it changes, and the Hit Dice it lets the character roll. */
   rest?: RestUi
-  /** The narrow sheet's rests, opened from the campfire by the name: the rests, and what they spend. */
-  resting?: boolean
 }
 
 export interface RestUi {
-  id: string; key: string; label: string; name: string
-  done: boolean
-  /** What changes, in words: "Hit Points 5 → 138". */
-  changes: string[]
+  /** The rest whose tab is open. */
+  id: string; key: string
+  /** Hit points before the rest and on the copy. */
+  hp: { was: number; now: number; max: number }
+  /** The pools of dice the rest lets the character spend one at a time (Hit Dice), a row for each size, with what each
+   *  roll came to and healed. */
+  dice: { from: string; activity: string; key: string; name: string; die: string; now: number; max: number; rolls: { roll: number; heal: number }[] }[]
+  /** Anything else the rest offers to do. */
+  offers: { from: string; activity: string; name: string }[]
+  /** What else it changes: a name, and what it was and is. */
+  back: { name: string; was: string; now: string }[]
   left: string[]
-  offered: { from: string; activity: string; name: string; pools: { key: string; die?: string; current: number }[] }[]
 }
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
@@ -153,25 +157,31 @@ const restBtns = (s: Sheet) => s.rests.length ? `<span class="rests">${s.rests.m
  *  row; a rest with nothing to show before it is taken is taken at once (see openRest). */
 export function restDialog(s: Sheet, ui: Ui): string {
   const r = ui.rest
-  if (!r) return ui.resting ? restChoice(s) : ''
-  const rows = (xs: string[]) => xs.length ? `<ul class="chg">${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''
-  const spend = r.done ? r.offered.flatMap((o) => o.pools.length
-    ? o.pools.map((p) => `<div class="offer"><span>${p.current} ${esc(p.die ?? '')} left</span><button class="btn" data-act="offer" data-from="${esc(o.from)}" data-a="${esc(o.activity)}" data-pool="${esc(p.key)}" ${p.current ? '' : 'disabled'}>${esc(o.name)}</button></div>`)
-    : [`<div class="offer"><span></span><button class="btn" data-act="offer" data-from="${esc(o.from)}" data-a="${esc(o.activity)}">${esc(o.name)}</button></div>`]).join('') : ''
-  return `<div class="scrim" data-act="restClose"></div><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="restTitle">
-  <h3 id="restTitle">${esc(r.label)}<button class="x" data-act="restClose" aria-label="Close">×</button></h3>
-  ${rows(r.changes)}${spend}
-  ${r.left.length ? `<p class="byhand">By hand</p>${rows(r.left)}` : ''}
-  <div class="foot">${r.done ? '<button class="btn" data-act="restClose">Done</button>' : `<button class="btn quiet" data-act="restClose">Cancel</button><button class="btn" data-act="restTake">${esc(r.name)}</button>`}</div></div>`
-}
-
-/** The narrow sheet's rests: what they spend (Hit Dice) with what's left, then a rest to take. */
-const restChoice = (s: Sheet) => {
-  const spent = s.pools.filter((p) => p.shown && !p.now && !deathSaves.includes(p.key))
-  return `<div class="scrim" data-act="restClose"></div><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="restTitle">
-  <h3 id="restTitle">Rest<button class="x" data-act="restClose" aria-label="Close">×</button></h3>
-  ${spent.length ? `<div class="rpools">${spent.map(headPool).join('')}</div>` : ''}
-  <div class="foot">${s.rests.map((r) => `<button class="btn" data-act="rest" data-id="${esc(r.id)}" data-k="${esc(r.key)}">${esc(r.label)}</button>`).join('')}</div></div>`
+  if (!r) return ''
+  const tabs = s.rests.map((x) => x.id === r.id && x.key === r.key
+    ? `<button role="tab" aria-selected="true" class="on">${esc(x.label)}</button>`
+    : `<button role="tab" aria-selected="false" data-act="rest" data-id="${esc(x.id)}" data-k="${esc(x.key)}">${esc(x.label)}</button>`).join('')
+  const pct = (n: number) => (r.hp.max ? Math.max(0, Math.min(100, (n / r.hp.max) * 100)) : 0)
+  const low = Math.min(r.hp.was, r.hp.now), gain = r.hp.now - r.hp.was
+  const hp = `<div class="rhp"><span class="k">Hit Points</span><span class="gauge"><i style="width:${pct(low)}%"></i>${gain > 0 ? `<i class="gain" style="width:${pct(r.hp.now) - pct(low)}%"></i>` : ''}</span>
+    <span class="n">${r.hp.now}<small> / ${r.hp.max}</small>${gain > 0 ? `<span class="up">+${gain}</span>` : ''}</span></div>`
+  // A pool's pips run ten to a row at most, and past ten split into rows as even as they come: 17 is 9 and 8.
+  const dice = r.dice.map((d) => {
+    const per = Math.ceil(d.max / Math.max(1, Math.ceil(d.max / 10)))
+    return `<div class="rdice"><div><div class="t"><span class="k">${esc(d.name)}</span><b>${esc(d.die)}</b><span class="c">${d.now} of ${d.max}</span></div>
+      <span class="rpips" style="grid-template-columns:repeat(${per},18px)">${Array.from({ length: d.max }, (_, k) => `<i class="pip static${k < d.now ? '' : ' o'}"></i>`).join('')}</span></div>
+      <button class="btn" data-act="offer" data-from="${esc(d.from)}" data-a="${esc(d.activity)}" data-pool="${esc(d.key)}" ${d.now ? '' : 'disabled'}>Roll ${esc(d.die)}</button>
+      ${d.rolls.length ? `<div class="rlog">${d.rolls.map((x) => `<span>Rolled ${x.roll}, <b>+${x.heal}</b></span>`).join('')}</div>` : ''}</div>`
+  }).join('')
+  const offers = r.offers.map((o) => `<div class="rdice"><span>${esc(o.name)}</span><button class="btn" data-act="offer" data-from="${esc(o.from)}" data-a="${esc(o.activity)}">${esc(o.name)}</button></div>`).join('')
+  const rows = (xs: RestUi['back']) => `<ul class="chg">${xs.map((x) => `<li><span>${esc(x.name)}</span><span>${x.was ? `<span class="was">${esc(x.was)} →</span> ` : ''}${esc(x.now)}</span></li>`).join('')}</ul>`
+  const take = s.rests.find((x) => x.id === r.id && x.key === r.key)?.name ?? 'Rest'
+  return `<div class="scrim" data-act="restClose"></div><div class="dialog rest" role="dialog" aria-modal="true" aria-label="Rest">
+  <div class="rtabs"><div role="tablist">${tabs}</div><button class="x" data-act="restClose" aria-label="Close">×</button></div>
+  ${hp}${dice || offers ? `<div class="rspend">${dice}${offers}</div>` : ''}
+  ${r.back.length ? `<p class="rk">${dice || offers ? 'Also comes back' : 'Comes back'}</p>${rows(r.back)}` : ''}
+  ${r.left.length ? `<p class="rk">By hand</p>${rows(r.left.map((x) => ({ name: x, was: '', now: '' })))}` : ''}
+  <button class="btn go" data-act="restTake">${esc(take)}</button></div>`
 }
 
 // Right page --------------------------------------------------------------------------------
@@ -428,8 +438,8 @@ export function phoneHead(s: Sheet, ui: Ui, two = false): string {
   return two ? `<div class="lin" id="lin">${head}</div>` : head
 }
 
-/** A campfire by the name opens the rests. */
-const campfire = `<button class="fire" data-act="resting" aria-label="Rest" title="Rest"><svg viewBox="0 0 24 24" aria-hidden="true">
+/** A campfire by the name opens the rests, on the first one's tab. */
+const campfire = `<button class="fire" data-act="rest" aria-label="Rest" title="Rest"><svg viewBox="0 0 24 24" aria-hidden="true">
   <path class="flame" d="M12 2.8c.6 2.7 4.3 4.5 4.3 8.3a4.3 4.3 0 0 1-8.6 0c0-2 1.1-3.3 2.1-4.2.2 1.5 1 2.5 2.2 2.8-.8-2.1-.9-4.6 0-6.9z"/>
   <path class="logs" d="M4 21l16-4.2M4 16.8L20 21"/></svg></button>`
 

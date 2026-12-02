@@ -67,21 +67,49 @@
 .facts dt{font-variant-caps:all-small-caps;letter-spacing:.08em;font-size:13px;color:var(--muted)}
 .facts dd{margin:0}
 
-/* A rest: a dialog over the sheet */
+/* A rest: a dialog over the sheet, a sheet rising from the foot of a phone. Its tabs are its title. */
 .scrim{position:fixed;inset:0;z-index:40;background:rgba(22,17,14,.5)}
-.dialog{position:fixed;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 32px));max-height:calc(100% - 48px);overflow:auto;background:var(--card);border:1px solid var(--ink);box-shadow:0 18px 40px -12px rgba(0,0,0,.6);padding:14px 18px 16px}
-.dialog h3{margin:0 0 8px;font-family:var(--display);font-style:italic;font-size:26px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
-/* What a rest changes, one row each, and what it lets the character spend, each with its button */
+.dialog{position:fixed;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 32px));max-height:calc(100% - 48px);overflow:auto;box-sizing:border-box;background:var(--card);border:1px solid var(--ink);box-shadow:0 18px 40px -12px rgba(0,0,0,.6);padding:4px 20px 20px}
+.rtabs{display:flex;align-items:stretch;border-bottom:1px solid var(--ink);margin-bottom:14px}
+.rtabs [role=tablist]{flex:1;display:flex}
+.rtabs [role=tab]{all:unset;cursor:pointer;flex:1;height:48px;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-style:italic;font-weight:600;font-size:22px;color:var(--faint);border-bottom:3px solid transparent;margin-bottom:-1px}
+.rtabs [role=tab]:hover{color:var(--ink-2)}
+.rtabs [role=tab]:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.rtabs [role=tab].on{cursor:default;color:var(--ink);border-bottom-color:var(--rubric)}
+.rtabs .x{margin:0 -12px 0 0;height:48px}
+/* Hit points on one line: the label, a bar with what the rest healed, the figure */
+.rhp{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin-bottom:12px}
+.rhp .k{font-variant-caps:all-small-caps;letter-spacing:.1em;color:var(--muted)}
+.rhp .gauge{height:6px;border-radius:3px;background:var(--rule-soft);overflow:hidden;display:flex}
+.rhp .gauge i{display:block;background:var(--ink)}
+.rhp .gauge i.gain{background:var(--ok)}
+.rhp .n{font-family:var(--display);font-weight:600;font-size:24px;line-height:1;font-variant-numeric:lining-nums tabular-nums}
+.rhp .n small{font-size:17px;color:var(--muted)}
+.rhp .n .up{color:var(--ok);font-family:var(--body);font-weight:500;font-size:15px;margin-left:4px}
+/* A pool of Hit Dice: its pips, ten to a row at most, and a button that rolls one */
+.rdice{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;padding:10px 0;border-top:1px solid var(--rule-soft)}
+.rdice:last-child{border-bottom:1px solid var(--rule-soft)}
+.rdice .t{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.rdice .t .k{font-variant-caps:all-small-caps;letter-spacing:.1em;color:var(--muted)}
+.rdice .t .c{color:var(--muted);font-size:15px}
+.rpips{display:grid;gap:6px 5px;justify-content:start}
+.rpips .pip{width:18px;height:18px;box-sizing:border-box}
+.rdice>.btn{min-height:44px;box-sizing:border-box;padding:0 14px;font-size:16px;background:var(--card)}
+.rdice>.btn[disabled]{opacity:.4;cursor:default}
+.rlog{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rlog span{font-size:15px;color:var(--ink-2);border:1px solid var(--rule-soft);border-radius:3px;padding:2px 8px}
+.rlog b{color:var(--ok);font-weight:600}
+/* What else the rest brings back, one row each */
+.dialog .rk{margin:14px 0 2px;font-variant-caps:all-small-caps;letter-spacing:.1em;color:var(--muted)}
 .dialog .chg{list-style:none;margin:0;padding:0}
-.dialog .chg li{padding:6px 0;border-bottom:1px solid var(--rule-soft)}
-.dialog .offer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--rule-soft)}
-.dialog .offer .btn{min-height:40px;box-sizing:border-box}
-.dialog .byhand{margin:12px 0 0;font-variant-caps:all-small-caps;letter-spacing:.1em;font-size:14px;color:var(--muted)}
-.dialog .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
-/* The rests opened from the campfire: what they spend, then the rests, side by side */
-.dialog .rpools{display:flex;flex-wrap:wrap;gap:8px 18px;padding:4px 0 10px;border-bottom:1px solid var(--rule-soft)}
-.dialog .rpools .hp1 .k{font-variant-caps:all-small-caps;letter-spacing:.08em;color:var(--muted)}
-.dialog .foot .btn{min-height:40px;box-sizing:border-box}
+.dialog .chg li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-bottom:1px solid var(--rule-soft)}
+.dialog .chg li>span:last-child{font-weight:600;white-space:nowrap}
+.dialog .chg .was{color:var(--faint);font-weight:400}
+.dialog .go{box-sizing:border-box;width:100%;min-height:50px;margin-top:16px;justify-content:center;font-size:17px;letter-spacing:.1em;background:var(--ink);color:var(--card)}
+.dialog .go:hover{background:var(--ink-2)}
+@media (max-width:640px){
+  .dialog{left:0;right:0;top:auto;bottom:0;transform:none;width:100%;max-height:calc(100% - 40px);border-width:1px 0 0;border-radius:14px 14px 0 0;padding-bottom:max(20px,env(safe-area-inset-bottom));box-shadow:0 -10px 30px -10px rgba(0,0,0,.5)}
+}
 
 @media (max-width:1180px){
   /* Every filter in view: they wrap rather than scroll out of sight */

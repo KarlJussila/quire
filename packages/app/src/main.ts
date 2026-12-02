@@ -19,7 +19,7 @@ let character: Character
 let sheet: Sheet
 let out: WorkedOut
 const ui: Ui = { tab: 'actions', afilt: 'all', sfilt: 'all', ifilt: 'all', ffilt: 'all', sq: '', fq: '', iq: '', open: {}, pick: {}, hpAt0: false }
-const kept = (u: Ui) => ({ ...u, open: {}, pick: {}, rest: undefined, resting: false })
+const kept = (u: Ui) => ({ ...u, open: {}, pick: {}, rest: undefined })
 try { Object.assign(ui, JSON.parse(localStorage.getItem(UI_KEY) ?? '{}'), kept(ui)) } catch { /* the defaults */ }
 
 const json = async <T>(url: string, init?: RequestInit): Promise<T> => {
@@ -144,18 +144,22 @@ const poolsOn = (s: Sheet): Map<string, { name: string; current: number }> => {
   for (const i of s.items) for (const p of i.pools) m.set(`${i.index}:${p.key}`, { name: `${i.name}: ${p.name}`, current: p.current })
   return m
 }
-const changes = (a: Sheet, b: Sheet): string[] => {
-  const said: string[] = []
-  if (a.hp.current !== b.hp.current) said.push(`Hit Points ${a.hp.current} → ${b.hp.current}`)
-  if (a.hp.temp !== b.hp.temp) said.push(`Temporary Hit Points ${a.hp.temp} → ${b.hp.temp}`)
+type Change = { key: string; name: string; was: string; now: string }
+const diff = (a: Sheet, b: Sheet): Change[] => {
+  const said: Change[] = []
+  const add = (key: string, name: string, was: unknown, now: unknown) => said.push({ key, name, was: String(was ?? ''), now: String(now ?? '') })
+  if (a.hp.current !== b.hp.current) add('hp', 'Hit Points', a.hp.current, b.hp.current)
+  if (a.hp.temp !== b.hp.temp) add('temp', 'Temporary Hit Points', a.hp.temp, b.hp.temp)
   const pa = poolsOn(a), pb = poolsOn(b)
-  for (const [k, x] of pb) { const was = pa.get(k)?.current; if (was !== undefined && was !== x.current) said.push(`${x.name} ${was} → ${x.current}`) }
+  for (const [k, x] of pb) { const was = pa.get(k)?.current; if (was !== undefined && was !== x.current) add(k, x.name, was, x.current) }
   const st = (s: Sheet) => new Map(s.states.map((x) => [x.id, x]))
   const sa = st(a), sb = st(b)
-  for (const [id, x] of sa) { const now = sb.get(id); if (!now) said.push(`${x.name} ended`); else if (now.level !== x.level) said.push(`${x.name} ${x.level ?? 1} → ${now.level ?? 1}`) }
-  for (const [id, x] of sb) if (!sa.has(id)) said.push(`${x.name}${x.level ? ` ${x.level}` : ''}`)
+  for (const [id, x] of sa) { const now = sb.get(id); if (!now) add(id, x.name, '', 'ended'); else if (now.level !== x.level) add(id, x.name, x.level ?? 1, now.level ?? 1) }
+  for (const [id, x] of sb) if (!sa.has(id)) add(id, x.name, '', x.level)
   return said
 }
+/** What changed, in words: "Hit Points 18 → 38". */
+const changes = (a: Sheet, b: Sheet): string[] => diff(a, b).map((x) => [x.name, x.was && `${x.was} →`, x.now].filter(Boolean).join(' '))
 /** What the turn's pools spent is the table's, not the saved character's: the sheet keeps no turns. */
 const withoutTurn = (c: Character) => {
   const spent = { ...(c.spent as Record<string, number> | undefined) }
@@ -163,14 +167,6 @@ const withoutTurn = (c: Character) => {
   if (Object.keys(spent).length) c.spent = spent; else delete c.spent
   return c
 }
-/** The activities an event made available, with the pools each can be paid from. */
-const offersOf = (played: Played): RestUi['offered'] => played.offered.map((o) => {
-  const a = out.activities().find((x) => x.from.id === o.from && x.activity.key === o.activity)?.activity
-  const names = (Array.isArray(a?.cost) ? a.cost : []).flatMap((c) => (c && typeof c === 'object' && typeof (c as { resource?: unknown }).resource === 'string' ? [(c as { resource: string }).resource] : []))
-  const pools = out.pools().filter((p) => names.some((n) => p.key === n || p.group === n)).map((p) => ({ key: p.key, ...p.die && { die: p.die }, current: typeof p.current === 'number' ? p.current : 0 }))
-  return { from: o.from, activity: o.activity, name: o.name ?? titled(o.activity), pools }
-})
-
 /** Plays something through the engine: the new character is saved, and what changed is said. */
 function play(run: (c: Character) => Played, message: string): Played | undefined {
   const before = sheet
@@ -182,43 +178,80 @@ function play(run: (c: Character) => Played, message: string): Played | undefine
   toast(esc([`${message}${said.length ? `: ${said.join(', ')}` : ''}.`, ...played!.left.length ? [`To do by hand: ${played!.left.join('; ')}`] : []].join(' ')), true)
   return played
 }
-function openRest(id: string, key: string) {
-  const r = sheet.rests.find((x) => x.id === id && x.key === key)
-  if (!r) return
-  // What it will change: the engine takes the rest on a copy, and the sheets are compared.
-  let preview: Played
-  try { preview = use(catalog, character, { from: id, activity: key }, () => 0) } catch (e) { toast(esc((e as Error).message)); return }
-  const after = sheetOf(catalog, withoutTurn(preview.character), workOut(catalog, preview.character))
-  // What the rest then offers to spend (a short rest's Hit Dice) is shown before it is taken, to be spent after.
-  ui.rest = { id, key, label: r.label, name: r.name, done: false, changes: changes(sheet, after), left: preview.left, offered: offersOf(preview) }
-  // Nothing to show before it is taken: it is taken at once, and what it lets the character spend is shown.
-  if (!ui.rest.changes.length && !ui.rest.left.length) { takeRest(); return }
-  render()
-  ;(document.querySelector('.dialog .foot .btn:last-child') as HTMLElement | null)?.focus()
+// A rest is taken on a copy of the character, and the Hit Dice it lets the character spend are rolled on the copy one at
+// a time; nothing is saved until it is finished, and closing it throws the copy away.
+let draft: { id: string; key: string; label: string; from: Sheet; character: Character; out: WorkedOut; sheet: Sheet
+  offered: Played['offered']; left: string[]; rolls: Record<string, { roll: number; heal: number }[]> } | undefined
+
+/** The pools an activity's cost is paid from. */
+const payers = (o: WorkedOut, from: string, activity: string) => {
+  const a = o.activities().find((x) => x.from.id === from && x.activity.key === activity)?.activity
+  const names = (Array.isArray(a?.cost) ? a.cost : []).flatMap((c) => (c && typeof c === 'object' && typeof (c as { resource?: unknown }).resource === 'string' ? [(c as { resource: string }).resource] : []))
+  return { names, pools: o.pools().filter((p) => names.some((n) => p.key === n || p.group === n)) }
 }
-function takeRest() {
-  const r = ui.rest
-  if (!r) return
-  const before = sheet
-  let played: Played | undefined
-  try { edit((c) => withoutTurn((played = use(catalog, c, { from: r.id, activity: r.key }, dice)).character)) } catch (e) { toast(esc((e as Error).message)); return }
-  ui.rest = { ...r, done: true, changes: changes(before, sheet), left: played!.left, offered: offersOf(played!) }
-  // Nothing to show after it either: it is said in passing.
-  if (!ui.rest.changes.length && !ui.rest.left.length && !ui.rest.offered.length) { ui.rest = undefined; toast(`${esc(r.label)} taken.`) }
-  render()
+const count = (v: unknown) => (typeof v === 'number' ? v : 0)
+
+/** The copy, changed: worked out again. */
+function redraft(character: Character) {
+  const d = draft!
+  d.character = withoutTurn(character)
+  d.out = workOut(catalog, d.character)
+  d.sheet = sheetOf(catalog, d.character, d.out)
 }
+/** What the rest's dialog shows of the copy. */
+function restView() {
+  const d = draft!
+  const dice: RestUi['dice'] = [], offers: RestUi['offers'] = []
+  for (const o of d.offered) {
+    const rolled = payers(d.out, o.from, o.activity).pools.filter((p) => p.die)
+    if (!rolled.length) { offers.push({ from: o.from, activity: o.activity, name: o.name ?? titled(o.activity) }); continue }
+    for (const p of rolled) dice.push({ from: o.from, activity: o.activity, key: p.key, name: poolsOn(d.sheet).get(p.key)?.name.replace(/ \(d\d+\)$/, '') ?? titled(p.group ?? p.key), die: p.die!, now: count(p.current), max: count(p.max), rolls: d.rolls[p.key] ?? [] })
+  }
+  const shown = new Set(['hp', ...dice.map((x) => x.key)])
+  ui.rest = { id: d.id, key: d.key, hp: { was: d.from.hp.current, now: d.sheet.hp.current, max: d.sheet.hp.max }, dice, offers,
+    back: diff(d.from, d.sheet).filter((x) => !shown.has(x.key)), left: d.left }
+}
+
+function openRest(id?: string, key?: string) {
+  const r = sheet.rests.find((x) => x.id === id && x.key === key) ?? sheet.rests[0]
+  if (!r) return
+  let played: Played
+  try { played = use(catalog, character, { from: r.id, activity: r.key }, dice) } catch (e) { toast(esc((e as Error).message)); return }
+  draft = { id: r.id, key: r.key, label: r.label, from: sheet, character, out, sheet, offered: played.offered, left: played.left, rolls: {} }
+  redraft(played.character)
+  restView()
+  render()
+  ;(document.querySelector('.dialog .go') as HTMLElement | null)?.focus()
+}
+/** One more Hit Die (or whatever else the rest offers), spent on the copy: what it rolled and healed is kept to show. */
 function offer(from: string, activity: string, pool?: string) {
-  const r = ui.rest
-  if (!r) return
-  const o = r.offered.find((x) => x.from === from && x.activity === activity)
-  const before = sheet
-  let played: Played | undefined
+  const d = draft
+  if (!d) return
+  let roll = 0
+  const roller = (x: string) => { const n = dice(x); roll += n; return n }
+  let played: Played
   try {
-    edit((c) => withoutTurn((played = use(catalog, c, { from, activity, ...pool && { pools: Object.fromEntries((out.activities().find((x) => x.from.id === from && x.activity.key === activity)?.activity.cost as { resource?: string }[] | undefined ?? []).flatMap((c) => typeof c.resource === 'string' ? [[c.resource, pool]] : [])) } }, dice)).character))
+    played = use(catalog, d.character, { from, activity, ...pool && { pools: Object.fromEntries(payers(d.out, from, activity).names.map((n) => [n, pool])) } }, roller)
   } catch (e) { toast(esc((e as Error).message)); return }
-  ui.rest = { ...r, changes: [...r.changes, ...changes(before, sheet)], left: [...r.left, ...played!.left], offered: offersOf({ ...played!, offered: r.offered.map(({ from, activity, name }) => ({ from, activity, name })) }) }
+  const was = d.sheet.hp.current
+  d.left = [...d.left, ...played.left]
+  redraft(played.character)
+  if (pool) d.rolls[pool] = [...d.rolls[pool] ?? [], { roll, heal: d.sheet.hp.current - was }]
+  restView()
   render()
 }
+/** The rest finished: the copy is saved, and what it changed is said, with Undo. */
+function takeRest() {
+  const d = draft
+  if (!d) return
+  draft = undefined
+  ui.rest = undefined
+  const before = sheet
+  edit(() => structuredClone(d.character))
+  const said = changes(before, sheet)
+  toast(esc([`${d.label} taken${said.length ? `: ${said.join(', ')}` : ''}.`, ...d.left.length ? [`To do by hand: ${d.left.join('; ')}`] : []].join(' ')), true)
+}
+const closeRest = () => { draft = undefined; ui.rest = undefined; render() }
 
 // Events --------------------------------------------------------------------------------------
 document.addEventListener('click', (e) => {
@@ -258,10 +291,9 @@ document.addEventListener('click', (e) => {
     }
     case 'qty': edit((c) => changeItem(c, Number(d.i), { quantity: Number(d.n) })); break
     case 'remove': { const i = sheet.items[Number(d.i)]; edit((c) => changeItem(c, Number(d.i), undefined), `Removed ${i.name}`); break }
-    case 'resting': ui.resting = true; render(); break
-    case 'rest': ui.resting = false; openRest(d.id!, d.k!); break
+    case 'rest': openRest(d.id, d.k); break
     case 'restTake': takeRest(); break
-    case 'restClose': ui.rest = undefined; ui.resting = false; render(); break
+    case 'restClose': closeRest(); break
     case 'offer': offer(d.from!, d.a!, d.pool); break
     case 'use': { const a = [...sheet.turn.flatMap((t) => t.activities), ...sheet.other].find((x) => x.id === d.from && x.key === d.a); play((c) => use(catalog, c, { from: d.from!, activity: d.a! }, dice), a?.name ?? 'Used'); break }
     case 'cast': play((c) => use(catalog, c, { from: d.from!, activity: d.a!, ...d.ab && { ability: d.ab }, ...d.pool && { pools: { 'spell-slots': d.pool } } }, dice), `Cast ${d.n}`); break
@@ -296,7 +328,7 @@ document.addEventListener('input', (e) => {
 })
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && (e.target as HTMLElement).id === 'hpIn') { hpCancel = true; (e.target as HTMLElement).blur(); return }
-  if (e.key === 'Escape' && (ui.rest || ui.resting)) { ui.rest = undefined; ui.resting = false; render() }
+  if (e.key === 'Escape' && ui.rest) closeRest()
 })
 
 // The phone's hit points: − or + opens the phone's number pad in the cell, and the typed number shows there in place of

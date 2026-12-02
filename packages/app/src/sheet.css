@@ -404,9 +404,9 @@ textarea{width:100%;min-height:340px;resize:vertical;font:inherit;font-size:16px
 textarea:focus{outline:none;border-top-color:var(--blue)}
 
 /* toast, dialogs */
-.toast{position:fixed;z-index:50;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);display:flex;align-items:center;gap:14px;background:var(--bar);color:var(--bar-ink);padding:8px 10px 8px 16px;border-radius:2px;box-shadow:0 10px 24px -8px rgba(0,0,0,.6);font-size:15px;max-width:calc(100% - 32px)}
-.toast .btn{border-color:var(--paper);color:var(--paper)}
-.toast .btn:hover{background:var(--paper);color:var(--ink)}
+.toast{position:fixed;z-index:50;left:0;right:0;margin-inline:auto;width:max-content;box-sizing:border-box;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);display:flex;align-items:center;gap:14px;background:var(--bar);color:var(--bar-ink);padding:8px 10px 8px 16px;border-radius:2px;box-shadow:0 10px 24px -8px rgba(0,0,0,.6);font-size:15px;max-width:calc(100% - 32px)}
+.toast .btn{min-height:36px;box-sizing:border-box;border-color:var(--bar-ink);color:var(--bar-ink)}
+.toast .btn:hover{background:var(--bar-ink);color:var(--bar)}
 dialog{border:1px solid var(--ink);background:var(--card);color:var(--ink);padding:18px 22px 16px;width:min(520px,calc(100% - 32px));box-shadow:0 24px 48px -16px rgba(0,0,0,.7)}
 dialog::backdrop{background:rgba(22,17,14,.55)}
 dialog h3{margin:0 0 4px;font-family:var(--display);font-style:italic;font-weight:600;font-size:28px}
