@@ -62,7 +62,8 @@ const nameBtn = (k: string, name: string, text: string, ui: Ui) => text
   ? `<button class="sname" data-act="open" data-k="${esc(k)}" aria-expanded="${!!ui.open[k]}">${esc(name)}</button>` : `<span class="nm">${esc(name)}</span>`
 const textBelow = (k: string, text: string, ui: Ui) => ui.open[k] && text ? `<div class="detail rowtext">${para(text)}</div>` : ''
 const poolLine = (p: PoolView) => `${pips(p)}${p.max <= 12 ? `<span class="ab">${p.current} / ${p.max}</span>` : ''}${p.recovers.length ? `<span class="ab rec">${esc(p.recovers.join(' · '))}</span>` : ''}`
-const headPool = (p: PoolView) => `<span class="hp1" title="${esc([p.name, ...p.recovers.map((r) => r.startsWith('after ') ? `back ${r}` : `back on ${r}`)].join(' · '))}"><span class="k">${esc(p.name)}${p.die ? ` ${esc(p.die)}` : ''}</span>${pips(p)}</span>`
+// Pools of one name side by side (a multiclass character's Hit Dice) name it once.
+const headPool = (p: PoolView, i = 0, all: PoolView[] = []) => `<span class="hp1" title="${esc([p.name, ...p.recovers.map((r) => r.startsWith('after ') ? `back ${r}` : `back on ${r}`)].join(' · '))}"><span class="k">${all[i - 1]?.name === p.name ? '' : esc(p.name)}${p.die ? ` ${esc(p.die)}` : ''}</span>${pips(p)}</span>`
 
 const sunRays = Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4, c = Math.sin(a + Math.PI / 2), n = Math.sin(a), r = i % 2 ? 7.4 : 8.8
   return `<line x1="${(20 + 5.4 * c).toFixed(1)}" y1="${(20 + 5.4 * n).toFixed(1)}" x2="${(20 + r * c).toFixed(1)}" y2="${(20 + r * n).toFixed(1)}"/>` }).join('')
@@ -236,6 +237,8 @@ export function actions(s: Sheet, ui: Ui): string {
 
 /** Casting a spell. The row's button casts it the plain way with the lowest slot it can take, or with the spell's own
  *  use when no slot is left. The open row picks the way to cast it and the slot together, and says what that spends. */
+/** A slot pool's name without the level its section already gives: "Spell Slot 2" is "Spell Slots". */
+const slotName = (p: PoolView) => p.name.replace(/ \d+$/, 's').replace(/ss$/, 's')
 const castBtn = (sp: SpellView, c: SpellView['casts'][number], label: string, pool?: string, disabled = false, cls = '') =>
   `<button class="btn quiet usebtn ${cls}" data-act="cast" data-from="${esc(sp.id)}" data-a="${esc(c.key)}" data-n="${esc(sp.name)}"${c.ability ? ` data-ab="${esc(c.ability)}"` : ''}${pool ? ` data-pool="${esc(pool)}"` : ''} ${disabled ? 'disabled' : ''}>${label}</button>`
 const seg = (k: string, v: string, label: string, on: boolean) =>
@@ -249,13 +252,14 @@ const castWays = (s: Sheet, sp: SpellView, ui: Ui) => {
   const own = sp.pool && sp.pool.current > 0 ? sp.pool : undefined
   const paysWith = (c: SpellView['casts'][number]) => c.slotted
     ? [...own ? [{ key: own.key, label: 'Without a slot', words: `its own use`, left: own.current, level: sp.level }] : [],
-      ...slots.map((x) => ({ key: x.pool.key, label: ord(x.level), words: `a ${ord(x.level)}-level slot`, left: x.pool.current, level: x.level }))]
+      ...slots.map((x) => { const named = s.slots.filter((y) => y.level === x.level).length > 1
+        return { key: x.pool.key, label: named ? `${ord(x.level)} · ${esc(slotName(x.pool))}` : ord(x.level), words: `a ${ord(x.level)}-level ${named ? slotName(x.pool).toLowerCase().replace(/s$/, '') : 'slot'}`, left: x.pool.current, level: x.level } })]
     : sp.pool ? own ? [{ key: own.key, label: 'Its own use', words: 'its own use', left: own.current, level: sp.level }] : [] : undefined
   const first = paysWith(main)
   // A spell with a use of its own beside its slots asks which to spend: the row's button opens the choice.
   const row = own && main.slotted && slots.length
     ? `<button class="btn quiet usebtn" data-act="open" data-k="s:${esc(sp.id)}" aria-expanded="false">Cast…</button>`
-    : castBtn(sp, main, first?.[0] && main.slotted && first[0].key !== own?.key ? `Cast <span class="lvl">${first[0].label}</span>` : 'Cast', first?.[0]?.key, !!first && !first.length)
+    : castBtn(sp, main, first?.[0] && main.slotted && first[0].key !== own?.key ? `Cast <span class="lvl">${ord(first[0].level)}</span>` : 'Cast', first?.[0]?.key, !!first && !first.length)
   const way = sp.casts.find((c) => c.key === ui.pick[`w:${sp.id}`]) ?? main
   const pays = paysWith(way)
   if (!variants.length && (!pays || pays.length < 2)) return { row, more: '' }
@@ -270,7 +274,7 @@ const castWays = (s: Sheet, sp: SpellView, ui: Ui) => {
     way.range ? `Range ${way.range}` : '', way.duration].filter(Boolean).join(' · ')
   const more = `<div class="castp">${variants.length ? `<div class="ways"><span class="k">Cast as</span>${[main, ...variants].map((c) => seg(`w:${sp.id}`, c.key, c === main ? 'Plain' : esc(c.label), c === way)).join('')}</div>` : ''}${
     pays && pays.length > 1 ? `<div class="ways"><span class="k">${way.slotted ? 'Slot' : 'With'}</span>${pays.map((o) => seg(`s:${sp.id}`, o.key, `${esc(o.label)} <span class="ab">${o.left} left</span>`, o === pay)).join('')}</div>` : ''}${
-    `<div class="ways go">${castBtn(sp, way, `Cast ${esc(sp.name)}${pay && way.slotted ? pay.key === own?.key ? ' <span class="lvl">without a slot</span>' : ` <span class="lvl">${pay.label}-level slot</span>` : ''}`, pay?.key, !!pays && !pay, 'castgo')}${effect ? `<span class="eff">${times}${effect}</span>` : ''}<span class="ab">${esc(spend)}</span></div>`}</div>`
+    `<div class="ways go">${castBtn(sp, way, `Cast ${esc(sp.name)}${pay && way.slotted ? pay.key === own?.key ? ' <span class="lvl">without a slot</span>' : ` <span class="lvl">${pay.words.replace(/^an? /, '')}</span>` : ''}`, pay?.key, !!pays && !pay, 'castgo')}${effect ? `<span class="eff">${times}${effect}</span>` : ''}<span class="ab">${esc(spend)}</span></div>`}</div>`
   // Open, its one Cast button is the chooser's, which casts what is picked.
   return { row: ui.open[`s:${sp.id}`] ? '' : row, more }
 }
@@ -291,7 +295,13 @@ export function spells(s: Sheet, ui: Ui): string {
   const timeKeys = [...new Set(s.spells.flatMap((x) => x.times))]
   const turnName = (k: string) => s.turn.find((t) => t.key === k)?.name ?? k
   const pass = (x: SpellView) => (!q || `${x.name} ${x.text}`.toLowerCase().includes(q)) && (f === 'all' || f === `l${x.level}` || x.times.includes(f) || (f === 'conc' && x.concentration))
-  const casting = s.spellcasting.filter((c, i, all) => all.findIndex((o) => o.dc === c.dc && o.attack === c.attack && o.ability === c.ability) === i)
+  // Castings alike in all but their source (a Bard and a Warlock both on Charisma) share a line that names each class,
+  // or each source when no class is among them.
+  const same = (a: (typeof s.spellcasting)[number], b: (typeof s.spellcasting)[number]) => a.dc === b.dc && a.attack === b.attack && a.ability === b.ability
+  const casting = s.spellcasting.filter((c, i, all) => all.findIndex((o) => same(o, c)) === i).map((c) => {
+    const alike = s.spellcasting.filter((o) => same(o, c)), named = alike.some((o) => o.byClass) ? alike.filter((o) => o.byClass) : alike
+    return { ...c, source: [...new Set(named.map((o) => o.source))].join(' · ') }
+  })
   // The levels on one row, which the phone shortens to numbers, and when they're cast on another.
   const levelFilt = filt('sfilt', f, [['all', 'All'], ...levels.map((l) => [`l${l}`, ord(l), l ? String(l) : ord(l)] as [string, string, string])], 'lv')
   const whenFilt = filt('sfilt', f, [...timeKeys.map((k) => [k, turnName(k), turnName(k).split(' ')[0]] as [string, string, string]), ['conc', 'Concentration', 'Conc.']], 'wh')
@@ -309,10 +319,11 @@ export function spells(s: Sheet, ui: Ui): string {
   const slotLevels = s.slots.map((x) => x.level)
   for (const l of [...new Set([...levels, ...slotLevels])].sort((a, b) => a - b)) {
     const shown = s.spells.filter((x) => x.level === l && pass(x))
-    const slot = s.slots.find((x) => x.level === l)
+    const slots = s.slots.filter((x) => x.level === l)
     // A level with no spells is shown, for its slots, only in the whole list.
-    if (!shown.length && !(slot && (f === 'all' || f === `l${l}`) && !q)) continue
-    const aside = slot ? `${pips(slot.pool)}&nbsp;${slot.pool.current} / ${slot.pool.max}` : l === 0 ? 'At will' : ''
+    if (!shown.length && !(slots.length && (f === 'all' || f === `l${l}`) && !q)) continue
+    // Slots of one level from two sources (spell slots and pact slots) each show, named.
+    const aside = slots.length ? slots.map(({ pool }) => `${slots.length > 1 ? `<span class="k">${esc(slotName(pool))}</span>&nbsp;` : ''}${pips(pool)}&nbsp;${pool.current} / ${pool.max}`).join('&emsp;') : l === 0 ? 'At will' : ''
     h += `<h2 class="${any ? 'sec' : ''}">${l ? `${ord(l)} Level` : 'Cantrips'}<span class="aside">${aside}</span></h2>${shown.length ? hd + shown.map((x) => spellRow(s, x, ui)).join('') : f === 'all' && !q ? `<p class="empty" style="padding:6px 0">No ${ord(l)}-level spells. These slots can cast lower-level spells.</p>` : ''}`
     any = true
   }
@@ -474,7 +485,7 @@ export function choices(l: ChoicesView, ui: Ui): string {
     const levels = cls.levels.map((lv) => {
       const rows = keep(lv.choices)
       if (todo && !rows.length) return ''
-      const hp = `<div class="fr ch lvl"><span class="lv">${lv.level}</span><div class="cb"><span class="cn">Hit Points</span><input class="scin" data-hp="${esc(lv.cls)}|${lv.index}" value="${lv.hp}" inputmode="numeric" pattern="[0-9]*" aria-label="Hit points from ${esc(cls.name)} level ${lv.level}"><span class="hn">${esc(lv.die)}${lv.first ? ', its highest at 1st level' : ''}</span>${lv.first || !lv.sides ? '' : `<button class="btn quiet" data-act="hpRoll" data-cls="${esc(lv.cls)}" data-i="${lv.index}" data-n="${lv.sides}">Roll</button>${lv.fixed ? `<button class="btn quiet" data-act="hpTake" data-cls="${esc(lv.cls)}" data-i="${lv.index}" data-n="${lv.fixed}">Take ${lv.fixed}</button>` : ''}`}</div><span class="u">${lv.last && !todo ? `<button class="btn quiet danger" data-act="dropLevel" data-cls="${esc(lv.cls)}">Remove Level</button>` : ''}</span></div>`
+      const hp = `<div class="fr ch lvl"><span class="lv">${lv.level}</span><div class="cb"><span class="cn">Hit Points</span><input class="scin" data-hp="${esc(lv.cls)}|${lv.index}" value="${lv.hp}" inputmode="numeric" pattern="[0-9]*" aria-label="Hit points from ${esc(cls.name)} level ${lv.level}"><span class="hn">${esc(lv.die)}${lv.first ? ', its highest at 1st level' : ''}</span>${lv.first || !lv.sides ? '' : `<button class="btn quiet" data-act="hpRoll" data-cls="${esc(lv.cls)}" data-i="${lv.index}" data-n="${lv.sides}">Roll</button>${lv.fixed && lv.fixed !== lv.hp ? `<button class="btn quiet" data-act="hpTake" data-cls="${esc(lv.cls)}" data-i="${lv.index}" data-n="${lv.fixed}">Take ${lv.fixed}</button>` : ''}`}</div><span class="u">${lv.last && !todo ? `<button class="btn quiet danger" data-act="dropLevel" data-cls="${esc(lv.cls)}">Remove Level</button>` : ''}</span></div>`
       return hp + rows.map((c) => choiceRow(c, ui)).join('')
     }).join('')
     if (levels) { h += `<h2 class="sec">${esc(cls.name)}<span class="aside">${cls.levels.length} ${cls.levels.length === 1 ? 'level' : 'levels'} · ${esc(cls.die)} Hit Dice</span></h2><div class="fe led">${levels}</div>`; n++ }

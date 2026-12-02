@@ -103,7 +103,7 @@ export interface Sheet {
   attacksPer: { action: string; times: number }[]
   /** Activities that spend no pool of the turn. */
   other: ActivityView[]
-  spellcasting: { source: string; ability: string; dc: unknown; attack: unknown }[]
+  spellcasting: { source: string; ability: string; dc: unknown; attack: unknown; byClass: boolean }[]
   slots: { level: number; pool: PoolView }[]
   /** The character's picks of spells (those prepared, a feat's), and what its items hold of them (a spellbook's):
    *  each with how many are picked of how many it may pick, and their names. */
@@ -331,7 +331,7 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   // A class's spellcasting first, then what a species or feat gives.
   const spellcasting = Object.entries((out.read('spellcasting') ?? {}) as Record<string, O>).filter(([, s]) => s.dc !== undefined)
     .sort(([a], [b]) => Number(kindOf(b) === 'class') - Number(kindOf(a) === 'class'))
-    .map(([id, s]) => ({ source: nameOf(id), ability: nameOf(s.ability), dc: s.dc, attack: s.attack }))
+    .map(([id, s]) => ({ source: nameOf(id), ability: nameOf(s.ability), dc: s.dc, attack: s.attack, byClass: kindOf(id) === 'class' }))
   const spellCostKeys = new Set(activities.filter(({ from }) => isSpell(from.id)).flatMap(({ activity }) => costKeys(activity)))
   const spellPools = allPools.filter((p) => spellCostKeys.has(p.key) && !turnKeys.includes(p.key) && p.group !== 'spell-slots').map(poolView)
   // What else spends what spells spend, gathered by that pool on the Spells tab: with it, what the same features do
