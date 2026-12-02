@@ -2438,7 +2438,7 @@ title?: string
  */
 firstClass?: string[]
 /**
- * Taking this class when it isn't your first: the ability scores it needs, and the features you get instead of `firstClass`
+ * Taking this class when it isn't your first: the ability scores it needs, the features you get instead of `firstClass`, and what a feature says you have that `startingEquipment` would otherwise give (a Wizard's spellbook)
  */
 multiclass?: {
 requires?: Predicate
@@ -2446,6 +2446,37 @@ requires?: Predicate
  * Items: An id of kind feature
  */
 features?: string[]
+startingEquipment?: ({
+when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
+key?: string
+/**
+ * An id of kind item
+ */
+item: string
+quantity?: Value
+} | {
+when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
+key?: string
+name: string
+quantity?: Value
+} | {
+when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
+key?: string
+amount: Value
+/**
+ * An id of kind currency
+ */
+currency: string
+})[]
 }
 startingEquipment?: ({
 when?: Predicate

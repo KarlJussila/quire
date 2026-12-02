@@ -68,8 +68,8 @@ const ClassDecl = entity('class', {
   levels: Levels,
   subclass: Opt(Obj({ level: Type.Integer({ minimum: 1 }), title: Opt(Type.String()) })),
   firstClass: Opt(Type.Array(FeatureRef, { description: 'Features gained only when this is your first class: its full proficiencies' })),
-  multiclass: Opt(Obj({ requires: Opt(Predicate), features: Opt(Type.Array(FeatureRef)) },
-    'Taking this class when it isn\'t your first: the ability scores it needs, and the features you get instead of `firstClass`')),
+  multiclass: Opt(Obj({ requires: Opt(Predicate), features: Opt(Type.Array(FeatureRef)), startingEquipment: Opt(Type.Array(Equipment)) },
+    'Taking this class when it isn\'t your first: the ability scores it needs, the features you get instead of `firstClass`, and what a feature says you have that `startingEquipment` would otherwise give (a Wizard\'s spellbook)')),
   startingEquipment: Opt(Type.Array(Equipment)),
 }, 'A class. It gives features by class level; it has no rules of its own')
 

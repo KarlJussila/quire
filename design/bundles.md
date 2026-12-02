@@ -111,7 +111,10 @@ A reference names a thing, not an edition, unless it must:
   either edition. A choice over a group or a kind first keeps one version of
   each thing, by the rule above, and then tests the version it kept. Draconic
   is a standard language if the 2024 version is the one kept, and exotic if
-  the 2014 one is.
+  the 2014 one is. A spell's class lists are the exception: a class's list
+  is the one its own edition's spells give. A 2014 class with no 2024
+  version reads its list from the 2014 spells, and the 2024 version of each
+  is the one offered.
 - **Load checks** treat an untagged reference as satisfied, and its
   dependency as declared, when either version is.
 

@@ -34,8 +34,10 @@ Effects are discriminated by `type`, so `damage-bonus` names its damage type
   feature with that text: a species' "Ability Score Increase.", "Darkvision.",
   and "Languages." paragraphs, a background's "Skill Proficiencies:" line, a
   class's Proficiencies block. A class's starting proficiencies are in
-  `firstClass`, and `multiclass` holds `requires` (the score minimums) and the
-  `features` you get instead when it isn't your first class. The class
+  `firstClass`, and `multiclass` holds `requires` (the score minimums), the
+  `features` you get instead when it isn't your first class, and the
+  `startingEquipment` a feature says you have that the kit would otherwise
+  give (a Wizard's spellbook). The class
   feature that grants a subclass offers it as a choice in its `features`
   (`{"choose": {"key": "subclass", "from": [{"kind": "subclass", "where":
   {"match": {"class": "class:wizard"}}}]}}`), so the pick is stored at the

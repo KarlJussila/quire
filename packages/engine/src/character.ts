@@ -7,7 +7,7 @@
 // loaded rules say. Whatever it can't evaluate yet is not guessed at: the effect is left out
 // and listed in `unevaluated`, so the list shows what the engine has still to learn.
 
-import { resolve, matches, type Catalog, type Entity } from './load.ts'
+import { resolve, matches, editionOf, type Catalog, type Entity } from './load.ts'
 import { fitsPattern, applyPatch, isBounds, within } from './patch.ts'
 import { BOUNDS, PATH_ROOTS } from '@quire/schema'
 
@@ -248,7 +248,7 @@ export interface WorkedOut {
   picks: Note[]
   /** Every choice the character is offered now, in the order its entities were gained. */
   choices(): Choice[]
-  /** The starting equipment its first class and its background give: the items and coins of the option picked,
+  /** The starting equipment its background, its first class, and a later class's multiclass entry give: the items and coins of the option picked,
    *  with the picks inside it made. One whose picks aren't all made is left out; its choices are in `choices`. */
   equipment(): Equipment[]
   /** Whether a level of a class can be added: one the character has, a first class, or a new class whose
@@ -321,9 +321,24 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   // Levels: counted from the stored classes before any rule runs, since they decide
   // which features the character has.
   const levels: Record<string, number> = { total: 0 }
+  /** Each stored class level, as its class and its index in that class. */
+  const levelOf = new Map<unknown, { cls: string; i: number }>()
   for (const [id, taken] of Object.entries(character.classes)) {
     levels[id] = levels[untagged(id)] = taken.length
     levels.total += taken.length
+    taken.forEach((level, i) => levelOf.set(level, { cls: id, i }))
+  }
+  // While a choice's options and picks are tested, the class level it was made at: a pick stands as the character
+  // stood then, so Resilient's saving throw is still a fair pick once a later Monk level gives every saving throw.
+  // Only that class's later levels are left out, since the saved character doesn't say how classes interleave. A
+  // choice whose count grows with level (a Bard's Expertise) gets picks at later levels too, so it is tested as the
+  // character stands.
+  let choiceAt: { cls: string; i: number } | undefined
+  const asOf = <T>(g: Gained, choose: O, f: () => T): T => {
+    const was = choiceAt
+    const fixed = (n: unknown) => n === undefined || typeof n === 'number'
+    choiceAt = fixed(choose.count) || (plain(choose.count) && Object.values(choose.count).every(fixed)) ? levelOf.get(g.place) : undefined
+    try { return f() } finally { choiceAt = was }
   }
 
   const known = lookups(catalog)
@@ -377,6 +392,13 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     listing = true
     try {
       const extra = new Set<string>()
+      // A class's list is the one its own edition's spells give, and the edition in use stands in for each: the 2024
+      // Cure Wounds is on the Artificer list because the 2014 one is.
+      const other = catalog.entries.get(e.id.endsWith('@2024') ? untagged(e.id) : `${e.id}@2024`)?.entity
+      if (other) for (const l of list(other.lists)) {
+        const owner = typeof l === 'string' ? resolve(catalog, l)?.entity : undefined
+        if (owner && editionOf(owner.id) === editionOf(other.id)) extra.add(l as string)
+      }
       for (const { g, eff } of spellListsNow()) {
         const named = Array.isArray(eff.spells) ? eff.spells.some((x) => typeof x === 'string' && (matches(x, e.id) || matches(e.id, x))) : candidateFits(e, eff.spells, g)
         if (!named) continue
@@ -491,7 +513,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
 
   if (character.species) gain(character.species.species, character.species, 'species')
   if (character.background) gain(character.background.background, character.background, 'background')
-  /** What gives starting equipment: the background, and the first class at its first level, where its picks are. */
+  /** What gives starting equipment: the background, and a class at its first level, where its picks are. */
   const outfitters = gained.filter((g) => g.from === 'background' && g.place === character.background && g.entity.startingEquipment !== undefined)
   for (const [id, taken] of Object.entries(character.classes)) {
     const cls = resolve(catalog, id)?.entity
@@ -502,9 +524,13 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       if (cls.startingEquipment !== undefined && taken[0])
         outfitters.push({ id: cls.id, from: `${cls.id} as the first class`, entity: cls, picks: picksFor(taken[0], cls.id), place: taken[0], class: cls.id })
     }
-    // A class taken after the first gives what its multiclass entry lists instead of its starting proficiencies.
-    else if (character.firstClass)
-      for (const f of list((cls.multiclass as O | undefined)?.features)) gain(f as string, taken[0], `${cls.id} as a later class`, {}, cls.id)
+    // A class taken after the first gives what its multiclass entry lists instead of its starting proficiencies and kit.
+    else if (character.firstClass) {
+      const later = cls.multiclass as O | undefined
+      for (const f of list(later?.features)) gain(f as string, taken[0], `${cls.id} as a later class`, {}, cls.id)
+      if (later?.startingEquipment !== undefined && taken[0])
+        outfitters.push({ id: cls.id, from: `${cls.id} as a later class`, entity: { ...cls, startingEquipment: later.startingEquipment }, picks: picksFor(taken[0], cls.id), place: taken[0], class: cls.id })
+    }
     taken.forEach((level, i) => levelParts(cls, level, i, cls.id))
   }
   // An optional feature taken in place of another (an optional class feature's `replaces`) removes it, with what it gave and asked.
@@ -1216,7 +1242,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       const spent = spentOf(segs[1], max, read(`pools.${segs[1]}.start`))
       return segs[2] === 'spent' ? spent : typeof max === 'number' ? Math.max(0, max - spent) : max
     }
-    const mark = without ? `${key}|${markOf(without)}` : key
+    const mark = (without ? `${key}|${markOf(without)}` : key) + (choiceAt ? `@${choiceAt.cls}:${choiceAt.i}` : '')
     if (memo.has(mark)) return memo.get(mark)
     if (reading.has(mark)) {
       const asker = settling.get(key)
@@ -1232,7 +1258,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       // With a pattern, the entry's own fields have to fit it: {"slots": true} is every entry that has `slots`.
       const fits = (w: Write, i: number) => exists(segs.slice(0, i + 1)) && (!w.where
         || Object.entries(w.where).every(([k, pattern]) => fitsPattern(read([...segs.slice(0, i + 1), k].join('.')), pattern)))
-      const hits = writes.filter((w) => w.holder !== without && w.segs.length === segs.length && w.segs.every((s, i) => s === segs[i] || s === '*')
+      const later = (w: Write) => { const at = choiceAt && levelOf.get(w.holder.place); return !!at && at.cls === choiceAt!.cls && at.i > choiceAt!.i }
+      const hits = writes.filter((w) => w.holder !== without && !later(w) && w.segs.length === segs.length && w.segs.every((s, i) => s === segs[i] || s === '*')
         && w.segs.every((s, i) => s !== '*' || fits(w, i)))
       const entryOf = (w: Write) => { const i = w.segs.indexOf('*'); return i < 0 ? undefined : segs.slice(0, i + 1).join('.') }
       const below = new Set(writes.filter((w) => w.segs.length > segs.length && segs.every((s, i) => w.segs[i] === s || w.segs[i] === '*')).map((w) => w.segs[segs.length]))
@@ -1881,14 +1908,14 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     const { atLeast: least, atMost: most } = one.count ?? {}
     if ((least !== undefined && picked.length < least) || (most !== undefined && picked.length > most))
       problem(`"${choose.name}" has ${picked.length} picked, and gives ${least === most ? least : least === undefined ? `at most ${most}` : most === undefined ? `at least ${least}` : `${least} to ${most}`}`)
-    for (const p of picked) {
-      if (typeof p !== 'string') continue
+    for (const p of picked) asOf(g, choose, () => {
+      if (typeof p !== 'string') return
       const fits = list(choose.from).some((f) => offers(f, p, g))
       if (!fits) problem(`"${choose.name}": ${p} isn't one of its options`)
       // The choice's own condition on each pick: Expertise in a skill the character is proficient in.
       const entity = resolve(catalog, p)?.entity
       if (fits && entity && !meetsWhere(choose, entity, g)) problem(`"${choose.name}": ${p} doesn't meet the choice's condition`)
-    }
+    })
   }
 
   // What a level gained adds to a thing carried, picked as the level is gained: the spells a Wizard writes in the
@@ -1978,7 +2005,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     if (needs === undefined) return true
     try { return requires(needs, { id: entity.id, from: g.id, entity, picks: {} }) } catch (e) { if (!(e instanceof Unknown)) throw e; return true }
   }
-  const choices = (): Choice[] => offered.map(({ g, choose, problems, count, store }) => {
+  const choices = (): Choice[] => offered.map(({ g, choose, problems, count, store }) => asOf(g, choose, () => {
     const options: Choice['options'] = []
     // An option is named as a reference names it: with no edition, unless that would name another entity.
     const add = (e: Entity) => {
@@ -2005,7 +2032,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     const place = given.get(g)?.has(key) ? undefined : placePath(g.place)
     const stored = place && Object.keys(g.place?.chosen ?? {}).find((k) => k === g.entity.id || matches(k, g.entity.id) || matches(g.entity.id, k))
     return { ...common, ...place && { at: { place, holder: stored ?? g.entity.id } }, ...g.picks[key] !== undefined && { picked: g.picks[key] }, problems }
-  })
+  }))
 
   /** The entity `id` as a rule on it reads things in play: a spell as it is being cast, with the ability and the
    *  slot level the casting has. */

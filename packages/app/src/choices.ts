@@ -104,9 +104,13 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
     }
     return ''
   }).filter(Boolean).join(', ')
+  // The kit an entity gives: a class taken after the first gives its multiclass entry's.
+  const kitOf = (id: string): unknown => {
+    const e = entity(id)
+    return e?.id.startsWith('class:') && c.firstClass && entity(String(c.firstClass)) !== e ? (e.multiclass as O | undefined)?.startingEquipment : e?.startingEquipment
+  }
   const namedOptions = (ch: Choice): O[] => {
-    const e = entity(ch.id)
-    for (const x of list(e?.startingEquipment)) if (plain(x) && plain(x.choose) && x.choose.key === ch.key) return list(x.choose.from).filter(plain)
+    for (const x of list(kitOf(ch.id))) if (plain(x) && plain(x.choose) && x.choose.key === ch.key) return list(x.choose.from).filter(plain)
     return []
   }
   const equipment = out.equipment()
@@ -174,7 +178,7 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
       if (Array.isArray(x)) x.forEach(walk)
       else if (plain(x)) { if (plain(x.choose) && typeof x.choose.key === 'string') keys.add(x.choose.key); Object.values(x).forEach(walk) }
     }
-    walk(entity(id)?.startingEquipment)
+    walk(kitOf(id))
     return keys
   }
   const kitRow = (id: string, lines: ChoiceView[]): ChoiceView => {
@@ -182,7 +186,7 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
     const take = gives && [...gives.items.map((x) => `${'item' in x ? nameOf(x.item) : x.name}${x.quantity > 1 ? ` (${x.quantity})` : ''}`),
       ...Object.entries(gives.currency).map(([cur, n]) => `${n} ${coin(cur)}`)].join(', ')
     // What a line already offers isn't listed again: a choice, or a pick from a list (a Holy Symbol).
-    const also = contents(list(entity(id)?.startingEquipment).filter((x) => !(plain(x) && (plain(x.choose) || (plain(x.item) && plain(x.item.choose))))))
+    const also = contents(list(kitOf(id)).filter((x) => !(plain(x) && (plain(x.choose) || (plain(x.item) && plain(x.item.choose))))))
     const open = lines.filter((l) => l.status).length
     const status = lines.length && lines.every((l) => l.status === 'Optional') ? 'Optional' : open ? `${open} to choose` : ''
     return { k: id, name: 'Starting Equipment', inner: false, options: [], counted: false, long: false, fixed: false, status,
@@ -274,7 +278,7 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
     choiceOf,
     picksOf: picksByChoice,
   }
-  // A kit with nothing to choose is a row too, so it can be put in the inventory: the background's, or the first class's.
+  // A kit with nothing to choose is a row too, so it can be put in the inventory: the background's, or a class's.
   for (const g of equipment) if (!kits.has(g.id)) {
     const row = kitRow(g.id, [])
     if (entity(g.id) === entity(String((c.background as O | undefined)?.background ?? ''))) choiceList.origin.background.push(row)

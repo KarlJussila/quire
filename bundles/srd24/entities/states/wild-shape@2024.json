@@ -106,8 +106,9 @@
   ],
   "duration": {
     "amount": {
-      "times": "levels.class:druid",
-      "by": 0.5
+      "divide": "levels.class:druid",
+      "by": 2,
+      "round": "down"
     },
     "unit": "hour"
   },

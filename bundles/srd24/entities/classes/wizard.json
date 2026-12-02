@@ -14,7 +14,12 @@
     "requires": {
       "compare": "abilities.ability:int",
       "atLeast": 13
-    }
+    },
+    "startingEquipment": [
+      {
+        "item": "item:spellbook"
+      }
+    ]
   },
   "levels": {
     "1": [

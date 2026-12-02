@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { load as loadDirs } from '../src/files.ts'
-import { workOut, addLevel, levelHp, newCharacter, setOrigin, addItem, answer, changeItem, readCharacter, removeLevel, scoreMethods, rollScore, scoreCost, type Character } from '../src/index.ts'
+import { workOut, addLevel, levelHp, newCharacter, setOrigin, addItem, answer, changeItem, readCharacter, removeLevel, scoreMethods, rollScore, scoreCost, withEntity, resolve, type Character, type Entity } from '../src/index.ts'
 import { bundleDir } from '../scripts/bundles.ts'
 import { build } from '../scripts/build.ts'
 
@@ -251,4 +251,34 @@ test('items keep their inventory entry\'s place, and a thing carried by its name
   assert.deepEqual(items.find((i) => i.name === 'Letter from a dead colleague'), { index: at - 2, name: 'Letter from a dead colleague', carried: { name: 'Letter from a dead colleague' }, pools: {} })
   assert.ok(!items.some((i) => i.index === at - 3))
   assert.deepEqual(readCharacter(catalog, addItem(structuredClone(ilsa), {} as { name: string })).problems.map((p) => p.message).filter((m) => m.includes('names no item')).length, 1)
+})
+
+test("a class's spell list is the one its own edition's spells give, and the edition in use stands in for each", () => {
+  // A 2014 class whose list the 2014 Glow is on; the 2024 Glow, which doesn't name it, replaces that Glow.
+  let cat = loadDirs([bundleDir('core'), ...['ed14', 'ed24'].map((b) => new URL(`./fixtures/bundles/${b}`, import.meta.url).pathname)])
+  const add = (b: string, e: object) => { cat = withEntity(cat, b, { source: { book: b }, ...e } as Entity) }
+  const glow = { name: 'Glow', level: 0, school: 'spell-school:evocation', components: { verbal: true } }
+  add('ed14', { id: 'class:tinker', name: 'Tinker', hitDie: 'hit-die:d8', levels: { 1: ['feature:tinkering'] } })
+  add('ed14', { id: 'feature:tinkering', name: 'Tinkering', effects: [{ type: 'spell-access', how: 'known',
+    spells: [{ choose: { key: 'tinker-spell', name: 'Tinker Spell', from: [{ kind: 'spell', where: { match: { lists: 'class:tinker' } } }] } }] }] })
+  add('ed14', { id: 'spell:glow', ...glow, lists: ['class:tinker'] })
+  add('ed24', { id: 'spell:glow@2024', ...glow, lists: [] })
+  const c = addLevel(newCharacter(cat, 'Tinker', ['core', 'ed14', 'ed24']), 'class:tinker', 8)
+  const pick = workOut(cat, c).choices().find((x) => x.key === 'tinker-spell')!
+  assert.deepEqual(pick.options.map((o) => o.id), ['spell:glow'])
+  assert.ok(workOut(cat, answer(c, pick, 'spell:glow')).spells().some((s) => resolve(cat, s.spell)?.entity.id === 'spell:glow@2024'))
+})
+
+test('a pick stands as the character stood at its class level, so a later level of that class giving the same thing leaves it valid', () => {
+  let cat = loadDirs([bundleDir('core'), new URL('./fixtures/bundles/ed14', import.meta.url).pathname])
+  const add = (e: object) => { cat = withEntity(cat, 'ed14', { source: { book: 'ed14' }, ...e } as Entity) }
+  add({ id: 'class:tinker', name: 'Tinker', hitDie: 'hit-die:d8', levels: { 1: ['feature:knack'], 2: ['feature:keen'] } })
+  add({ id: 'feature:knack', name: 'Knack', effects: [{ type: 'proficiency', in: [{ choose: { key: 'skill', name: 'Knack Skill',
+    from: ['skill:perception', 'skill:stealth'], where: { not: { proficient: 'candidate' } } } }] }] })
+  add({ id: 'feature:keen', name: 'Keen', effects: [{ type: 'proficiency', in: ['skill:perception'] }] })
+  let c = addLevel(newCharacter(cat, 'Tinker', ['core', 'ed14']), 'class:tinker', 8)
+  c = answer(c, workOut(cat, c).choices().find((x) => x.key === 'skill')!, 'skill:perception')
+  const knack = workOut(cat, addLevel(c, 'class:tinker', 5)).choices().find((x) => x.key === 'skill')!
+  assert.deepEqual(knack.problems, [])
+  assert.deepEqual(knack.options.map((o) => [o.id, o.ok]), [['skill:perception', true], ['skill:stealth', true]])
 })

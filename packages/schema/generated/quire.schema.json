@@ -10299,10 +10299,103 @@
                       "$ref": "#/$defs/StandIn"
                     }
                   ]
+                },
+                "startingEquipment": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "item"
+                                ],
+                                "properties": {
+                                  "when": {
+                                    "$ref": "#/$defs/Predicate"
+                                  },
+                                  "key": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9-]*$",
+                                    "description": "A key: lowercase letters, digits, and hyphens, such as \"second-wind\""
+                                  },
+                                  "item": {
+                                    "$ref": "#/$defs/Id (item)"
+                                  },
+                                  "quantity": {
+                                    "$ref": "#/$defs/Value"
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "name"
+                                ],
+                                "properties": {
+                                  "when": {
+                                    "$ref": "#/$defs/Predicate"
+                                  },
+                                  "key": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9-]*$",
+                                    "description": "A key: lowercase letters, digits, and hyphens, such as \"second-wind\""
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "quantity": {
+                                    "$ref": "#/$defs/Value"
+                                  }
+                                },
+                                "additionalProperties": false,
+                                "description": "A thing that is no item in any book, by its name alone: \"a trophy from an animal you killed\""
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ],
+                                "properties": {
+                                  "when": {
+                                    "$ref": "#/$defs/Predicate"
+                                  },
+                                  "key": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9-]*$",
+                                    "description": "A key: lowercase letters, digits, and hyphens, such as \"second-wind\""
+                                  },
+                                  "amount": {
+                                    "$ref": "#/$defs/Value"
+                                  },
+                                  "currency": {
+                                    "$ref": "#/$defs/Id (currency)"
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          {
+                            "$ref": "#/$defs/StandIn"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "$ref": "#/$defs/StandIn"
+                    }
+                  ]
                 }
               },
               "additionalProperties": false,
-              "description": "Taking this class when it isn't your first: the ability scores it needs, and the features you get instead of `firstClass`"
+              "description": "Taking this class when it isn't your first: the ability scores it needs, the features you get instead of `firstClass`, and what a feature says you have that `startingEquipment` would otherwise give (a Wizard's spellbook)"
             },
             {
               "$ref": "#/$defs/StandIn"
