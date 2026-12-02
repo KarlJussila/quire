@@ -1,0 +1,225 @@
+// The Choices tab: every choice the character has made or has still to make, as the engine reports them, under where
+// each was gained: the origin, the ability scores, each class's levels, and the spells. Like the sheet, this only
+// arranges what the engine and the loaded content say.
+
+import { resolve, scoreMethods, scoreCost, scoreProblems, type Catalog, type Character, type Choice, type WorkedOut, type Entity, type ScoreMethod } from '@quire/engine'
+import { oneOfEach, titled, type Sheet } from './sheet.ts'
+
+type O = Record<string, unknown>
+const plain = (v: unknown): v is O => !!v && typeof v === 'object' && !Array.isArray(v)
+const list = (v: unknown): unknown[] => (v === undefined ? [] : Array.isArray(v) ? v : [v])
+const kindOf = (id: string) => id.slice(0, id.indexOf(':'))
+const ord = (l: number) => `${l}${l === 1 ? 'st' : l === 2 ? 'nd' : l === 3 ? 'rd' : 'th'}`
+
+export interface OptionView {
+  /** What picking it stores: its id, or a named option's name. */
+  v: string
+  name: string
+  /** How many times it is picked. */
+  on: number
+  ok: boolean
+  /** A few words under its name in a long list: a spell's school. */
+  note?: string
+  /** Where it falls in a long list: a spell's level. */
+  group?: string
+  /** What it is, for its title: a named option's contents (starting equipment's A or B). */
+  text?: string
+}
+export interface ChoiceView {
+  /** The choice's key in this choiceList, which the page hands back to answer it. */
+  k: string
+  name: string
+  /** What offers it, where its name doesn't say: a feat granted by the background. */
+  source?: string
+  /** Under another choice whose pick gives it: a feat's own choices. */
+  inner: boolean
+  options: OptionView[]
+  /** Each option can be picked more than once. */
+  counted: boolean
+  /** A long list, picked from in a searchable list rather than among words on the row. */
+  long: boolean
+  /** Answered by what gave it, so there is nothing to pick. */
+  fixed: boolean
+  /** How many are still to pick, too many picked, or optional; empty once it's answered. */
+  status: string
+  todo: boolean
+  problems: string[]
+  /** Starting equipment the picks give, ready to put in the inventory. */
+  take?: string
+}
+export interface LevelView { cls: string; index: number; level: number; hp: number | string; die: string; first: boolean; last: boolean; choices: ChoiceView[] }
+export interface ScoreRow { id: string; name: string; base: number; total: unknown; mod: number; bonus: number; cost?: number }
+export interface ChoicesView {
+  name: string
+  todo: number
+  species: ChoiceView
+  background: ChoiceView
+  /** Under the species, the background, and the rest of the origin (the languages every character picks). */
+  origin: { species: ChoiceView[]; background: ChoiceView[]; other: ChoiceView[] }
+  scores: { methods: { key: string; name: string }[]; method?: ScoreMethod; rows: ScoreRow[]; aside: string; problems: string[] }
+  classes: { id: string; name: string; die: string; levels: LevelView[] }[]
+  spells: ChoiceView[]
+  /** The classes a level can be added in, the character's own first. */
+  addable: { id: string; name: string }[]
+  /** The engine's choice behind each key, to answer it. */
+  choiceOf: Map<string, Choice>
+  /** Each choice's picks, by the option each one is, and how many times. */
+  picksOf: Map<string, Map<string, number>>
+}
+
+export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet: Sheet): ChoicesView {
+  const entity = (id: string): Entity | undefined => out.entity(id) ?? resolve(catalog, id)?.entity
+  const nameOf = (id: string) => String(entity(id)?.name ?? titled(id))
+  const choiceOf = new Map<string, Choice>()
+  const picksByChoice = new Map<string, Map<string, number>>()
+  const choices = out.choices()
+  const keyOf = (ch: Choice) => `${ch.at ? ch.at.place.join('.') : ch.needs ?? '-'}|${ch.id}|${ch.key}`
+
+  // A named option's contents, where the content lists them: what starting equipment's A or B gives.
+  const coin = (id: string) => String(entity(id)?.symbol ?? nameOf(id)).toUpperCase()
+  const contents = (of: unknown): string => list(of).map((x) => {
+    if (!plain(x)) return ''
+    if (typeof x.currency === 'string') return `${x.amount} ${coin(x.currency)}`
+    const item = x.item, n = typeof x.quantity === 'number' && x.quantity > 1 ? ` (${x.quantity})` : ''
+    if (typeof item === 'string') return `${nameOf(item)}${n}`
+    if (plain(item) && plain(item.choose)) return `${item.choose.name ?? 'an item'}${n}`
+    if (plain(item) && typeof item.chosen === 'string') {
+      const ch = choices.find((o) => o.key === item.chosen && (o.id === item.from || resolve(catalog, String(item.from))?.entity.id === o.id))
+      return `the one chosen for ${ch?.name ?? titled(item.chosen)}${n}`
+    }
+    return ''
+  }).filter(Boolean).join(', ')
+  const namedOptions = (ch: Choice): O[] => {
+    const e = entity(ch.id)
+    for (const x of list(e?.startingEquipment)) if (plain(x) && plain(x.choose) && x.choose.key === ch.key) return list(x.choose.from).filter(plain)
+    return []
+  }
+  const equipment = out.equipment()
+
+  const picksOf = (p: Choice['picked']): Map<string, number> => {
+    const m = new Map<string, number>()
+    if (p === undefined) return m
+    if (plain(p)) { for (const [k, n] of Object.entries(p)) m.set(k, Number(n)); return m }
+    for (const x of list(p)) m.set(String(x), (m.get(String(x)) ?? 0) + 1)
+    return m
+  }
+  const spellNote = (e: Entity | undefined) => e && kindOf(e.id) === 'spell' ? {
+    group: typeof e.level === 'number' && e.level > 0 ? `${ord(e.level)} Level` : 'Cantrips',
+    note: String(entity(String(e.school))?.name ?? ''),
+  } : {}
+
+  const view = (ch: Choice, inner = false): ChoiceView => {
+    const k = keyOf(ch)
+    choiceOf.set(k, ch)
+    const named = namedOptions(ch)
+    // A pick may name its option with or without the edition, so picks are matched to options by what they are.
+    const picks = new Map<string, number>()
+    for (const [p, n] of picksOf(ch.picked)) {
+      const is = entity(p)?.id
+      const o = ch.options.find((o) => o.id === p || o.name === p || (is && o.id && entity(o.id)?.id === is))
+      const v = o ? o.id ?? o.name : p
+      picks.set(v, (picks.get(v) ?? 0) + n)
+    }
+    picksByChoice.set(k, picks)
+    const options: OptionView[] = ch.options.map((o) => {
+      const v = o.id ?? o.name, e = o.id ? entity(o.id) : undefined
+      const of = named.find((n) => n.name === o.name)?.of
+      return { v, name: o.name, on: picks.get(v) ?? 0, ok: o.ok, ...spellNote(e), ...of !== undefined && { text: contents(of) } }
+    })
+    // Abilities come in the sheet's order rather than by name.
+    const at = (v: string) => sheet.abilities.findIndex((a) => a.id === entity(v)?.id)
+    if (options.every((o) => at(o.v) >= 0)) options.sort((a, b) => at(a.v) - at(b.v))
+    // A pick the choice no longer offers still shows, so it can be taken back.
+    for (const [v, n] of picks) if (!options.some((o) => o.v === v)) options.push({ v, name: v.includes(':') ? nameOf(v) : v, on: n, ok: false, ...spellNote(entity(v)) })
+    const total = [...picks.values()].reduce((a, b) => a + b, 0)
+    const { atLeast, atMost } = ch.count ?? {}
+    // One that needs something the character doesn't have, such as a spellbook to add spells to, waits for it.
+    const waits = !!ch.needs && !ch.at
+    const status = waits ? '' : atMost !== undefined && total > atMost ? `${total - atMost} too many`
+      : !total && ch.optional ? 'Optional'
+      : atLeast !== undefined && total < atLeast ? `${atLeast - total} to ${ch.at && 'holds' in ch.at ? 'add' : 'choose'}` : ''
+    const todo = !ch.optional && !!ch.at && atLeast !== undefined && total < atLeast
+    const src = entity(ch.id)
+    const sourceName = src && !['class', 'species', 'background', 'rule'].includes(kindOf(src.id)) ? String(src.name) : undefined
+    const gives = equipment.find((x) => x.id === ch.id)
+    const take = gives && named.length && total ? [...gives.items.map((x) => `${nameOf(x.item)}${x.quantity > 1 ? ` (${x.quantity})` : ''}`),
+      ...Object.entries(gives.currency).map(([cur, n]) => `${n} ${coin(cur)}`)].join(', ') : undefined
+    return { k, name: ch.name, ...sourceName && !ch.name.includes(sourceName) && { source: sourceName }, inner, options,
+      counted: (ch.each ?? 1) > 1, long: options.length > 12, fixed: !ch.at && !ch.needs || waits, status, todo, problems: status ? [] : ch.problems, ...take && { take } }
+  }
+
+  // Where a choice was gained. One answered by what gave it has no place of its own; it goes with its giver's others.
+  const placeOf = (ch: Choice): (string | number)[] => ch.at?.place ?? choices.find((o) => o.id === ch.id && o.at)?.at?.place ?? []
+  const ofSpells = (ch: Choice) => ch.options.length > 0 && ch.options.every((o) => o.id && kindOf(o.id) === 'spell')
+  // One with nothing to choose from yet, such as spells to prepare from an empty spellbook, goes with its giver's others.
+  const isSpells = (ch: Choice) => ofSpells(ch) || (!ch.options.length && choices.some((o) => o.id === ch.id && ofSpells(o)))
+  // A choice comes right after the one whose pick gives it (a feat's choices after the feat), else in the engine's order.
+  const ordered = (xs: Choice[]): ChoiceView[] => {
+    const picked = (ch: Choice) => new Set(picksOf(ch.picked).keys())
+    const parentOf = (ch: Choice) => xs.find((p) => p !== ch && picked(p).has(ch.id))
+    const outList: ChoiceView[] = []
+    const add = (ch: Choice, inner: boolean) => {
+      outList.push(view(ch, inner))
+      for (const kid of xs.filter((x) => parentOf(x) === ch)) add(kid, true)
+    }
+    for (const ch of xs) if (!parentOf(ch)) add(ch, false)
+    return outList
+  }
+
+  const at = (place: (string | number)[], ...want: (string | number)[]) => want.every((w, i) => place[i] === w) && place.length === want.length
+  const spellChoices = choices.filter((ch) => isSpells(ch) && (placeOf(ch)[0] === 'classes' || placeOf(ch)[0] === 'inventory'))
+  const rest = choices.filter((ch) => !spellChoices.includes(ch))
+
+  // The species and background themselves, picked like any choice.
+  const originPick = (what: 'species' | 'background'): ChoiceView => {
+    const now = (c[what] as O | undefined)?.[what] as string | undefined
+    const nowEntity = now ? entity(now) : undefined
+    const options = oneOfEach(catalog, what).map((e) => ({ v: e.id, name: String(e.name), on: nowEntity === e ? 1 : 0, ok: true }))
+    if (now && !options.some((o) => o.on)) options.push({ v: now, name: nameOf(now), on: 1, ok: false })
+    return { k: what, name: titled(what), inner: false, options, counted: false, long: options.length > 12, fixed: false,
+      status: now ? '' : '1 to choose', todo: !now, problems: [] }
+  }
+
+  // Ability scores: the methods the loaded rules give, and what the scores cost by the one picked.
+  const methods = scoreMethods(catalog, c as unknown as O)
+  const method = methods.find((m) => m.key === c.scoreMethod)
+  const base = sheet.abilities.map((a) => (c.abilities as Record<string, number>)[a.id] ?? 10)
+  const rows: ScoreRow[] = sheet.abilities.map((a, i) => ({ id: a.id, name: a.name, base: base[i], total: a.score, mod: a.mod,
+    bonus: typeof a.score === 'number' ? a.score - base[i] : 0, ...method?.costs && { cost: method.costs[base[i]] } }))
+  const cost = method?.costs ? scoreCost(method, base) : undefined
+  const aside = method?.budget !== undefined && cost ? `${method.budget - cost.spent} of ${method.budget} points left` : ''
+
+  const classes = Object.entries(c.classes).map(([cls, levels]) => {
+    const e = entity(cls)
+    const sides = entity(String(e?.hitDie ?? ''))?.sides
+    const die = typeof sides === 'number' ? `d${sides}` : ''
+    return { id: cls, name: nameOf(cls), die, levels: levels.map((lv, i) => ({ cls, index: i, level: i + 1, hp: lv.hp, die,
+      first: cls === c.firstClass && i === 0, last: i === levels.length - 1,
+      choices: ordered(rest.filter((ch) => at(placeOf(ch), 'classes', cls, i))) })) }
+  })
+  // The first class first, as it was taken first.
+  classes.sort((a, b) => Number(b.id === c.firstClass) - Number(a.id === c.firstClass))
+
+  const choiceList: ChoicesView = {
+    name: String(c.name),
+    todo: 0,
+    species: originPick('species'),
+    background: originPick('background'),
+    origin: {
+      species: ordered(rest.filter((ch) => placeOf(ch)[0] === 'species')),
+      background: ordered(rest.filter((ch) => placeOf(ch)[0] === 'background')),
+      other: ordered(rest.filter((ch) => !['species', 'background', 'classes'].includes(String(placeOf(ch)[0])))),
+    },
+    scores: { methods: methods.map((m) => ({ key: m.key, name: m.name })), method, rows, aside, problems: method ? scoreProblems(method, base) : [] },
+    classes,
+    spells: ordered(spellChoices),
+    addable: oneOfEach(catalog, 'class').map((e) => ({ id: (Object.keys(c.classes).find((k) => entity(k) === e) ?? e.id), name: String(e.name) }))
+      .sort((a, b) => Number(b.id in c.classes) - Number(a.id in c.classes)),
+    choiceOf,
+    picksOf: picksByChoice,
+  }
+  const all = [choiceList.species, choiceList.background, ...choiceList.origin.species, ...choiceList.origin.background, ...choiceList.origin.other,
+    ...classes.flatMap((x) => x.levels.flatMap((l) => l.choices)), ...choiceList.spells]
+  choiceList.todo = all.filter((x) => x.todo).length + (Object.keys(c.classes).length ? 0 : 1)
+  return choiceList
+}

@@ -1,6 +1,7 @@
 // The sheet's markup, from what sheet.ts arranged. Every value shown comes from the view model; the
 // only state here is the page's own: which tab is open, filters, and what is expanded.
 
+import type { ChoicesView, ChoiceView, OptionView } from './choices.ts'
 import { signed, type Sheet, type RollView, type PoolView, type SpellView, type ItemView, type AttackView, type SaveView, type ActivityView, type DamageView } from './sheet.ts'
 
 export interface Ui {
@@ -9,6 +10,8 @@ export interface Ui {
   sfilt: string
   ifilt: string
   ffilt: string
+  /** The Choices tab: all of them, or those still to make. */
+  cfilt: string
   sq: string
   fq: string
   open: Record<string, boolean>
@@ -113,7 +116,7 @@ const defenseRows = (s: Sheet) => s.defenses.map((d) => `<tr><td>${esc(d.label)}
 export function left(s: Sheet, ui: Ui): string {
   const conds = condList(s)
   const saves = deathSaves.map((k) => s.pools.find((p) => p.key === k)).filter((p) => p !== undefined)
-  const dying = s.hp.current <= 0 && saves.length === deathSaves.length
+  const dying = s.hp.max > 0 && s.hp.current <= 0 && saves.length === deathSaves.length
   const abil = s.abilities.map((a) => `<div><span class="k">${esc(a.name)}</span><span class="sc">${num(a.score)}</span><span class="cs"><span class="cv"><span class="lb">Check</span>${rollBtn(a.check, `${a.name} check`)}</span><span class="cv ${a.saveProficient ? 'p' : ''}"><span class="lb" title="${a.saveProficient ? 'Proficient' : 'Not proficient'}">${a.saveProficient ? '<span class="pd"></span>' : ''}Save</span>${rollBtn(a.save, `${a.name} save`)}</span></span></div>`).join('')
   // A rule's tracker is in view while it applies or holds something (death saves at 0 hit points); else it waits.
   const shown = s.pools.filter((p) => p.shown && !deathSaves.includes(p.key))
@@ -391,12 +394,99 @@ export function features(s: Sheet, ui: Ui, traits = false): string {
   return `${h}${n ? '' : `<p class="empty">No features match “${esc(ui.fq)}”.</p>`}</div>`
 }
 
-export const TABS: [string, string][] = [['character', 'Abilities'], ['actions', 'Actions'], ['spells', 'Spells'], ['inventory', 'Inventory'], ['features', 'Features']]
+// Choices ---------------------------------------------------------------------------------------
+// Every choice the character has, under where it was gained. A short list of options is printed on the row, faint, the
+// picked ones ringed as the conditions are; a long one (spells, feats) shows what is picked and opens to a list to search.
 
-export function right(s: Sheet, ui: Ui): string {
+/** How many times an option is picked; a pick counted onto an ability score is that much added to it. */
+const countMark = (c: ChoiceView, o: OptionView) => {
+  const adds = c.counted && o.v.startsWith('ability:')
+  return o.on > 1 || (o.on && adds) ? `<span class="ct">${adds ? '+' : '×'}${o.on}</span>` : ''
+}
+const optWord = (c: ChoiceView, o: OptionView, act: string) =>
+  `<button class="cw${o.on ? ' on' : ''}${o.ok ? '' : ' no'}" data-act="${act}" data-k="${esc(c.k)}" data-v="${esc(o.v)}" aria-pressed="${!!o.on}"${o.ok ? '' : ' title="Not open to the character as it stands"'}>${esc(o.name)}${countMark(c, o)}</button>`
+const groupRank = (g = '') => g === 'Cantrips' ? 0 : parseInt(g) || (g ? 99 : -1)
+
+const picker = (c: ChoiceView, ui: Ui, act: string) => {
+  const typed = ui.pick[`q:${c.k}`] ?? '', q = typed.trim().toLowerCase()
+  const shown = c.options.filter((o) => !q || o.name.toLowerCase().includes(q))
+    .sort((a, b) => groupRank(a.group) - groupRank(b.group) || a.name.localeCompare(b.name))
+  const groups: [string, OptionView[]][] = []
+  for (const o of shown) { const g = o.group ?? ''; const last = groups[groups.length - 1]; if (last && last[0] === g) last[1].push(o); else groups.push([g, [o]]) }
+  return `<div class="cpk"><div class="search"><label for="cq-${esc(c.k)}">Search</label><input class="line" id="cq-${esc(c.k)}" data-q="${esc(c.k)}" value="${esc(typed)}" placeholder="${esc(c.name)}" autocomplete="off"></div>
+    ${groups.map(([g, os]) => `${g ? `<p class="cg">${esc(g)}</p>` : ''}<div class="cl">${os.map((o) => `<button class="co${o.on ? ' on' : ''}${o.ok ? '' : ' no'}" data-act="${act}" data-k="${esc(c.k)}" data-v="${esc(o.v)}" aria-pressed="${!!o.on}">${profMark(o.on ? 1 : 0)}<span class="cn">${esc(o.name)}${countMark(c, o)}</span>${o.note ? `<span class="ab">${esc(o.note)}</span>` : ''}</button>`).join('')}</div>`).join('')}
+    ${shown.length ? '' : `<p class="empty">Nothing matches “${esc(typed)}”.</p>`}</div>`
+}
+
+const choiceRow = (c: ChoiceView, ui: Ui, act = 'choose', lv = '') => {
+  const picks = c.long && !c.fixed, open = picks && !!ui.open[`c:${c.k}`]
+  const picked = c.options.filter((o) => o.on).map((o) => `${esc(o.name)}${countMark(c, o)}`)
+  const head = picks ? `<button class="fname" data-act="open" data-k="c:${esc(c.k)}" aria-expanded="${open}">${esc(c.name)}</button>` : `<span class="cn">${esc(c.name)}</span>`
+  const body = c.fixed || c.long || !c.options.length ? `<span class="fx">${picked.length ? picked.join(', ') : c.options.length || c.fixed ? '<i>None yet</i>' : '<i>Nothing to choose from yet</i>'}</span>`
+    : c.options.some((o) => o.text !== undefined) ? `<div class="copts">${c.options.map((o) => `<div>${optWord(c, o, act)}<span class="ot">${esc(o.text)}</span></div>`).join('')}</div>`
+    : `<div class="opts">${c.options.map((o) => optWord(c, o, act)).join('')}</div>`
+  const status = c.status ? `<span class="st${c.todo ? ' todo' : ''}">${esc(c.status)}</span>` : ''
+  const take = c.take ? `<button class="btn quiet" data-act="takeEq" data-k="${esc(c.k)}" title="${esc(c.take)}">Add to Inventory</button>` : ''
+  return `<div class="fr ch${c.inner ? ' in' : ''}${open ? ' open' : ''}"><span class="lv">${lv}</span><div class="cb">${head}${c.source ? `<i>${esc(c.source)}</i>` : ''}${body}${
+    c.problems.map((p) => `<p class="cprob">${esc(p)}</p>`).join('')}</div><span class="u">${status}${take}</span></div>${open ? picker(c, ui, act) : ''}`
+}
+
+const scoreSection = (l: ChoicesView) => {
+  const { method, rows, methods } = l.scores
+  const arr = method?.array ? [...method.array].sort((a, b) => b - a) : undefined
+  const costs = method?.costs, listed = costs ? Object.keys(costs).map(Number) : []
+  const control = (r: ChoicesView['scores']['rows'][number]) => {
+    if (arr) return `<span class="opts">${arr.map((v, i) => {
+      const taken = rows.filter((x) => x.base === v).length, here = r.base === v && arr.indexOf(v) === i
+      // A value another ability holds is faint; tapping it swaps the two.
+      const elsewhere = !here && taken >= arr.filter((x) => x === v).length
+      return arr.indexOf(v) === i || !here ? `<button class="cw${here ? ' on' : ''}${elsewhere ? ' used' : ''}" data-act="arr" data-ab="${esc(r.id)}" data-v="${v}" aria-pressed="${here}">${v}</button>` : ''
+    }).join('')}</span>`
+    if (costs) return `<span class="stp"><button class="btn quiet step" data-act="score" data-ab="${esc(r.id)}" data-n="${r.base - 1}" aria-label="Lower ${esc(r.name)}" ${r.base <= Math.min(...listed) ? 'disabled' : ''}>−</button><b>${r.base}</b><button class="btn quiet step" data-act="score" data-ab="${esc(r.id)}" data-n="${r.base + 1}" aria-label="Raise ${esc(r.name)}" ${r.base >= Math.max(...listed) ? 'disabled' : ''}>+</button></span>`
+    return `<span class="stp"><input class="scin" data-score="${esc(r.id)}" value="${r.base}" inputmode="numeric" pattern="[0-9]*" aria-label="${esc(r.name)} score">${method?.roll ? `<button class="btn quiet" data-act="rollScore" data-ab="${esc(r.id)}">Roll ${esc(method.roll.dice)}</button>` : ''}</span>`
+  }
+  const kind = arr ? 'arr' : costs ? 'pts' : 'hand'
+  return `<h2 class="sec">Ability Scores${l.scores.aside ? `<span class="aside">${esc(l.scores.aside)}</span>` : ""}</h2>
+  <div class="filt meth" role="group" aria-label="How the scores are made">${[...methods, { key: '', name: 'By Hand' }].map((m) => `<button data-act="method" data-v="${esc(m.key)}" aria-pressed="${(method?.key ?? '') === m.key}">${esc(m.name)}</button>`).join('')}</div>
+  <div class="scs ${kind}"><div class="sc hd"><span>Ability</span><span>Score</span>${costs ? '<span>Cost</span>' : ''}<span>Bonus</span><span>Total</span></div>
+  ${rows.map((r) => `<div class="sc"><span class="nm">${esc(r.name)}</span>${control(r)}${costs ? `<span class="n" data-l="Cost">${r.cost ?? '—'}</span>` : ''}<span class="n" data-l="Bonus">${r.bonus ? signed(r.bonus) : '—'}</span><span class="tt"><b>${num(r.total)}</b><span class="ab">${signed(r.mod)}</span></span></div>`).join('')}</div>
+  ${l.scores.problems.map((p) => `<p class="cprob">The scores ${esc(p)}.</p>`).join('')}`
+}
+
+export function choices(l: ChoicesView, ui: Ui): string {
+  const todo = ui.cfilt === 'todo'
+  const keep = (xs: ChoiceView[]) => todo ? xs.filter((x) => x.todo) : xs
+  let h = `<div class="tabhead"><h3>Choices</h3>${filt('cfilt', ui.cfilt, [['all', 'All'], ['todo', l.todo ? `To Choose ${l.todo}` : 'To Choose']])}</div><div id="choiceList">`
+  const origin = [
+    ...todo ? [] : [`<div class="fr ch"><span class="lv"></span><div class="cb"><label class="cn" for="charName">Name</label><input class="line cname" id="charName" value="${esc(l.name)}" autocomplete="off"></div><span class="u"></span></div>`],
+    ...keep([l.species]).map((c) => choiceRow(c, ui, 'origin')), ...keep(l.origin.species).map((c) => choiceRow(c, ui)),
+    ...keep([l.background]).map((c) => choiceRow(c, ui, 'origin')), ...keep(l.origin.background).map((c) => choiceRow(c, ui)),
+    ...keep(l.origin.other).map((c) => choiceRow(c, ui))]
+  let n = 0
+  if (origin.length) { h += `<h2>Origin</h2><div class="fe led">${origin.join('')}</div>`; n++ }
+  if (!todo || l.scores.problems.length) { h += scoreSection(l); n++ }
+  for (const cls of l.classes) {
+    const levels = cls.levels.map((lv) => {
+      const rows = keep(lv.choices)
+      if (todo && !rows.length) return ''
+      const hp = `<div class="fr ch lvl"><span class="lv">${lv.level}</span><div class="cb"><span class="cn">Hit Points</span><input class="scin" data-hp="${esc(lv.cls)}|${lv.index}" value="${lv.hp}" inputmode="numeric" pattern="[0-9]*" aria-label="Hit points from ${esc(cls.name)} level ${lv.level}"><span class="hn">${esc(lv.die)}${lv.first ? ', its highest at 1st level' : ''}</span></div><span class="u">${lv.last && !todo ? `<button class="btn quiet danger" data-act="dropLevel" data-cls="${esc(lv.cls)}">Remove Level</button>` : ''}</span></div>`
+      return hp + rows.map((c) => choiceRow(c, ui)).join('')
+    }).join('')
+    if (levels) { h += `<h2 class="sec">${esc(cls.name)}<span class="aside">${cls.levels.length} ${cls.levels.length === 1 ? 'level' : 'levels'} · ${esc(cls.die)} Hit Dice</span></h2><div class="fe led">${levels}</div>`; n++ }
+  }
+  const spells = keep(l.spells)
+  if (spells.length) { h += `<h2 class="sec">Spells</h2><div class="fe led">${spells.map((c) => choiceRow(c, ui)).join('')}</div>`; n++ }
+  if (!todo) h += `<h2 class="sec">Add a Level</h2><div class="opts add">${l.addable.map((x) => `<button class="cw" data-act="addLevel" data-cls="${esc(x.id)}">${esc(x.name)} ${(l.classes.find((c) => c.id === x.id)?.levels.length ?? 0) + 1}</button>`).join('')}</div>`
+  else if (!n) h += '<p class="empty">Nothing left to choose.</p>'
+  return `${h}</div>`
+}
+
+export const TABS: [string, string][] = [['character', 'Abilities'], ['actions', 'Actions'], ['spells', 'Spells'], ['inventory', 'Inventory'], ['features', 'Features'], ['choices', 'Choices']]
+
+export function right(s: Sheet, ui: Ui, choiceList?: ChoicesView): string {
   const tabs = TABS.filter((t) => t[0] !== 'character').filter((t) => t[0] !== 'spells' || s.spells.length)
   const ribbons = `<nav class="ribbons" role="tablist" aria-label="Sheet sections">${tabs.map(([id, l]) => `<button role="tab" id="tab-${id}" aria-controls="panel" aria-selected="${ui.tab === id}" tabindex="${ui.tab === id ? 0 : -1}" data-act="tab" data-t="${id}">${l}</button>`).join('')}</nav>`
-  const body = ({ actions, spells, inventory, features } as Record<string, (s: Sheet, ui: Ui) => string>)[ui.tab]?.(s, ui) ?? ''
+  const body = ui.tab === 'choices' && choiceList ? choices(choiceList, ui) : ({ actions, spells, inventory, features } as Record<string, (s: Sheet, ui: Ui) => string>)[ui.tab]?.(s, ui) ?? ''
   return `<div class="tabbar" id="tabbar">${ribbons}</div><div id="panel" role="tabpanel" aria-labelledby="tab-${ui.tab}">${body}</div>`
 }
 
@@ -409,7 +499,7 @@ export function right(s: Sheet, ui: Ui): string {
  *  takes the hit points' place until it is applied or cancelled. At 0 hit points the death saves take the number's place. */
 const phoneHp = (s: Sheet) => {
   const saves = deathSaves.map((k) => s.pools.find((p) => p.key === k)).filter((p) => p !== undefined)
-  const dying = s.hp.current <= 0 && saves.length === deathSaves.length
+  const dying = s.hp.max > 0 && s.hp.current <= 0 && saves.length === deathSaves.length
   const shown = dying
     ? `<span class="k">Death Saves</span><span class="dsv">${saves.map((p, k) => `<span>${savePips([p], k)}</span>`).join('')}</span>`
     : `<span class="k">Hit Points</span><span class="hpv${s.hp.max && s.hp.current / s.hp.max <= 0.25 ? ' low' : ''}" aria-label="${s.hp.current} of ${s.hp.max} hit points">${s.hp.current}<span> / ${s.hp.max}</span></span>`
@@ -449,7 +539,7 @@ const ptabs = (s: Sheet, ui: Ui, skills: boolean) => {
 const phoneSkills = (s: Sheet) => `<p class="pbonus"><span>Proficiency Bonus</span><b>${typeof s.proficiencyBonus === 'number' ? signed(s.proficiencyBonus) : num(s.proficiencyBonus)}</b></p>
   ${skillTable(s, true)}`
 
-export function phoneBody(s: Sheet, ui: Ui, two = false, skillsTab = true): string {
-  const body = ({ character: () => phoneSkills(s), actions: () => actions(s, ui), spells: () => spells(s, ui), inventory: () => inventory(s, ui), features: () => features(s, ui, true) } as Record<string, () => string>)[ui.tab]?.() ?? ''
+export function phoneBody(s: Sheet, ui: Ui, two = false, skillsTab = true, choiceList?: ChoicesView): string {
+  const body = ({ character: () => phoneSkills(s), actions: () => actions(s, ui), spells: () => spells(s, ui), inventory: () => inventory(s, ui), features: () => features(s, ui, true), choices: () => choiceList ? choices(choiceList, ui) : '' } as Record<string, () => string>)[ui.tab]?.() ?? ''
   return `${two ? ptabs(s, ui, skillsTab) : ''}<div id="panel" role="tabpanel" aria-labelledby="tab-${ui.tab}">${body}</div>`
 }

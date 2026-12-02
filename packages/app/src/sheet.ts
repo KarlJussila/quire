@@ -15,6 +15,19 @@ export const titled = (key: string) => key.replace(/^[a-z-]+:/, '').replace(/@\d
   .map((w, i) => (i && SMALL.has(w) ? w : w[0].toUpperCase() + w.slice(1))).join(' ')
 export const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)
 
+/** One loaded version of each entity of a kind, the edition in use where both are loaded: vocabulary in its printed
+ *  order where it has one (the abilities), else by name; coins by value. */
+export function oneOfEach(catalog: Catalog, kind: string): Entity[] {
+  const seen = new Set<Entity>()
+  for (const { entity: e } of catalog.entries.values()) {
+    if (kindOf(e.id) !== kind) continue
+    const kept = resolve(catalog, e.id.replace(/@\d{4}$/, ''))?.entity
+    if (kept) seen.add(kept)
+  }
+  const rank = (e: Entity) => typeof e.order === 'number' ? e.order : typeof e.cp === 'number' ? e.cp : 0
+  return [...seen].sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)))
+}
+
 export interface RollView { total: number; mode?: Roll['mode']; advantage: string[]; disadvantage: string[]; atTimes: string[] }
 export interface PoolView { key: string; name: string; max: number; current: number; die?: string; recovers: string[]; from: string[]
   /** For a pool that holds things (a spellbook): their names, and what they are, as "17 Spells". */
@@ -118,18 +131,7 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   const entity = (id: string): Entity | undefined => out.entity(id) ?? resolve(catalog, id)?.entity
   const nameOf = (id: unknown): string => typeof id !== 'string' ? '' : (entity(id)?.name as string | undefined) ?? titled(id)
   const textOf = (e: Entity | undefined): string => plain(e?.text) ? String(e.text.plain ?? '') : ''
-  // One loaded version of each entity of a kind, the edition in use where both are loaded.
-  const ofKind = (kind: string): Entity[] => {
-    const seen = new Set<Entity>()
-    for (const { entity: e } of catalog.entries.values()) {
-      if (kindOf(e.id) !== kind) continue
-      const kept = resolve(catalog, e.id.replace(/@\d{4}$/, ''))?.entity
-      if (kept) seen.add(kept)
-    }
-    // Vocabulary in its printed order where it has one (the abilities), else by name; coins by value.
-    const rank = (e: Entity) => typeof e.order === 'number' ? e.order : typeof e.cp === 'number' ? e.cp : 0
-    return [...seen].sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)))
-  }
+  const ofKind = (kind: string) => oneOfEach(catalog, kind)
   const rolls: RollView[] = []
   const rollView = (r: Roll): RollView => {
     const v = { total: r.total, ...r.mode && { mode: r.mode }, advantage: r.advantage.map(nameOf), disadvantage: r.disadvantage.map(nameOf),

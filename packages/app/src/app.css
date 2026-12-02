@@ -300,3 +300,74 @@
   .pbonus b{order:2;font-family:var(--display);font-size:22px;font-weight:600}
   .book.phone .rows .roll{margin:0;padding:0 8px;min-height:30px;display:inline-flex;align-items:center;text-decoration:none}
 }
+
+/* Choices. Its rows are the Features tab's; a short list of options is printed faint on the row and the
+   picked ones ringed in pen, as the conditions are; a long one opens to a list marked as the skills are. */
+.led .fr.ch{padding:7px 0}
+.led .fr.lvl:not(:first-child){border-top:1px solid var(--rule);margin-top:-1px}
+.led .cb{min-width:0}
+.led .cn{font-size:16px;font-weight:500;margin-right:8px;padding-left:12px}
+.led .fname{margin-right:8px}
+.led .fr.in .cb{padding-left:20px}
+.led .fx{display:block;font-size:14.5px;color:var(--ink-body);padding-left:12px;margin-top:1px}
+.led .fx i{font-size:14.5px;color:var(--faint)}
+.led .u{align-self:start;display:flex;align-items:center;gap:10px;padding-top:2px}
+.led .st{font-size:13.5px;font-variant-caps:all-small-caps;letter-spacing:.08em;color:var(--muted);white-space:nowrap}
+.led .st.todo{color:var(--rubric);font-weight:600}
+.opts{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
+.led .opts{margin:1px 0 0 5px}
+.cw.no{color:var(--faint);font-style:italic}
+.cw.used{color:var(--faint)}
+.cw .ct{font-size:13px;color:var(--rubric);margin-left:-4px}
+.led .copts{margin:2px 0 0 5px}
+.led .copts>div{display:flex;align-items:baseline;gap:6px}
+.led .copts .cw{flex:none;min-width:14px;justify-content:center}
+.led .copts .ot{font-size:14.5px;color:var(--ink-body);padding-top:3px}
+.cprob{margin:3px 0 0 12px;font-size:14px;font-style:italic;color:var(--rubric)}
+input.cname{font-size:17px;width:min(340px,70%)}
+.scin{all:unset;box-sizing:border-box;width:46px;height:28px;border-bottom:1px dotted var(--faint);text-align:center;font-family:var(--display);font-weight:600;font-size:21px;margin:0 8px 0 2px;cursor:text}
+.scin:focus{border-bottom:1.5px solid var(--ink)}
+.led .lvl .cb{display:flex;align-items:baseline;flex-wrap:wrap}
+/* A long list of options, opened under its row: search, then the options in two columns, by spell level where they have one. */
+.cpk{padding:2px 0 14px 32px;border-bottom:1px solid var(--rule-soft)}
+.cpk .search{margin:4px 0 6px;max-width:380px}
+.cg{margin:12px 0 2px;font-family:var(--display);font-weight:700;font-variant-caps:all-small-caps;letter-spacing:.16em;font-size:14px;color:var(--muted)}
+.cl{columns:2;column-gap:28px}
+.co{all:unset;cursor:pointer;box-sizing:border-box;width:100%;display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:baseline;column-gap:2px;padding:4px 0;border-bottom:1px solid var(--rule-soft);break-inside:avoid;font-size:15px}
+.co .cn{min-width:0}
+.co:hover .cn{text-decoration:underline;text-decoration-color:var(--rule)}
+.co.on .cn{color:var(--blue);font-weight:600}
+.co.no .cn{color:var(--faint);font-style:italic}
+.co:focus-visible{outline:2px solid var(--blue)}
+/* Ability scores: the method, then a row for each ability with what makes its score, its cost, its bonus, and its total. */
+.filt.meth{margin:4px 0 8px}
+.scs .sc{display:grid;align-items:center;column-gap:14px;padding:4px 0;border-bottom:1px solid var(--rule-soft)}
+.scs.arr .sc,.scs.hand .sc{grid-template-columns:124px minmax(0,1fr) 56px 72px}
+.scs.pts .sc{grid-template-columns:124px minmax(0,1fr) 48px 56px 72px}
+.sc.hd{border-bottom:1px solid var(--ink);padding:2px 0 3px}
+.sc.hd span{font-variant-caps:all-small-caps;letter-spacing:.12em;font-size:13px;color:var(--muted)}
+.sc.hd span:nth-child(n+3){text-align:right}
+.sc .nm{font-size:16px}
+.sc .n{text-align:right}
+.sc .opts{margin-left:-7px}
+.sc .tt{display:flex;justify-content:flex-end;align-items:baseline;gap:6px}
+.sc .tt b{font-family:var(--display);font-weight:600;font-size:23px;line-height:1.1}
+.stp{display:inline-flex;align-items:center;gap:8px}
+.stp b{min-width:26px;text-align:center;font-family:var(--display);font-weight:600;font-size:21px}
+.opts.add{margin:4px -7px 0}
+@media (max-width:1180px){
+  .cl{columns:1}
+  .cpk{padding-left:0}
+  .led .cw,.sc .cw,.opts.add .cw{padding:8px 9px;min-height:36px;box-sizing:border-box}
+  .co{padding:8px 0}
+  .led .fr.ch{grid-template-columns:minmax(14px,auto) minmax(0,1fr);row-gap:4px}
+  .led .u{grid-column:2;padding-left:12px}
+  .led .u:empty{display:none}
+  .scs .sc{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:16px;padding:6px 0}
+  .sc .nm{flex:1}
+  .sc>:nth-child(2){order:9;flex-basis:100%;margin-top:2px}
+  .sc.hd{display:none}
+  .sc .n[data-l]::before{content:attr(data-l) " ";font-variant-caps:all-small-caps;letter-spacing:.08em;font-size:13px;color:var(--muted)}
+  .scin{height:36px}
+}
+.led .hn{font-size:14.5px;font-style:italic;color:var(--muted)}

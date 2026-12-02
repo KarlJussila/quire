@@ -2,9 +2,10 @@
 // engine, and draws it. A player's edit changes the saved character (hit points, spent pools,
 // states, inventory, currency) and the engine works it out again; nothing here decides a rule.
 
-import { assemble, workOut, readCharacter, changeItem, use, applyOutcome, rollDice, type Catalog, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
+import { assemble, workOut, readCharacter, changeItem, use, applyOutcome, rollDice, answer, setOrigin, addLevel, levelHp, removeLevel, addItem, newCharacter, rollScore, type Catalog, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
 import { sheetOf, titled, type Sheet, type PoolView } from './sheet.ts'
 import { left, right, phoneHead, phoneBody, restDialog, esc, type Ui, type RestUi } from './page.ts'
+import { choicesOf, type ChoicesView } from './choices.ts'
 
 const $ = (id: string) => document.getElementById(id)!
 // Up to a small laptop's width the sheet is built from the phone's pieces: on a phone held upright, one page with a head
@@ -21,9 +22,11 @@ let catalog: Catalog
 let character: Character
 let sheet: Sheet
 let out: WorkedOut
-const ui: Ui = { tab: 'actions', afilt: 'all', sfilt: 'all', ifilt: 'all', ffilt: 'all', sq: '', fq: '', iq: '', open: {}, pick: {}, hpAt0: false }
+// The Choices tab's arrangement, worked out only while it is open.
+let choiceList: ChoicesView | undefined
+const ui: Ui = { tab: 'actions', afilt: 'all', sfilt: 'all', ifilt: 'all', ffilt: 'all', cfilt: 'all', sq: '', fq: '', iq: '', open: {}, pick: {}, hpAt0: false }
 const kept = (u: Ui) => ({ ...u, open: {}, pick: {}, rest: undefined })
-try { Object.assign(ui, JSON.parse(localStorage.getItem(UI_KEY) ?? '{}'), kept(ui)) } catch { /* the defaults */ }
+try { Object.assign(ui, kept({ ...ui, ...JSON.parse(localStorage.getItem(UI_KEY) ?? '{}') })) } catch { /* the defaults */ }
 
 const json = async <T>(url: string, init?: RequestInit): Promise<T> => {
   const r = await fetch(url, init)
@@ -76,8 +79,9 @@ function render() {
   // where a short screen has no room for a band of its own. It leaves the page before the page is drawn again.
   const foot = document.querySelector('.footnote')!
   book.after(foot)
+  choiceList = ui.tab === 'choices' ? choicesOf(catalog, character, out, sheet) : undefined
   $('left').innerHTML = NARROW.matches ? phoneHead(sheet, ui, two, skillsTab()) : left(sheet, ui)
-  $('right').innerHTML = NARROW.matches ? phoneBody(sheet, ui, two, skillsTab()) : right(sheet, ui)
+  $('right').innerHTML = NARROW.matches ? phoneBody(sheet, ui, two, skillsTab(), choiceList) : right(sheet, ui, choiceList)
   if (two) { $('lin').append(foot); document.querySelector('.page.r .ptabs [aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }
   book.dataset.tab = ui.tab
   $('dialogHost').innerHTML = restDialog(sheet, ui)
@@ -121,6 +125,86 @@ const setLevel = (id: string, n: number) => edit((c) => {
   if (!c.states.length) delete c.states
   return c
 })
+
+// Choices: the builder's edits, each through the engine's own ----------------------------------------
+type Picked = NonNullable<Parameters<typeof answer>[2]>
+/** A tap on an option: a choice of one takes it (or clears it, tapped again); a choice of several adds or takes it away;
+ *  one picked more than once (an ability score's +2) counts up to what the choice allows, then starts again. */
+function choose(k: string, v: string) {
+  const ch = choiceList?.choiceOf.get(k)
+  if (!ch) return
+  const many = (ch.count?.atMost ?? 2) > 1
+  const was = choiceList!.picksOf.get(k) ?? new Map<string, number>()
+  let now: Picked | undefined
+  if (ch.each && ch.each > 1) {
+    const counts: Record<string, number> = Object.fromEntries(was)
+    const total = Object.values(counts).reduce((a, b) => a + b, 0)
+    const n = counts[v] ?? 0
+    if (n < ch.each && (ch.count?.atMost === undefined || total < ch.count.atMost)) counts[v] = n + 1
+    else delete counts[v]
+    now = Object.keys(counts).length ? counts : undefined
+  } else if (!many) now = was.has(v) ? undefined : v
+  else {
+    const xs = [...was.keys()]
+    const next = xs.includes(v) ? xs.filter((x) => x !== v) : [...xs, v]
+    now = next.length ? next : undefined
+  }
+  edit((c) => withHp(c, (x) => answer(x, ch, now)))
+}
+/** A level's hit points: when the maximum rises, so do the hit points left, as a level gained gives them. */
+const withHp = (c: Character, change: (c: Character) => Character): Character => {
+  const maxOf = (x: Character) => { const m = workOut(catalog, x).read('hp.max'); return typeof m === 'number' ? m : 0 }
+  const before = maxOf(c)
+  const next = change(c)
+  const after = maxOf(next)
+  const hp = next.hp as { current: number; temp?: number }
+  if (after > before) next.hp = { ...hp, current: hp.current + after - before }
+  else if (hp.current > after) next.hp = { ...hp, current: after }
+  return next
+}
+const nameOfClass = (cls: string) => choiceList?.addable.find((x) => x.id === cls)?.name ?? titled(cls)
+function addClassLevel(cls: string) {
+  const n = (character.classes[cls]?.length ?? 0) + 1
+  edit((c) => withHp(c, (x) => addLevel(x, cls, levelHp(catalog, x, cls))), `${nameOfClass(cls)} ${n} added`)
+}
+function setScore(ab: string, n: number) {
+  if (!Number.isFinite(n) || n < 1) return
+  edit((c) => withHp(c, (x) => { x.abilities = { ...x.abilities, [ab]: Math.floor(n) }; return x }))
+}
+/** A standard array's value given to an ability: the ability that had it takes this one's old score. */
+function arrayScore(ab: string, v: number) {
+  edit((c) => withHp(c, (x) => {
+    const scores = { ...x.abilities } as Record<string, number>
+    const other = Object.keys(scores).find((k) => k !== ab && scores[k] === v)
+    if (other) scores[other] = scores[ab]
+    scores[ab] = v
+    x.abilities = scores
+    return x
+  }))
+}
+function takeEquipment(k: string) {
+  const ch = choiceList?.choiceOf.get(k)
+  const gives = ch && out.equipment().find((x) => x.id === ch.id)
+  if (!gives) return
+  edit((c) => {
+    let next = c
+    for (const x of gives.items) next = addItem(next, { item: x.item, ...x.quantity > 1 && { quantity: x.quantity } })
+    const cur = { ...(next.currency as Record<string, number> | undefined) }
+    for (const [id, n] of Object.entries(gives.currency)) cur[id] = (cur[id] ?? 0) + n
+    if (Object.keys(cur).length) next.currency = cur
+    return next
+  }, `Added ${ch!.name.toLowerCase()} to the inventory`)
+}
+async function addCharacter() {
+  const fresh = newCharacter(catalog, 'New Character', (character?.bundles as string[] | undefined) ?? ['core', 'srd24'])
+  try {
+    const { file: made } = await json<{ file: string }>('/api/characters', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(fresh, null, 2) })
+    ui.tab = 'choices'
+    ui.cfilt = 'all'
+    try { localStorage.setItem(UI_KEY, JSON.stringify(kept(ui))) } catch { /* the defaults */ }
+    location.search = `?c=${encodeURIComponent(made)}`
+  } catch (e) { toast(`Not added: ${esc((e as Error).message)}`) }
+}
 
 // Play: the engine applies what the rules say; the sheet says what changed ------------------------
 const ORD = (l: number) => `${l}${l === 1 ? 'st' : l === 2 ? 'nd' : l === 3 ? 'rd' : 'th'}`
@@ -278,6 +362,20 @@ document.addEventListener('click', (e) => {
     case 'offer': offer(d.from!, d.a!, d.pool); break
     case 'use': { const a = [...sheet.turn.flatMap((t) => t.activities), ...sheet.other].find((x) => x.id === d.from && x.key === d.a); play((c) => use(catalog, c, { from: d.from!, activity: d.a! }), a?.name ?? 'Used'); break }
     case 'cast': play((c) => use(catalog, c, { from: d.from!, activity: d.a!, ...d.ab && { ability: d.ab }, ...d.pool && { pools: { 'spell-slots': d.pool } } }), `Cast ${d.n}`); break
+    case 'choose': choose(d.k!, d.v!); break
+    case 'origin': {
+      const what = d.k as 'species' | 'background'
+      if ((character[what] as Record<string, unknown> | undefined)?.[what] !== d.v) edit((c) => withHp(c, (x) => setOrigin(x, what, d.v)))
+      break
+    }
+    case 'method': edit((c) => { if (d.v) c.scoreMethod = d.v; else delete c.scoreMethod; return c }); break
+    case 'arr': arrayScore(d.ab!, Number(d.v)); break
+    case 'score': setScore(d.ab!, Number(d.n)); break
+    case 'rollScore': { const m = choiceList?.scores.method; if (m?.roll) setScore(d.ab!, rollScore(m)); break }
+    case 'addLevel': addClassLevel(d.cls!); break
+    case 'dropLevel': { const n = character.classes[d.cls!]?.length ?? 0; edit((c) => withHp(c, (x) => removeLevel(x, d.cls!)), `${nameOfClass(d.cls!)} ${n} removed`); break }
+    case 'takeEq': takeEquipment(d.k!); break
+    case 'newChar': addCharacter(); break
     case 'undo': { const was = undo.pop(); if (was) { character = was; work(); save(); $('toastHost').innerHTML = '' } break }
   }
 })
@@ -285,6 +383,12 @@ document.addEventListener('change', (e) => {
   const t = e.target as HTMLInputElement
   if (t.dataset.act === 'state') toggleState(t.dataset.id!)
   if (t.id === 'hpTemp') { const n = Math.max(0, Math.floor(Number(t.value) || 0)); if (n !== sheet.hp.temp) play((c) => applyOutcome(catalog, { ...c, hp: { ...(c.hp as object), temp: 0 } }, { tempHp: { amount: n } }), n ? `${n} temporary hit points` : 'No temporary hit points') }
+  if (t.id === 'charName') { const name = t.value.trim(); if (name && name !== character.name) { edit((c) => { c.name = name; return c }); document.title = `${name} · Quire` } }
+  if (t.dataset.score) setScore(t.dataset.score, Number(t.value))
+  if (t.dataset.hp) {
+    const [cls, i] = t.dataset.hp.split('|'), n = Math.floor(Number(t.value))
+    if (n >= 1) edit((c) => withHp(c, (x) => { x.classes[cls][Number(i)].hp = n; return x }))
+  }
   if (t.dataset.cur) { const id = t.dataset.cur, n = Math.max(0, Math.floor(Number(t.value) || 0)); edit((c) => { const cur = { ...(c.currency as Record<string, number> | undefined) }; if (n) cur[id] = n; else delete cur[id]; c.currency = cur; if (!Object.keys(cur).length) delete c.currency; return c }) }
 })
 document.addEventListener('submit', (e) => {
@@ -306,8 +410,11 @@ document.addEventListener('input', (e) => {
   if (t.id === 'spellFind') { ui.sq = t.value; render() }
   if (t.id === 'findFeature') { ui.fq = t.value; render() }
   if (t.id === 'itemFind') { ui.iq = t.value; render() }
+  if (t.dataset.q !== undefined) { ui.pick[`q:${t.dataset.q}`] = t.value; render() }
 })
 document.addEventListener('keydown', (e) => {
+  const t = e.target as HTMLInputElement
+  if (e.key === 'Enter' && (t.id === 'charName' || t.dataset.score || t.dataset.hp)) { t.blur(); return }
   if (e.key === 'Escape' && (e.target as HTMLElement).id === 'hpIn') { hpCancel = true; (e.target as HTMLElement).blur(); return }
   if (e.key === 'Escape' && ui.rest) closeRest()
 })
@@ -427,7 +534,7 @@ async function start() {
   const params = new URLSearchParams(location.search)
   const list = await json<{ file: string; name: string }[]>('/api/characters')
   file = params.get('c') ?? list[0]?.file ?? ''
-  $('pick').innerHTML = list.map((c) => `<a href="?c=${encodeURIComponent(c.file)}" ${c.file === file ? 'aria-current="page"' : ''}>${esc(c.name)}</a>`).join(' · ')
+  $('pick').innerHTML = [...list.map((c) => `<a href="?c=${encodeURIComponent(c.file)}" ${c.file === file ? 'aria-current="page"' : ''}>${esc(c.name)}</a>`), '<button data-act="newChar">New Character</button>'].join(' · ')
   if (!file) { $('left').innerHTML = '<p class="empty">No characters in this folder yet.</p>'; return }
   const saved = await json<Character>(`/api/characters/${encodeURIComponent(file)}`)
   const t0 = performance.now()
