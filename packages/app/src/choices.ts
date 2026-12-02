@@ -24,6 +24,8 @@ export interface OptionView {
   note?: string
   /** Where it falls in a long list: a spell's level. */
   group?: string
+  /** Only in older-edition books, on a character using the newer rules. */
+  legacy?: boolean
   /** What it is, for its title: a named option's contents (starting equipment's A or B). */
   text?: string
 }
@@ -66,7 +68,7 @@ export interface ChoicesView {
   classes: { id: string; name: string; die: string; levels: LevelView[] }[]
   spells: ChoiceView[]
   /** The classes a level can be added in, the character's own first. */
-  addable: { id: string; name: string }[]
+  addable: { id: string; name: string; legacy?: boolean }[]
   /** The engine's choice behind each key, to answer it. */
   choiceOf: Map<string, Choice>
   /** Each choice's picks, by the option each one is, and how many times. */
@@ -75,7 +77,12 @@ export interface ChoicesView {
 
 export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet: Sheet): ChoicesView {
   const entity = (id: string): Entity | undefined => out.entity(id) ?? resolve(catalog, id)?.entity
-  const aboutOf = (e: Entity | undefined) => plain(e?.text) && typeof e.text.plain === 'string' && e.text.plain ? { about: e.text.plain } : {}
+  // Older-edition content beside the newer rules is marked, as the books mark it: every bundle that ships it is a 2014 one.
+  const legacyOf = (e: Entity | undefined) => {
+    const shipped = e && catalog.prefer === '2024' ? catalog.entries.get(e.id)?.bundles : undefined
+    return shipped?.length && shipped.every((b) => catalog.bundles.get(b)?.manifest.edition === '2014') ? { legacy: true } : {}
+  }
+  const aboutOf = (e: Entity | undefined) => ({ ...plain(e?.text) && typeof e.text.plain === 'string' && e.text.plain ? { about: e.text.plain } : {}, ...legacyOf(e) })
   const nameOf = (id: string) => String(entity(id)?.name ?? titled(id))
   const choiceOf = new Map<string, Choice>()
   const picksByChoice = new Map<string, Map<string, number>>()
@@ -223,7 +230,7 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
     scores: { methods: methods.map((m) => ({ key: m.key, name: m.name })), method, rows, aside, problems: method ? scoreProblems(method, base) : [] },
     classes,
     spells: ordered(spellChoices),
-    addable: oneOfEach(catalog, 'class').map((e) => ({ id: (Object.keys(c.classes).find((k) => entity(k) === e) ?? e.id), name: String(e.name) }))
+    addable: oneOfEach(catalog, 'class').map((e) => ({ id: (Object.keys(c.classes).find((k) => entity(k) === e) ?? e.id), name: String(e.name), ...legacyOf(e) }))
       .filter((x) => out.canAddLevel(x.id)).sort((a, b) => Number(b.id in c.classes) - Number(a.id in c.classes)),
     choiceOf,
     picksOf: picksByChoice,

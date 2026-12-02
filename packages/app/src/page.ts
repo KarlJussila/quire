@@ -415,12 +415,13 @@ const countMark = (c: ChoiceView, o: OptionView) => {
   return o.on > 1 || (o.on && adds) ? `<span class="ct">${adds ? '+' : '×'}${o.on}</span>` : ''
 }
 /** An option's rule text, read by hovering it as a condition's is; one not open to the character says so first. */
+const LEGACY = ' <span class="lg">Legacy</span>'
 const tip = (o: OptionView) => {
   const t = [o.ok ? '' : 'Not open to the character as it stands.', o.about ?? ''].filter(Boolean).join('\n\n')
   return t ? ` title="${esc(t)}"` : ''
 }
 const optWord = (c: ChoiceView, o: OptionView, act: string) =>
-  `<button class="cw${o.on ? ' on' : ''}${o.ok ? '' : ' no'}" data-act="${act}" data-k="${esc(c.k)}" data-v="${esc(o.v)}" aria-pressed="${!!o.on}"${tip(o)}>${esc(o.name)}${countMark(c, o)}</button>`
+  `<button class="cw${o.on ? ' on' : ''}${o.ok ? '' : ' no'}" data-act="${act}" data-k="${esc(c.k)}" data-v="${esc(o.v)}" aria-pressed="${!!o.on}"${tip(o)}>${esc(o.name)}${countMark(c, o)}${o.legacy ? LEGACY : ''}</button>`
 // Spell levels in order, cantrips first; editions newest first; any other group after them.
 const groupRank = (g = '') => g === 'Cantrips' ? 0 : /^\d{4} /.test(g) ? -parseInt(g) : parseInt(g) || (g ? 99 : -1e4)
 
@@ -431,7 +432,7 @@ const picker = (c: ChoiceView, ui: Ui, act: string) => {
   const groups: [string, OptionView[]][] = []
   for (const o of shown) { const g = o.group ?? ''; const last = groups[groups.length - 1]; if (last && last[0] === g) last[1].push(o); else groups.push([g, [o]]) }
   return `<div class="cpk"><div class="search"><label for="cq-${esc(c.k)}">Search</label><input class="line" id="cq-${esc(c.k)}" data-q="${esc(c.k)}" value="${esc(typed)}" placeholder="${esc(c.name)}" autocomplete="off"></div>
-    ${groups.map(([g, os]) => `${g ? `<p class="cg">${esc(g)}</p>` : ''}<div class="cl">${os.map((o) => `<button class="co${o.on ? ' on' : ''}${o.ok ? '' : ' no'}" data-act="${act}" data-k="${esc(c.k)}" data-v="${esc(o.v)}" aria-pressed="${!!o.on}"${tip(o)}>${profMark(o.on ? 1 : 0)}<span class="cn">${esc(o.name)}${countMark(c, o)}</span>${o.note ? `<span class="ab">${esc(o.note)}</span>` : ''}</button>`).join('')}</div>`).join('')}
+    ${groups.map(([g, os]) => `${g ? `<p class="cg">${esc(g)}</p>` : ''}<div class="cl">${os.map((o) => `<button class="co${o.on ? ' on' : ''}${o.ok ? '' : ' no'}" data-act="${act}" data-k="${esc(c.k)}" data-v="${esc(o.v)}" aria-pressed="${!!o.on}"${tip(o)}>${profMark(o.on ? 1 : 0)}<span class="cn">${esc(o.name)}${countMark(c, o)}${o.legacy ? LEGACY : ''}</span>${o.note ? `<span class="ab">${esc(o.note)}</span>` : ''}</button>`).join('')}</div>`).join('')}
     ${shown.length ? '' : `<p class="empty">Nothing matches “${esc(typed)}”.</p>`}</div>`
 }
 
@@ -494,7 +495,7 @@ export function choices(l: ChoicesView, ui: Ui): string {
   }
   const spells = keep(l.spells)
   if (spells.length) { h += `<h2 class="sec">Spells</h2><div class="fe led">${spells.map((c) => choiceRow(c, ui)).join('')}</div>`; n++ }
-  if (!todo) h += `<h2 class="sec">Add a Level</h2><div class="opts add">${l.addable.map((x) => `<button class="cw" data-act="addLevel" data-cls="${esc(x.id)}">${esc(x.name)} ${(l.classes.find((c) => c.id === x.id)?.levels.length ?? 0) + 1}</button>`).join('')}</div>`
+  if (!todo) h += `<h2 class="sec">Add a Level</h2><div class="opts add">${l.addable.map((x) => `<button class="cw" data-act="addLevel" data-cls="${esc(x.id)}">${esc(x.name)} ${(l.classes.find((c) => c.id === x.id)?.levels.length ?? 0) + 1}${x.legacy ? LEGACY : ''}</button>`).join('')}</div>`
   else if (!n) h += '<p class="empty">Nothing left to choose.</p>'
   return `${h}</div>`
 }
