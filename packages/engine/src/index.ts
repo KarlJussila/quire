@@ -2,7 +2,7 @@ export { assemble, withEntity, resolve, reachProblems, matches, editionOf } from
 export type { Edition, LoadOptions, Catalog, CatalogEntry, Bundle, Manifest, Entity, Finding } from './load.ts'
 export { references, rewriteReferences, candidates, isPart } from './refs.ts'
 export { applyPatch, patchMisses } from './patch.ts'
-export { enableRules } from './rules.ts'
+export { enableRules, withRules } from './rules.ts'
 export { workOut, facesSaid } from './character.ts'
 export type { Character, WorkedOut, Gained, Note, Conditional, Roll, Attack, Save, SpellHeld, Choice, Pool, ItemPool, Equipment } from './character.ts'
 export { happen, use, applyOutcome, rollDice, type Played, type Happening, type Roller } from './play.ts'

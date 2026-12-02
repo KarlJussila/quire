@@ -1,0 +1,10 @@
+{
+  "id": "state:epic-boon",
+  "name": "Epic Boon",
+  "source": {
+    "book": "core"
+  },
+  "text": {
+    "plain": "Parent state for epic boons: lasting gifts a character gains for deeds beyond 20th level."
+  }
+}

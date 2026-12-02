@@ -1,0 +1,10 @@
+{
+  "id": "state:blessing",
+  "name": "Blessing",
+  "source": {
+    "book": "core"
+  },
+  "text": {
+    "plain": "Parent state for blessings: lasting gifts a god or other powerful being bestows, each with its own benefits."
+  }
+}

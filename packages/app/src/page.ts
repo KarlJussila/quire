@@ -465,7 +465,7 @@ const groupRank = (g = '') => g === 'Cantrips' ? 0 : /^\d{4} /.test(g) ? -parseI
 const picker = (c: ChoiceView, ui: Ui, act: string) => {
   const typed = ui.pick[`q:${c.k}`] ?? '', q = typed.trim().toLowerCase()
   const shown = c.options.filter((o) => !q || o.name.toLowerCase().includes(q))
-    .sort((a, b) => groupRank(a.group) - groupRank(b.group) || a.name.localeCompare(b.name))
+    .sort((a, b) => groupRank(a.group) - groupRank(b.group) || (a.group ?? '').localeCompare(b.group ?? '') || a.name.localeCompare(b.name))
   const groups: [string, OptionView[]][] = []
   for (const o of shown) { const g = o.group ?? ''; const last = groups[groups.length - 1]; if (last && last[0] === g) last[1].push(o); else groups.push([g, [o]]) }
   const search = c.long ? `<div class="search"><label for="cq-${esc(c.k)}">Search</label><input class="line" id="cq-${esc(c.k)}" data-q="${esc(c.k)}" value="${esc(typed)}" placeholder="${esc(c.name)}" autocomplete="off"></div>` : ''
@@ -553,6 +553,8 @@ export function choices(l: ChoicesView, ui: Ui): string {
   }
   const spells = keep(l.spells)
   if (spells.length) { h += `<h2 class="sec">Spells</h2><div class="fe led">${spells.map((c) => choiceRow(c, ui)).join('')}</div>`; n++ }
+  const lasting = keep(l.lasting)
+  if (lasting.length) { h += `<h2 class="sec">Lasting Effects</h2><div class="fe led">${lasting.map((c) => choiceRow(c, ui, c.k === 'lasting' ? 'lasting' : 'choose')).join('')}</div>`; n++ }
   if (!todo) h += `<h2 class="sec">Add a Level</h2><div class="opts add">${l.addable.map((x) => `<button class="cw" data-act="addLevel" data-cls="${esc(x.id)}">${esc(x.name)} ${(l.classes.find((c) => c.id === x.id)?.levels.length ?? 0) + 1}${x.legacy ? LEGACY : ''}</button>`).join('')}</div>`
   else if (!n) h += '<p class="empty">Nothing left to choose.</p>'
   return `${h}</div>`

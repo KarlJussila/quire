@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { load, reload } from '../src/files.ts'
-import { withEntity, enableRules, type CatalogEntry, type Entity } from '../src/index.ts'
+import { withEntity, enableRules, withRules, workOut, type CatalogEntry, type Character, type Entity } from '../src/index.ts'
 import { cpSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -91,6 +91,15 @@ test('optional rules: overrides are checked at load and applied only when the ru
 test('optional rules: what an optional rule defines is left out while it is off', () => {
   assert.equal(enableRules(catalog, []).has('feature:variant-only'), false)
   assert.equal(enableRules(catalog, ['rule:variant']).has('feature:variant-only'), true)
+})
+
+test('a character is worked out with its optional rules: what an unused one defines is left out, and one on is applied', () => {
+  const c = { abilities: {}, classes: {} } as unknown as Character
+  assert.equal(workOut(catalog, c).entity('feature:variant-only'), undefined)
+  const on = { ...c, rules: { 'rule:variant': {} } } as Character
+  assert.ok(workOut(catalog, on).entity('feature:variant-only'))
+  assert.equal(withRules(catalog, ['rule:variant']), withRules(catalog, ['rule:variant']), 'one catalog per rule set')
+  assert.equal(withRules(withRules(catalog, ['rule:variant']), []), withRules(catalog, ['rule:variant']), 'a catalog it made comes back as it is')
 })
 
 test('a patch edits one element of a keyed list by its key, a choice by its choose key', async () => {

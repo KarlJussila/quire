@@ -13221,6 +13221,96 @@
               "$ref": "#/$defs/StandIn"
             }
           ]
+        },
+        "features": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Id (feature)"
+                      },
+                      {
+                        "$ref": "#/$defs/Id (feat)"
+                      },
+                      {
+                        "$ref": "#/$defs/Id (subclass)"
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "feat",
+                          "chosen"
+                        ],
+                        "properties": {
+                          "when": {
+                            "$ref": "#/$defs/Predicate"
+                          },
+                          "key": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9-]*$",
+                            "description": "A key: lowercase letters, digits, and hyphens, such as \"second-wind\""
+                          },
+                          "feat": {
+                            "$ref": "#/$defs/Id (feat)"
+                          },
+                          "chosen": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "patternProperties": {
+                                  "^[a-z0-9][a-z0-9-]*$": {
+                                    "anyOf": [
+                                      {
+                                        "anyOf": [
+                                          {
+                                            "$ref": "#/$defs/Id (any kind)"
+                                          },
+                                          {
+                                            "type": "array",
+                                            "items": {
+                                              "$ref": "#/$defs/Id (any kind)"
+                                            },
+                                            "minItems": 1
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "$ref": "#/$defs/StandIn"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              {
+                                "$ref": "#/$defs/StandIn"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "description": "A feat with some of its choices already made, by choice key: Magic Initiate (Cleric) is {feat, chosen: {class: class:cleric@2024}}"
+                      }
+                    ]
+                  },
+                  {
+                    "$ref": "#/$defs/StandIn"
+                  }
+                ]
+              },
+              "description": "Features and feats this gives its holder, in printed order: a species' traits, a feat's parts, a 2024 background's feat. Classes and subclasses use levels; the class feature that grants a subclass offers it here as a choice"
+            },
+            {
+              "$ref": "#/$defs/StandIn"
+            }
+          ]
+        },
+        "requires": {
+          "$ref": "#/$defs/Predicate"
         }
       },
       "additionalProperties": false

@@ -3,7 +3,7 @@
 // arranges what the engine and the loaded content say.
 
 import { resolve, scoreMethods, scoreCost, scoreProblems, type Catalog, type Character, type Choice, type WorkedOut, type Entity, type ScoreMethod } from '@quire/engine'
-import { oneOfEach, titled, isLegacy, type Sheet } from './sheet.ts'
+import { oneOfEach, titled, plural, isLegacy, type Sheet } from './sheet.ts'
 
 type O = Record<string, unknown>
 const plain = (v: unknown): v is O => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -71,6 +71,8 @@ export interface ChoicesView {
   scores: { methods: { key: string; name: string }[]; method?: ScoreMethod; rows: ScoreRow[]; aside: string; problems: string[] }
   classes: { id: string; name: string; die: string; levels: LevelView[] }[]
   spells: ChoiceView[]
+  /** The lasting effects the character has, picked from those its books have (blessings, charms, curses), and their choices. */
+  lasting: ChoiceView[]
   /** The classes a level can be added in, the character's own first. */
   addable: { id: string; name: string; legacy?: boolean }[]
   /** The engine's choice behind each key, to answer it. */
@@ -260,6 +262,19 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
   // The first class first, as it was taken first.
   classes.sort((a, b) => Number(b.id === c.firstClass) - Number(a.id === c.firstClass))
 
+  // A table hands out lasting effects as play goes: every lasting state of a family (a blessing, a charm, a curse) is
+  // offered, under the family's name, and each one held is followed by its own choices.
+  function lastingChoices(): ChoiceView[] {
+    const held = new Map(list(c.states).filter(plain).map((s) => [entity(String(s.state))?.id ?? String(s.state), String(s.state)]))
+    // A prerequisite (Piety 10) is tested as the character's own entities read it; the state isn't held yet.
+    const self = out.gained[0]?.id
+    const options: OptionView[] = oneOfEach(catalog, 'state').filter((e) => e.persists === true && typeof e.isA === 'string' && e.isA.startsWith('state:') && entity(e.isA))
+      .map((e) => ({ v: held.get(e.id) ?? e.id, name: String(e.name), on: held.has(e.id) ? 1 : 0, ok: e.requires === undefined || !self || out.holds(e.requires, self) !== false, group: plural(nameOf(String(e.isA))), ...aboutOf(e) }))
+    if (!options.length) return []
+    const pick: ChoiceView = { k: 'lasting', name: 'Effects', inner: false, options, counted: false, long: true, fixed: false,
+      status: held.size ? '' : 'Optional', todo: false, problems: [] }
+    return [pick, ...sorted(rest.filter((ch) => placeOf(ch)[0] === 'states')).map((v) => ({ ...v, inner: true }))]
+  }
   const choiceList: ChoicesView = {
     name: String(c.name),
     todo: 0,
@@ -268,11 +283,12 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
     origin: {
       species: sorted(rest.filter((ch) => placeOf(ch)[0] === 'species')),
       background: sorted(rest.filter((ch) => placeOf(ch)[0] === 'background')),
-      other: sorted(rest.filter((ch) => !['species', 'background', 'classes'].includes(String(placeOf(ch)[0])))),
+      other: sorted(rest.filter((ch) => !['species', 'background', 'classes', 'states'].includes(String(placeOf(ch)[0])))),
     },
     scores: { methods: methods.map((m) => ({ key: m.key, name: m.name })), method, rows, aside, problems: method ? scoreProblems(method, base) : [] },
     classes,
     spells: ordered(spellChoices),
+    lasting: lastingChoices(),
     addable: oneOfEach(catalog, 'class').map((e) => ({ id: (Object.keys(c.classes).find((k) => entity(k) === e) ?? e.id), name: String(e.name), ...legacyOf(e) }))
       .filter((x) => out.canAddLevel(x.id)).sort((a, b) => Number(b.id in c.classes) - Number(a.id in c.classes)),
     choiceOf,
@@ -285,7 +301,7 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
     else classes.find((x) => entity(x.id) === entity(g.id))?.levels[0]?.choices.push(row)
   }
   const all = [choiceList.species, choiceList.background, ...choiceList.origin.species, ...choiceList.origin.background, ...choiceList.origin.other,
-    ...classes.flatMap((x) => x.levels.flatMap((l) => l.choices)), ...choiceList.spells]
+    ...classes.flatMap((x) => x.levels.flatMap((l) => l.choices)), ...choiceList.spells, ...choiceList.lasting]
   choiceList.todo = all.filter((x) => x.todo).length + (Object.keys(c.classes).length ? 0 : 1)
   return choiceList
 }

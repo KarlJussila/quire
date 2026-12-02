@@ -299,3 +299,19 @@ test('expertise in a skill you are proficient in can go to the skill the same fe
   assert.deepEqual(out.picks, [])
   assert.equal(out.read('proficiencies.skill:stealth'), 2)
 })
+
+test('a lasting state gives its features and asks its choices, answered at the state', () => {
+  let cat = loadDirs([bundleDir('core'), new URL('./fixtures/bundles/ed14', import.meta.url).pathname])
+  const add = (e: object) => { cat = withEntity(cat, 'ed14', { source: { book: 'ed14' }, ...e } as Entity) }
+  add({ id: 'class:tinker', name: 'Tinker', hitDie: 'hit-die:d8', levels: { 1: [] } })
+  add({ id: 'state:charm/lucky-coin', name: 'Lucky Coin', isA: 'state:charm', persists: true, features: ['feature:lucky-coin/knack', { choose: {
+    key: 'trick', name: 'Trick', from: ['feature:lucky-coin/flip', 'feature:lucky-coin/palm'] } }] })
+  for (const k of ['knack', 'flip', 'palm']) add({ id: `feature:lucky-coin/${k}`, name: k })
+  let c: Character = { ...addLevel(newCharacter(cat, 'Tinker', ['core', 'ed14']), 'class:tinker', 8), states: [{ state: 'state:charm/lucky-coin' }] }
+  const trick = workOut(cat, c).choices().find((x) => x.key === 'trick')!
+  assert.deepEqual(trick.at, { place: ['states', 0], holder: 'state:charm/lucky-coin' })
+  c = answer(c, trick, 'feature:lucky-coin/palm')
+  const ids = workOut(cat, c).gained.map((g) => g.id)
+  for (const id of ['state:charm/lucky-coin', 'state:charm', 'feature:lucky-coin/knack', 'feature:lucky-coin/palm']) assert.ok(ids.includes(id), id)
+  assert.ok(!ids.includes('feature:lucky-coin/flip'))
+})

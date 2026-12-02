@@ -1,0 +1,10 @@
+{
+  "id": "state:supernatural-gift",
+  "name": "Supernatural Gift",
+  "source": {
+    "book": "core"
+  },
+  "text": {
+    "plain": "Parent state for supernatural gifts: lasting powers a character is born with or granted, apart from class, species, and background."
+  }
+}

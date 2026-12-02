@@ -4,7 +4,7 @@
 // an optional rule `defines` (a homebrew Resolve ability) is left out while it's off.
 
 import { applyPatch } from './patch.ts'
-import type { Catalog, CatalogEntry, Entity } from './load.ts'
+import { resolve, type Catalog, type CatalogEntry, type Entity } from './load.ts'
 
 /** The catalog's entries with these optional rules turned on, in the given order. */
 export function enableRules(catalog: Catalog, ruleIds: string[]): Map<string, CatalogEntry> {
@@ -26,4 +26,20 @@ export function enableRules(catalog: Catalog, ruleIds: string[]): Map<string, Ca
     for (const d of (entity.defines as string[] | undefined) ?? []) entries.delete(catalog.aliases.get(d) ?? d)
   }
   return entries
+}
+
+const derived = new WeakSet<Catalog['entries']>()
+const byRules = new WeakMap<Catalog['entries'], Map<string, Catalog>>()
+/** The catalog as a character with these optional rules on sees it: their overrides applied, and what the rest define
+ *  left out. Kept per rule set, so working out the same character again reads the same entries. A catalog this made
+ *  comes back as it is. */
+export function withRules(catalog: Catalog, ruleIds: string[]): Catalog {
+  if (derived.has(catalog.entries)) return catalog
+  const on = [...new Set(ruleIds.map((id) => resolve(catalog, id)?.entity).filter((e) => e?.optional === true).map((e) => e!.id))].sort()
+  let made = byRules.get(catalog.entries)
+  if (!made) byRules.set(catalog.entries, made = new Map())
+  const key = on.join(' ')
+  let c = made.get(key)
+  if (!c) { c = { ...catalog, entries: enableRules(catalog, on) }; derived.add(c.entries); made.set(key, c) }
+  return c
 }

@@ -1,0 +1,10 @@
+{
+  "id": "state:charm",
+  "name": "Charm",
+  "source": {
+    "book": "core"
+  },
+  "text": {
+    "plain": "Parent state for charms: lasting magical gifts, often usable only a few times before they vanish."
+  }
+}

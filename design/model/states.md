@@ -17,6 +17,9 @@ interface State extends Entity {        // also the shape of Condition
   maxLevel?: number;                    // exhaustion's 6; for separate, the most copies at once
   persists?: true;                      // specific beats general: rules that end states in general
                                         // (a long rest restoring reductions) skip it; only its own ends do
+  features?: FeatureRef[];              // a lasting gift's parts, gained with it as a species' traits are
+  choices?: Choice[];                   // a gift's own picks, stored with the state on the character
+  requires?: Predicate;                 // a Theros blessing's piety
 }
 ```
 
@@ -103,7 +106,7 @@ Thought". The schema only has to provide those parent names.
 **Each family is identifiable through `isA`.** Charms, curses, blessings,
 diseases, and madness each have a parent state, and every member names it:
 
-- `state:charm/many-tongues` has `isA: "state:charm"`, and
+- `state:charm/lucky-coin` has `isA: "state:charm"`, and
   `state:curse/lycanthropy/werewolf` has `isA: "state:curse"`.
 - `state:disease/sewer-plague` has `isA: "state:disease"`, and
   `state:madness/short-term/...` works the same way.
@@ -122,7 +125,13 @@ A cursed item works the same way. Attuning to the Berserker Axe applies
 `state:curse/berserker-axe` (isA `state:curse`), which forbids ending the
 attunement, so Remove Curse ends it like any other curse.
 
-Only `state:curse` and a few curses are encoded so far; the other families
-(charms, diseases, madness, the Tome's state) wait on their content.
+The supernatural gifts are encoded this way: blessings, charms, epic boons,
+and the gifts in later books, each under its family (`state:charm/…`,
+`state:blessing/…`, `state:epic-boon/…`, `state:supernatural-gift/…`). A gift
+with several parts gives them as `features`, and one with a prerequisite has
+`requires`: a Theros piety blessing requires the piety feature it names. The
+sheet offers every lasting state the loaded books have, grouped by family,
+and marks one whose prerequisite the character doesn't meet. Diseases,
+madness, and the Tome's state still wait on their content.
 
 2024 Epic Boons are printed as feats, so they stay feats.

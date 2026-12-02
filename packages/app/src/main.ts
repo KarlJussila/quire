@@ -2,7 +2,7 @@
 // engine, and draws it. A player's edit changes the saved character (hit points, spent pools,
 // states, inventory, currency) and the engine works it out again; nothing here decides a rule.
 
-import { assemble, workOut, readCharacter, changeItem, use, applyOutcome, rollDice, answer, setOrigin, addLevel, levelHp, removeLevel, addItem, newCharacter, rollScore, type Catalog, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
+import { assemble, workOut, withRules, readCharacter, changeItem, use, applyOutcome, rollDice, answer, setOrigin, addLevel, levelHp, removeLevel, addItem, newCharacter, rollScore, type Catalog, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
 import { sheetOf, titled, itemsToAdd, type Sheet, type PoolView } from './sheet.ts'
 import { left, right, phoneHead, phoneBody, restDialog, esc, type Ui, type RestUi } from './page.ts'
 import { choicesOf, sourcesChoice, toggleSource, type ChoicesView, type Source } from './choices.ts'
@@ -18,6 +18,8 @@ const skillsTab = () => NARROW.matches && (PHONE.matches || SHORT.matches)
 const UI_KEY = 'quire-ui'
 
 let file = ''
+// What the character's books load, and that as the character's optional rules leave it.
+let loaded: Catalog
 let catalog: Catalog
 let character: Character
 let sheet: Sheet
@@ -56,6 +58,7 @@ const edit = (change: (c: Character) => Character, message?: string) => {
 }
 
 function work() {
+  catalog = withRules(loaded, Object.keys(character.rules ?? {}))
   out = workOut(catalog, character)
   sheet = sheetOf(catalog, character, out)
   if (sheet.hp.current > 0) ui.hpAt0 = false
@@ -117,12 +120,12 @@ const setPool = (key: string, current: number) => edit((c) => {
 })
 type StateEntry = { state: string; level?: number }
 const states = (c: Character) => (c.states ?? []) as StateEntry[]
-const toggleState = (id: string) => edit((c) => {
+const toggleState = (id: string, toast?: string) => edit((c) => {
   const had = states(c).some((s) => s.state === id)
   c.states = had ? states(c).filter((s) => s.state !== id) : [...states(c), { state: id }]
   if (!c.states.length) delete c.states
   return c
-})
+}, toast)
 const setLevel = (id: string, n: number) => edit((c) => {
   const rest = states(c).filter((s) => s.state !== id)
   c.states = n > 0 ? [...rest, { state: id, level: n }] : rest
@@ -388,6 +391,7 @@ document.addEventListener('click', (e) => {
     case 'use': { const a = [...sheet.turn.flatMap((t) => t.activities), ...sheet.other].find((x) => x.id === d.from && x.key === d.a); play((c) => use(catalog, c, { from: d.from!, activity: d.a! }), a?.name ?? 'Used'); break }
     case 'cast': play((c) => use(catalog, c, { from: d.from!, activity: d.a!, ...d.ab && { ability: d.ab }, ...d.pool && { pools: { 'spell-slots': d.pool } } }), `Cast ${d.n}`); break
     case 'choose': choose(d.k!, d.v!); break
+    case 'lasting': { const on = sheet.states.some((x) => x.id === d.v); toggleState(d.v!, `${on ? 'Removed' : 'Added'} ${esc(choiceList?.lasting[0]?.options.find((o) => o.v === d.v)?.name ?? '')}`); break }
     case 'origin': {
       const what = d.k as 'species' | 'background'
       if ((character[what] as Record<string, unknown> | undefined)?.[what] !== d.v) edit((c) => withHp(c, (x) => setOrigin(x, what, d.v)))
@@ -567,7 +571,7 @@ async function reload() {
   const next = await catalogOf(character.bundles as string[] ?? [])
   const checked = readCharacter(next, character)
   if (!checked.character) throw new Error(checked.problems.map((p) => `${p.where}: ${p.message}`).join('; '))
-  catalog = next
+  loaded = next
   character = checked.character
   work()
   save()
@@ -597,9 +601,9 @@ async function start() {
   if (!file) { $('left').innerHTML = '<p class="empty">No characters in this folder yet.</p>'; return }
   const saved = await json<Character>(`/api/characters/${encodeURIComponent(file)}`)
   const t0 = performance.now()
-  ;[catalog, sources] = await Promise.all([catalogOf(saved.bundles as string[] ?? []), json<Source[]>('/api/sources').catch(() => [])])
+  ;[loaded, sources] = await Promise.all([catalogOf(saved.bundles as string[] ?? []), json<Source[]>('/api/sources').catch(() => [])])
   // A character the engine can't read isn't drawn; one saved in an older format is saved again in this one.
-  const checked = readCharacter(catalog, saved)
+  const checked = readCharacter(loaded, saved)
   if (!checked.character) {
     $('left').innerHTML = `<p class="empty">Couldn't read ${esc(file)}:</p><ul class="empty">${checked.problems.map((p) => `<li>${esc(p.where)}: ${esc(p.message)}</li>`).join('')}</ul>`
     return

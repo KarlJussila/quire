@@ -136,7 +136,8 @@ const SpellDecl = entity('spell', {
 
 // States and conditions ----------------------------------------------------
 
-const StateDecl = entity('state', StateBody)
+// A lasting gift can give features, as a species does, and can have a prerequisite, as a feat does.
+const StateDecl = entity('state', { ...StateBody, ...Grants, requires: Opt(Predicate) })
 const ConditionDecl = entity('condition', StateBody)
 
 // Creatures ----------------------------------------------------------------

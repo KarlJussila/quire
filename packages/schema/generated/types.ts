@@ -3155,6 +3155,28 @@ ends?: Trigger[]
 concentration?: true
 stacks?: ("no" | "levels" | "separate")
 maxLevel?: number
+/**
+ * Features and feats this gives its holder, in printed order: a species' traits, a feat's parts, a 2024 background's feat. Classes and subclasses use levels; the class feature that grants a subclass offers it here as a choice
+ */
+features?: (string | {
+when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
+key?: string
+/**
+ * An id of kind feat
+ */
+feat: string
+chosen: {
+/**
+ * This interface was referenced by `undefined`'s JSON-Schema definition
+ * via the `patternProperty` "^[a-z0-9][a-z0-9-]*$".
+ */
+[k: string]: string | [string, ...(string)[]] | undefined
+}
+})[]
+requires?: Predicate
 }
 /**
  * This interface was referenced by `Declarations`'s JSON-Schema

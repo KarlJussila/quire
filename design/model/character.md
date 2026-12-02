@@ -89,6 +89,11 @@ class feature) is under the class's id at that level. One shape serves every kin
 engine can find every choice a character was offered and whether it was
 answered.
 
+**A lasting state's picks are stored with it.** A Blessing or Charm with a
+choice keeps its picks in its `states` entry, under `chosen`, as an item
+keeps its own: `{"state": "state:charm/lucky-coin", "chosen":
+{"state:charm/lucky-coin": {"trick": …}}}`.
+
 **Picks made on use aren't stored here.** Protection from Energy's damage type is
 asked each time it's cast and lives on the state the cast applies, in
 `states`.
@@ -156,7 +161,9 @@ piety are optional rules, so the Character kind has no field for them.
 that rule tracks, in a shape the rule entity declares; the checker rejects
 an entry for a rule that isn't loaded. An optional rule that extends an
 existing field stores there instead: a homebrew Resolve score is an ability,
-so it goes in `abilities` once its rule is on.
+so it goes in `abilities` once its rule is on. The character is worked out
+with its optional rules applied: their changes to other entities hold, and
+what a rule that is off `defines` doesn't exist for it.
 
 ## Worked out: what the rules compute
 

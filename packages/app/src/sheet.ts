@@ -11,6 +11,8 @@ const kindOf = (id: string) => id.slice(0, id.indexOf(':'))
 
 const SMALL = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with'])
 /** A key's words, for a field or pool that has no entity to name it: "bonus-action" is "Bonus Action". */
+/** A family's name for several of it: Charm, Charms. */
+export const plural = (name: string) => /s$/.test(name) ? name : `${name}s`
 export const titled = (key: string) => key.replace(/^[a-z-]+:/, '').replace(/@\d{4}$/, '').split(/[-/]/).filter(Boolean)
   .map((w, i) => (i && SMALL.has(w) ? w : w[0].toUpperCase() + w.slice(1))).join(' ')
 export const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)
@@ -400,13 +402,19 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     }
     return at
   }
-  const readable = out.gained.filter((g) => !g.from.startsWith('rules') && g.from !== 'inventory' && !isSpell(g.id) && textOf(g.entity))
+  // A state is read here only when it lasts (a blessing, a curse); Raging and Poisoned are shown where they are toggled.
+  const lasting = (id: string) => /^(state|condition):/.test(id) && entity(id)?.persists === true
+  const readable = out.gained.filter((g) => !g.from.startsWith('rules') && g.from !== 'inventory' && !isSpell(g.id) && textOf(g.entity)
+    && (!/^(state|condition):/.test(g.id) || (g.from === 'states' && lasting(g.id))))
   const groups = new Map<string, { kind: string; rows: FeatureView[] }>()
   for (const g of readable) {
     const root = rootOf(g.id)
     const feat = kindOf(g.id) === 'feat'
-    const label = feat ? titled(`${kindOf(g.id)}s`) : nameOf(root)
-    const group = groups.get(label) ?? groups.set(label, { kind: feat ? label : titled(kindOf(root)), rows: [] }).get(label)!
+    // A lasting effect is filed under its family's name (Charms, Curses), or under its own when it has none.
+    const family = lasting(root) ? entity(root)?.isA : undefined
+    const label = feat ? titled(`${kindOf(g.id)}s`) : typeof family === 'string' ? plural(nameOf(family)) : nameOf(root)
+    const kind = feat ? label : lasting(root) ? 'Lasting Effects' : titled(kindOf(root))
+    const group = groups.get(label) ?? groups.set(label, { kind, rows: [] }).get(label)!
     // A feature gained at several levels is one row, with each level; its name leaves out the level the book heads it with.
     const level = Number(/ level (\d+)$/.exec(g.from)?.[1]) || undefined
     const had = group.rows.find((r) => r.id === g.id)

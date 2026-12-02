@@ -9,6 +9,7 @@
 
 import { resolve, matches, editionOf, type Catalog, type Entity } from './load.ts'
 import { fitsPattern, applyPatch, isBounds, within } from './patch.ts'
+import { withRules } from './rules.ts'
 import { BOUNDS, PATH_ROOTS } from '@quire/schema'
 
 type O = Record<string, unknown>
@@ -309,6 +310,8 @@ const lookups = (catalog: Catalog): Lookups => {
 }
 
 export function workOut(catalog: Catalog, character: Character): WorkedOut {
+  // The optional rules the character's table has on change what is loaded: their overrides, and what the others define.
+  catalog = withRules(catalog, Object.keys((character.rules as O | undefined) ?? {}))
   const unevaluated: Note[] = []
   const picks: Note[] = []
   const gained: Gained[] = []
