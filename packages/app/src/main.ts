@@ -4,7 +4,7 @@
 
 import { assemble, workOut, withRules, preferring, readCharacter, changeItem, use, applyOutcome, rollDice, answer, setOrigin, addLevel, levelHp, removeLevel, addItem, newCharacter, rollScore, type Catalog, type Edition, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
 import { sheetOf, titled, itemsToAdd, type Sheet, type PoolView } from './sheet.ts'
-import { left, right, phoneHead, phoneBody, restDialog, fitChoices, esc, type Ui, type RestUi } from './page.ts'
+import { left, right, phoneHead, phoneBody, restDialog, fitChoices, reading, esc, type Ui, type RestUi } from './page.ts'
 import { choicesOf, sourcesChoice, editionsChoice, toggleSource, type ChoicesView, type Source } from './choices.ts'
 
 const $ = (id: string) => document.getElementById(id)!
@@ -28,8 +28,8 @@ let out: WorkedOut
 let choiceList: ChoicesView | undefined
 // The bundles the server can give, for the Choices tab's Sources.
 let sources: Source[] = []
-const ui: Ui = { tab: 'actions', afilt: 'all', sfilt: 'all', ifilt: 'all', ffilt: 'all', cfilt: 'all', sq: '', fq: '', iq: '', addk: 'all', open: {}, pick: {}, hpAt0: false }
-const kept = (u: Ui) => ({ ...u, open: {}, pick: {}, rest: undefined })
+const ui: Ui = { tab: 'actions', afilt: 'all', sfilt: 'all', ifilt: 'all', ffilt: 'all', cfilt: 'all', sq: '', fq: '', iq: '', addk: 'all', open: {}, pick: {}, read: {}, hpAt0: false }
+const kept = (u: Ui) => ({ ...u, open: {}, pick: {}, read: {}, rest: undefined })
 try { Object.assign(ui, kept({ ...ui, ...JSON.parse(localStorage.getItem(UI_KEY) ?? '{}') })) } catch { /* the defaults */ }
 
 const json = async <T>(url: string, init?: RequestInit): Promise<T> => {
@@ -338,6 +338,7 @@ document.addEventListener('click', (e) => {
   if (!el && !(e.target as HTMLElement).closest('a, input, label, select, textarea')) el = (e.target as HTMLElement).closest('.it, .fr')?.querySelector<HTMLElement>('.fname') ?? null
   if (!el || (el as HTMLButtonElement).disabled) return
   const d = el.dataset
+  if (el.matches('.co, .cw') && d.k && d.v && reading(d.k, d.v)) ui.read[d.k] = d.v
   // A row opened or cast from stays where it was, clear of the bars stuck at the top.
   const anchor = d.act === 'open' && d.k ? `[data-act="open"][data-k="${CSS.escape(d.k)}"]`
     : d.act === 'cast' && d.from ? (document.querySelector(`[data-act="open"][data-k="s:${CSS.escape(d.from)}"]`) ? `[data-act="open"][data-k="s:${CSS.escape(d.from)}"]` : undefined) : undefined
@@ -421,6 +422,15 @@ document.addEventListener('click', (e) => {
     }
     case 'undo': { const was = undo.pop(); if (was) { const books = String(was.bundles) !== String(character.bundles); character = was; $('toastHost').innerHTML = ''; if (books) void reload(); else { work(); save() } } break }
   }
+})
+// Pointing at an option, or tabbing to it, shows its rules under its choice.
+for (const type of ['mouseover', 'focusin']) document.addEventListener(type, (e) => {
+  const { k, v } = (e.target as HTMLElement).closest<HTMLElement>('.co, .cw')?.dataset ?? {}
+  const strip = k && v && ui.read[k] !== v ? document.querySelector(`.cread[data-k="${CSS.escape(k)}"]`) : null
+  const html = strip ? reading(k!, v) : ''
+  if (!html) return
+  ui.read[k!] = v!
+  strip!.innerHTML = html
 })
 document.addEventListener('change', (e) => {
   const t = e.target as HTMLInputElement

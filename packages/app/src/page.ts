@@ -22,6 +22,8 @@ export interface Ui {
   addk: string
   /** What the player has picked in an open row, such as a spell's slot and way of casting it. */
   pick: Record<string, string>
+  /** For each open choice, the option whose rules it shows. */
+  read: Record<string, string>
   /** A rest being taken, on a copy until it is finished: what it changes, and the Hit Dice it lets the character roll. */
   rest?: RestUi
 }
@@ -444,25 +446,31 @@ const countMark = (c: ChoiceView, o: OptionView) => {
   const adds = c.counted && o.v.startsWith('ability:')
   return o.on > 1 || (o.on && adds) ? `<span class="ct">${adds ? '+' : '×'}${o.on}</span>` : ''
 }
-/** An option's rule text on hover, for a quick look; the list opened from the choice's name has it in full. */
 const LEGACY = ' <span class="lg">Legacy</span>'
-const tip = (o: OptionView) => {
-  const t = [o.ok ? '' : 'Not open to the character as it stands.', o.about ?? ''].filter(Boolean).join('\n\n')
-  return t ? ` title="${esc(t)}"` : ''
-}
-/** An option in the opened list: picked by its name, its rule text unfolded under it by the mark at its end. */
-const listOption = (c: ChoiceView, o: OptionView, ui: Ui, act: string) => {
-  const k = `o:${c.k}|${o.v}`, open = !!o.about && !!ui.open[k]
-  const pick = `<button class="co${o.on ? ' on' : ''}${o.ok ? '' : ' no'}" data-act="${act}" data-k="${esc(c.k)}" data-v="${esc(o.v)}" aria-pressed="${!!o.on}"${o.ok ? '' : ' title="Not open to the character as it stands."'}>${profMark(o.on ? 1 : 0)}<span class="cn">${esc(o.name)}${countMark(c, o)}${o.legacy ? LEGACY : ''}</span>${o.note ? `<span class="ab">${esc(o.note)}</span>` : ''}</button>`
-  const read = o.about ? `<button class="oi" data-act="open" data-k="${esc(k)}" aria-expanded="${open}" aria-label="What ${esc(o.name)} does"></button>` : '<span></span>'
-  return `<div class="coi${open ? ' open' : ''}">${pick}${read}${open ? `<div class="ob">${para(o.about!)}</div>` : ''}</div>`
-}
+const NOT_OPEN = 'Not open to the character as it stands.'
+const tip = (o: OptionView) => o.ok ? '' : ` title="${NOT_OPEN}"`
+const listOption = (c: ChoiceView, o: OptionView, act: string) =>
+  `<button class="co${o.on ? ' on' : ''}${o.ok ? '' : ' no'}" data-act="${act}" data-k="${esc(c.k)}" data-v="${esc(o.v)}" aria-pressed="${!!o.on}"${tip(o)}>${profMark(o.on ? 1 : 0)}<span class="cn">${esc(o.name)}${countMark(c, o)}${o.legacy ? LEGACY : ''}</span>${o.note ? `<span class="ab">${esc(o.note)}</span>` : ''}</button>`
 const optWord = (c: ChoiceView, o: OptionView, act: string) =>
   `<button class="cw${o.on ? ' on' : ''}${o.ok ? '' : ' no'}" data-act="${act}" data-k="${esc(c.k)}" data-v="${esc(o.v)}" aria-pressed="${!!o.on}"${tip(o)}>${esc(o.name)}${countMark(c, o)}${o.legacy ? LEGACY : ''}${o.note ? ` <span class="lg">${esc(o.note)}</span>` : ''}</button>`
 // Spell levels in order, cantrips first; editions newest first; any other group after them.
 const groupRank = (g = '') => g === 'Cantrips' ? 0 : /^\d{4} /.test(g) ? -parseInt(g) : parseInt(g) || (g ? 99 : -1e4)
 
-const picker = (c: ChoiceView, ui: Ui, act: string) => {
+// An open choice reads one option's rules at a time, in a strip under its options: the one last pointed at, tabbed to,
+// or tapped (main.ts swaps it in without drawing the page again), else the first picked.
+const readable = new Map<string, ChoiceView>()
+/** The rules of option `v` of choice `k`, or with no `v` its first picked option's; empty when there are none. */
+export function reading(k: string, v?: string) {
+  const c = readable.get(k), o = c?.options.find((x) => x.about && (v === undefined ? x.on : x.v === v))
+  return o ? `<span class="rk">${esc(o.name)}</span>${o.ok ? '' : `<p class="rn">${NOT_OPEN}</p>`}${para(o.about!)}` : ''
+}
+const strip = (c: ChoiceView, ui: Ui) => {
+  if (!c.options.some((o) => o.about)) return ''
+  readable.set(c.k, c)
+  return `<div class="cread" data-k="${esc(c.k)}">${reading(c.k, ui.read[c.k]) || reading(c.k)}</div>`
+}
+
+const picker = (c: ChoiceView, ui: Ui, act: string, read = true) => {
   const typed = ui.pick[`q:${c.k}`] ?? '', q = typed.trim().toLowerCase()
   const shown = c.options.filter((o) => !q || o.name.toLowerCase().includes(q))
     .sort((a, b) => groupRank(a.group) - groupRank(b.group) || (a.group ?? '').localeCompare(b.group ?? '') || a.name.localeCompare(b.name))
@@ -470,8 +478,8 @@ const picker = (c: ChoiceView, ui: Ui, act: string) => {
   for (const o of shown) { const g = o.group ?? ''; const last = groups[groups.length - 1]; if (last && last[0] === g) last[1].push(o); else groups.push([g, [o]]) }
   const search = c.long ? `<div class="search"><label for="cq-${esc(c.k)}">Search</label><input class="line" id="cq-${esc(c.k)}" data-q="${esc(c.k)}" value="${esc(typed)}" placeholder="${esc(c.name)}" autocomplete="off"></div>` : ''
   return `<div class="cpk">${search}
-    ${groups.map(([g, os]) => `${g ? `<p class="cg">${esc(g)}</p>` : ''}<div class="cl">${os.map((o) => listOption(c, o, ui, act)).join('')}</div>`).join('')}
-    ${shown.length ? '' : `<p class="empty">Nothing matches “${esc(typed)}”.</p>`}</div>`
+    ${groups.map(([g, os]) => `${g ? `<p class="cg">${esc(g)}</p>` : ''}<div class="cl">${os.map((o) => listOption(c, o, act)).join('')}</div>`).join('')}
+    ${shown.length ? '' : `<p class="empty">Nothing matches “${esc(typed)}”.</p>`}${read ? strip(c, ui) : ''}</div>`
 }
 
 // A line of starting equipment: its lettered options with what each gives, or a pick (a Holy Symbol, the simple
@@ -508,7 +516,7 @@ const choiceRow = (c: ChoiceView, ui: Ui, act = 'choose', lv = '') => {
   const take = c.take ? `<button class="btn quiet" data-act="takeEq" data-k="${esc(c.k)}" title="${esc(c.take)}">Add to Inventory</button>` : ''
   return `<div class="fr ch${c.inner ? ' in' : ''}${open ? ' open' : ''}"><span class="lv">${lv}</span><div class="cb">${head}${c.source ? `<i>${esc(c.source)}</i>` : ''}${body}${
     c.problems.map((p) => `<p class="cprob">${esc(p)}</p>`).join('')}</div><span class="u">${status}${take}</span></div>${
-    open && c.long ? picker(c, ui, act) : open && words ? `<div class="cfall">${picker(c, ui, act)}</div>` : ''}`
+    open && c.long ? picker(c, ui, act) : open && words ? `<div class="cfall">${picker(c, ui, act, false)}</div>${strip(c, ui)}` : ''}`
 }
 
 /** Marks each opened short choice whose words don't fit on one line, so it shows its list instead. */
