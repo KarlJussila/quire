@@ -30,6 +30,8 @@ stored, so it can't go stale.
   "id": "4f9c…",                         // a uuid; not a content id
   "name": "Ilsa",
   "bundles": ["core", "srd24"],           // the content it's built with
+  "prefer": "2024",                      // optional: where its books have both editions of a thing, the one it uses;
+                                         // without it, choices offer both, and untagged references mean the edition in use
   "rules": {                             // optional rules turned on, with what each tracks
     "rule:experience-points": {"xp": 6500},
     "rule:renown": {"faction:harpers": 3}

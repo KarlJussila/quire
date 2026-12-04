@@ -25231,6 +25231,19 @@
           "minItems": 1,
           "description": "The content it is built with"
         },
+        "prefer": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "2014"
+            },
+            {
+              "type": "string",
+              "const": "2024"
+            }
+          ],
+          "description": "Where its books have both editions of a thing, the one it uses: choices offer only that version, and rules mean it. Without one, choices offer both"
+        },
         "rules": {
           "type": "object",
           "patternProperties": {

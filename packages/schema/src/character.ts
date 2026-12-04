@@ -57,6 +57,7 @@ const CharacterDecl = Obj({
   id: Type.String({ pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', description: 'A uuid, not a content id' }),
   name: Type.String({ minLength: 1 }),
   bundles: Type.Array(BundleCode, { minItems: 1, description: 'The content it is built with' }),
+  prefer: Opt(Type.Union([Type.Literal('2014'), Type.Literal('2024')], { description: 'Where its books have both editions of a thing, the one it uses: choices offer only that version, and rules mean it. Without one, choices offer both' })),
   rules: Opt(KeyedBy('^rule:', Type.Record(Type.String(), Type.Unknown()),
     { description: 'Optional rules turned on, each with what it tracks, in the shape its rule entity declares' })),
   abilities: KeyedBy('^ability:', Type.Integer({ minimum: 1 }), { description: 'Scores before any bonus' }),

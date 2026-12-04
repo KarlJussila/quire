@@ -2,7 +2,7 @@
 // reports: every number, every list, and every name comes from the engine or the loaded content.
 // Nothing here knows a rule, a class, or a piece of content.
 
-import { resolve, type Catalog, type Character, type WorkedOut, type Roll, type Pool, type Entity } from '@quire/engine'
+import { resolve, refTo, type Catalog, type Character, type WorkedOut, type Roll, type Pool, type Entity } from '@quire/engine'
 
 type O = Record<string, unknown>
 const plain = (v: unknown): v is O => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -26,11 +26,11 @@ export const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)
 
 /** One loaded version of each entity of a kind, the edition in use where both are loaded: vocabulary in its printed
  *  order where it has one (the abilities), else by name; coins by value. */
-export function oneOfEach(catalog: Catalog, kind: string): Entity[] {
+export function oneOfEach(catalog: Catalog, kind: string, both = false): Entity[] {
   const seen = new Set<Entity>()
   for (const { entity: e } of catalog.entries.values()) {
     if (kindOf(e.id) !== kind) continue
-    const kept = resolve(catalog, e.id.replace(/@\d{4}$/, ''))?.entity
+    const kept = resolve(catalog, both ? refTo(catalog, e) : e.id.replace(/@\d{4}$/, ''))?.entity
     if (kept) seen.add(kept)
   }
   const rank = (e: Entity) => typeof e.order === 'number' ? e.order : typeof e.cp === 'number' ? e.cp : 0
@@ -46,22 +46,25 @@ export function isLegacy(catalog: Catalog, id: string): boolean {
 }
 
 export interface ItemToAdd { id: string; name: string; type: string; kind: string; note: string; text: string; legacy: boolean }
-const itemLists = new WeakMap<Catalog, ItemToAdd[]>()
-export function itemsToAdd(catalog: Catalog): ItemToAdd[] {
-  const cached = itemLists.get(catalog)
+const itemLists = new WeakMap<Catalog, Map<boolean, ItemToAdd[]>>()
+/** `both`: both editions' versions of an item, where the character prefers neither. */
+export function itemsToAdd(catalog: Catalog, both = false): ItemToAdd[] {
+  let lists = itemLists.get(catalog)
+  if (!lists) itemLists.set(catalog, lists = new Map())
+  const cached = lists.get(both)
   if (cached) return cached
   const name = (id: unknown) => typeof id === 'string' ? String(resolve(catalog, id)?.entity.name ?? titled(id)) : ''
   const first = (x: unknown) => (Array.isArray(x) ? x[0] : x) as unknown
-  const made = oneOfEach(catalog, 'item').map((e) => {
+  const made = oneOfEach(catalog, 'item', both).map((e) => {
     // Filed under its broadest group: a Longsword under Weapon.
     const g = typeof first(e.group) === 'string' ? broadest(catalog, first(e.group) as string) : undefined
     const cost = e.cost as { amount?: unknown; currency?: unknown } | undefined
     const price = cost && typeof cost.amount === 'number' ? `${cost.amount} ${String(resolve(catalog, String(cost.currency))?.entity.symbol ?? '').toUpperCase()}`.trim() : ''
     const note = [e.rarity ? name(e.rarity) : price, typeof e.weight === 'number' && e.weight ? `${e.weight} lb` : ''].filter(Boolean).join(' · ')
     const text = (e.text as { plain?: unknown } | undefined)?.plain
-    return { id: e.id, name: String(e.name), type: name(first(e.group)), kind: name(g) || 'Other', note, text: typeof text === 'string' ? text : '', legacy: isLegacy(catalog, e.id) }
+    return { id: refTo(catalog, e), name: String(e.name), type: name(first(e.group)), kind: name(g) || 'Other', note, text: typeof text === 'string' ? text : '', legacy: isLegacy(catalog, e.id) }
   })
-  itemLists.set(catalog, made)
+  lists.set(both, made)
   return made
 }
 

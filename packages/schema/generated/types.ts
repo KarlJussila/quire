@@ -5695,6 +5695,10 @@ name: string
  */
 bundles: [string, ...(string)[]]
 /**
+ * Where its books have both editions of a thing, the one it uses: choices offer only that version, and rules mean it. Without one, choices offer both
+ */
+prefer?: ("2014" | "2024")
+/**
  * Optional rules turned on, each with what it tracks, in the shape its rule entity declares
  */
 rules?: {

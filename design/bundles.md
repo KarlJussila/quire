@@ -94,7 +94,9 @@ A reference names a thing, not an edition, unless it must:
 - **Untagged, `language:dwarvish`:** Dwarvish in whichever edition. Where a
   rule uses the thing (grants a language, casts a spell, names a base item),
   the engine takes the version that's loaded, or the preferred edition when
-  both are. The preference is a load option; unset, it is 2014 when every loaded bundle with an edition is a 2014 one, and 2024 otherwise. Where a
+  both are. The preference is a load option, and a character's `prefer`
+  overrides it; unset, it is 2014 when every loaded bundle with an edition is a
+  2014 one, and 2024 otherwise. Where a
   rule tests for it ("if you're a dwarf", "other than hide", "while raging",
   a spell's class lists), either version passes.
 - **Pinned, `X@2024` or `X@2014`:** only that version. `@2014` names the
@@ -111,13 +113,19 @@ A reference names a thing, not an edition, unless it must:
   filter, its count, and a granted feat's `chosen` values are ordinary
   references (Magic Initiate (Cleric) is `chosen: {class: "class:cleric"}`).
 - **Groups have no edition.** A group's members are whatever claims it, from
-  either edition. A choice over a group or a kind first keeps one version of
-  each thing, by the rule above, and then tests the version it kept. Draconic
-  is a standard language if the 2024 version is the one kept, and exotic if
-  the 2014 one is. A spell's class lists are the exception: a class's list
-  is the one its own edition's spells give. A 2014 class with no 2024
-  version reads its list from the 2014 spells, and the 2024 version of each
-  is the one offered.
+  either edition. A choice over a group or a kind offers both versions of a
+  content thing both editions have, such as the 2014 and 2024 Human, unless
+  the character prefers an edition (its `prefer`); then it keeps that one.
+  An option names the version it is: untagged when that resolves to it, and
+  pinned (`species:human@2014`) when it doesn't. Vocabulary (languages,
+  skills) and items keep one version, by the rule above: a choice of an item
+  names a kind of thing, a tool to be proficient with or a weapon to master,
+  which is the same in either edition. Each version is tested as it is.
+  Draconic is a standard language if the 2024 version is the one kept, and
+  exotic if the 2014 one is. A spell's class lists are the exception: a
+  class's list is the one its own edition's spells give, and each version of
+  a spell is on the lists either version is. A 2014 class with no 2024
+  version reads its list from the 2014 spells.
 - **Load checks** treat an untagged reference as satisfied, and its
   dependency as declared, when either version is.
 

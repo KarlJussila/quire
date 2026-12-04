@@ -2,7 +2,7 @@
 // each was gained: the origin, the ability scores, each class's levels, and the spells. Like the sheet, this only
 // arranges what the engine and the loaded content say.
 
-import { resolve, scoreMethods, scoreCost, scoreProblems, type Catalog, type Character, type Choice, type WorkedOut, type Entity, type ScoreMethod } from '@quire/engine'
+import { resolve, refTo, scoreMethods, scoreCost, scoreProblems, type Catalog, type Character, type Choice, type WorkedOut, type Entity, type ScoreMethod } from '@quire/engine'
 import { oneOfEach, titled, plural, broadest, isLegacy, type Sheet } from './sheet.ts'
 
 type O = Record<string, unknown>
@@ -63,6 +63,8 @@ export interface ChoicesView {
   name: string
   /** The books and homebrew the character draws on, when the server lists them. */
   sources?: ChoiceView
+  /** Which edition's version of a thing both editions have it uses, when its books have both. */
+  editions?: ChoiceView
   todo: number
   species: ChoiceView
   background: ChoiceView
@@ -83,6 +85,9 @@ export interface ChoicesView {
 
 export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet: Sheet): ChoicesView {
   const entity = (id: string): Entity | undefined => out.entity(id) ?? resolve(catalog, id)?.entity
+  // Preferring neither edition, both versions of a thing are offered.
+  const both = c.prefer === undefined
+  const untagged = (id: string) => id.replace(/@\d{4}$/, '')
   // Older-edition content beside the newer rules is marked, as the books mark it: every bundle that ships it is a 2014 one.
   const legacyOf = (e: Entity | undefined) => e && isLegacy(catalog, e.id) ? { legacy: true } : {}
   const aboutOf = (e: Entity | undefined) => ({ ...plain(e?.text) && typeof e.text.plain === 'string' && e.text.plain ? { about: e.text.plain } : {}, ...legacyOf(e) })
@@ -234,7 +239,7 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
   const originPick = (what: 'species' | 'background'): ChoiceView => {
     const now = (c[what] as O | undefined)?.[what] as string | undefined
     const nowEntity = now ? entity(now) : undefined
-    const options = oneOfEach(catalog, what).map((e) => ({ v: e.id, name: String(e.name), on: nowEntity === e ? 1 : 0, ok: true, ...aboutOf(e) }))
+    const options = oneOfEach(catalog, what, both).map((e) => ({ v: refTo(catalog, e), name: String(e.name), on: nowEntity === e ? 1 : 0, ok: true, ...aboutOf(e) }))
     if (now && !options.some((o) => o.on)) options.push({ v: now, name: nameOf(now), on: 1, ok: false })
     return { k: what, name: titled(what), inner: false, options, counted: false, long: options.length > 12, fixed: false,
       status: now ? '' : '1 to choose', todo: !now, problems: [] }
@@ -268,8 +273,8 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
     const held = new Map(list(c.states).filter(plain).map((s) => [entity(String(s.state))?.id ?? String(s.state), String(s.state)]))
     // A prerequisite (Piety 10) is tested as the character's own entities read it; the state isn't held yet.
     const self = out.gained[0]?.id
-    const options: OptionView[] = oneOfEach(catalog, 'state').filter((e) => e.persists === true && typeof e.isA === 'string' && e.isA.startsWith('state:') && entity(e.isA))
-      .map((e) => ({ v: held.get(e.id) ?? e.id, name: String(e.name), on: held.has(e.id) ? 1 : 0, ok: e.requires === undefined || !self || out.holds(e.requires, self) !== false, group: plural(nameOf(broadest(catalog, e.id))), ...aboutOf(e) }))
+    const options: OptionView[] = oneOfEach(catalog, 'state', both).filter((e) => e.persists === true && typeof e.isA === 'string' && e.isA.startsWith('state:') && entity(e.isA))
+      .map((e) => ({ v: held.get(e.id) ?? refTo(catalog, e), name: String(e.name), on: held.has(e.id) ? 1 : 0, ok: e.requires === undefined || !self || out.holds(e.requires, self) !== false, group: plural(nameOf(broadest(catalog, e.id))), ...aboutOf(e) }))
     if (!options.length) return []
     const pick: ChoiceView = { k: 'lasting', name: 'Effects', inner: false, options, counted: false, long: true, fixed: false,
       status: held.size ? '' : 'Optional', todo: false, problems: [] }
@@ -289,7 +294,9 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
     classes,
     spells: ordered(spellChoices),
     lasting: lastingChoices(),
-    addable: oneOfEach(catalog, 'class').map((e) => ({ id: (Object.keys(c.classes).find((k) => entity(k) === e) ?? e.id), name: String(e.name), ...legacyOf(e) }))
+    // Not the other edition's version of a class the character has: that is the same class.
+    addable: oneOfEach(catalog, 'class', both).filter((e) => !Object.keys(c.classes).some((k) => untagged(k) === untagged(e.id) && entity(k) !== e))
+      .map((e) => ({ id: (Object.keys(c.classes).find((k) => entity(k) === e) ?? refTo(catalog, e)), name: String(e.name), ...legacyOf(e) }))
       .filter((x) => out.canAddLevel(x.id)).sort((a, b) => Number(b.id in c.classes) - Number(a.id in c.classes)),
     choiceOf,
     picksOf: picksByChoice,
@@ -312,6 +319,18 @@ export function sourcesChoice(all: Source[], on: string[]): ChoiceView {
     group: b.kind === 'homebrew' ? 'Homebrew' : b.edition ? `${b.edition} Rules` : '',
     ...b.requires.some((r) => r !== 'core') && { about: `Needs ${b.requires.filter((r) => r !== 'core').map((r) => all.find((x) => x.id === r)?.name ?? r).join(', ')}` } }))
   return { k: 'sources', name: 'Sources', inner: false, options, counted: false, long: true, fixed: false, status: '', todo: false, problems: [] }
+}
+
+/** Where the character's books have both editions of a thing: both versions offered, or one edition's. */
+export function editionsChoice(catalog: Catalog, prefer: string | undefined): ChoiceView | undefined {
+  const editions = new Set([...catalog.bundles.values()].map((b) => b.manifest.edition).filter(Boolean))
+  if (editions.size < 2) return undefined
+  const options: OptionView[] = [
+    { v: 'both', name: 'Offer Both', on: prefer === undefined ? 1 : 0, ok: true,
+      about: 'Where both editions have a thing, both versions are offered, and the 2014 one is marked Legacy.' },
+    ...['2024', '2014'].map((e) => ({ v: e, name: `Prefer ${e}`, on: prefer === e ? 1 : 0, ok: true,
+      about: `Where both editions have a thing, only the ${e} version is offered, and rules that name it mean that one.` }))]
+  return { k: 'editions', name: 'Editions', inner: false, options, counted: false, long: false, fixed: false, status: '', todo: false, problems: [] }
 }
 
 /** The character's sources with a bundle turned on, and what it needs, or off, and what needs it. In loading order. */

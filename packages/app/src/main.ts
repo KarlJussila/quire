@@ -2,10 +2,10 @@
 // engine, and draws it. A player's edit changes the saved character (hit points, spent pools,
 // states, inventory, currency) and the engine works it out again; nothing here decides a rule.
 
-import { assemble, workOut, withRules, readCharacter, changeItem, use, applyOutcome, rollDice, answer, setOrigin, addLevel, levelHp, removeLevel, addItem, newCharacter, rollScore, type Catalog, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
+import { assemble, workOut, withRules, preferring, readCharacter, changeItem, use, applyOutcome, rollDice, answer, setOrigin, addLevel, levelHp, removeLevel, addItem, newCharacter, rollScore, type Catalog, type Edition, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
 import { sheetOf, titled, itemsToAdd, type Sheet, type PoolView } from './sheet.ts'
-import { left, right, phoneHead, phoneBody, restDialog, esc, type Ui, type RestUi } from './page.ts'
-import { choicesOf, sourcesChoice, toggleSource, type ChoicesView, type Source } from './choices.ts'
+import { left, right, phoneHead, phoneBody, restDialog, fitChoices, esc, type Ui, type RestUi } from './page.ts'
+import { choicesOf, sourcesChoice, editionsChoice, toggleSource, type ChoicesView, type Source } from './choices.ts'
 
 const $ = (id: string) => document.getElementById(id)!
 // Up to a small laptop's width the sheet is built from the phone's pieces: on a phone held upright, one page with a head
@@ -58,7 +58,7 @@ const edit = (change: (c: Character) => Character, message?: string) => {
 }
 
 function work() {
-  catalog = withRules(loaded, Object.keys(character.rules ?? {}))
+  catalog = preferring(withRules(loaded, Object.keys(character.rules ?? {})), character.prefer as Edition | undefined)
   out = workOut(catalog, character)
   sheet = sheetOf(catalog, character, out)
   if (sheet.hp.current > 0) ui.hpAt0 = false
@@ -86,11 +86,13 @@ function render() {
   book.after(foot)
   choiceList = ui.tab === 'choices' || ui.tab === 'spells' ? choicesOf(catalog, character, out, sheet) : undefined
   if (choiceList && sources.length) choiceList.sources = sourcesChoice(sources, character.bundles as string[] ?? [])
+  if (choiceList) choiceList.editions = editionsChoice(catalog, character.prefer as string | undefined)
   $('left').innerHTML = NARROW.matches ? phoneHead(sheet, ui, two, skillsTab()) : left(sheet, ui)
-  const add = ui.tab === 'inventory' ? itemsToAdd(catalog) : undefined
+  const add = ui.tab === 'inventory' ? itemsToAdd(catalog, character.prefer === undefined) : undefined
   $('right').innerHTML = NARROW.matches ? phoneBody(sheet, ui, two, skillsTab(), choiceList, add) : right(sheet, ui, choiceList, add)
   if (two) { $('lin').append(foot); document.querySelector('.page.r .ptabs [aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }
   book.dataset.tab = ui.tab
+  fitChoices()
   $('dialogHost').innerHTML = restDialog(sheet, ui)
   const conds = document.getElementById('conds')
   if (conds) conds.scrollLeft = condsAt
@@ -367,7 +369,7 @@ document.addEventListener('click', (e) => {
     }
     case 'qty': edit((c) => changeItem(c, Number(d.i), { quantity: Number(d.n) })); break
     case 'addItem': {
-      const it = itemsToAdd(catalog).find((x) => x.id === d.id)
+      const it = itemsToAdd(catalog, character.prefer === undefined).find((x) => x.id === d.id)
       // Another of something carried plainly is one more of it; a worn, held, or otherwise set-apart one gets its own entry.
       edit((c) => {
         const inv = (c.inventory ?? []) as Record<string, unknown>[]
@@ -411,6 +413,12 @@ document.addEventListener('click', (e) => {
     case 'takeEq': takeEquipment(d.k!); break
     case 'newChar': addCharacter(); break
     case 'source': changeSources(d.v!); break
+    case 'prefer': {
+      const v = d.v === 'both' ? undefined : d.v as '2014' | '2024'
+      if (v !== character.prefer) edit((c) => { const { prefer: _, ...rest } = c; return v ? { ...rest, prefer: v } : rest as Character },
+        v ? `Preferring the ${v} versions` : 'Offering both editions\' versions')
+      break
+    }
     case 'undo': { const was = undo.pop(); if (was) { const books = String(was.bundles) !== String(character.bundles); character = was; $('toastHost').innerHTML = ''; if (books) void reload(); else { work(); save() } } break }
   }
 })
@@ -495,6 +503,8 @@ document.addEventListener('focusout', (e) => {
   setTimeout(once, 700)
 })
 NARROW.addEventListener('change', () => { if (sheet) render() })
+let fitting = 0
+addEventListener('resize', () => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(fitChoices) })
 PHONE.addEventListener('change', () => { if (sheet) render() })
 SHORT.addEventListener('change', () => { if (sheet) render() })
 

@@ -282,9 +282,14 @@ test("a class's spell list is the one its own edition's spells give, and the edi
   add('ed14', { id: 'spell:glow', ...glow, lists: ['class:tinker'] })
   add('ed24', { id: 'spell:glow@2024', ...glow, lists: [] })
   const c = addLevel(newCharacter(cat, 'Tinker', ['core', 'ed14', 'ed24']), 'class:tinker', 8)
-  const pick = workOut(cat, c).choices().find((x) => x.key === 'tinker-spell')!
+  // Preferring neither edition, both Glows are offered, the 2014 one pinned to its edition.
+  assert.deepEqual(workOut(cat, c).choices().find((x) => x.key === 'tinker-spell')!.options.map((o) => o.id).sort(), ['spell:glow', 'spell:glow@2014'])
+  const both = workOut(cat, c).choices().find((x) => x.key === 'tinker-spell')!
+  assert.ok(workOut(cat, answer(c, both, 'spell:glow@2014')).spells().some((s) => resolve(cat, s.spell)?.entity.id === 'spell:glow'))
+  const one = { ...c, prefer: '2024' }
+  const pick = workOut(cat, one).choices().find((x) => x.key === 'tinker-spell')!
   assert.deepEqual(pick.options.map((o) => o.id), ['spell:glow'])
-  assert.ok(workOut(cat, answer(c, pick, 'spell:glow')).spells().some((s) => resolve(cat, s.spell)?.entity.id === 'spell:glow@2024'))
+  assert.ok(workOut(cat, answer(one, pick, 'spell:glow')).spells().some((s) => resolve(cat, s.spell)?.entity.id === 'spell:glow@2024'))
 })
 
 test('a pick stands as the character stood at its class level, so a later level of that class giving the same thing leaves it valid', () => {

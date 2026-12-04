@@ -494,17 +494,34 @@ const choiceRow = (c: ChoiceView, ui: Ui, act = 'choose', lv = '') => {
       c.lines.map((l) => kitLine(l, ui, act)).join('')}${c.also ? `<p class="kl also${c.lines.length ? '' : ' only'}">${c.lines.length ? '<span class="kn">And</span> ' : ''}${esc(c.also)}</p>` : ''}${
       c.problems.map((p) => `<p class="cprob">${esc(p)}</p>`).join('')}</div><span class="u">${status}${take}</span></div>`
   }
-  // A long list opens from the choice's name; so does a short one whose options have rule text to read.
-  const picks = !c.fixed && (c.long || c.options.some((o) => o.about)), open = picks && !!ui.open[`c:${c.k}`]
+  // Closed, a choice shows what is picked; opened from its name, what it offers. A short one offers its options as
+  // words on the row while they fit on one line (fitChoices measures), and its list when they don't. The words have
+  // no mark to unfold an option's rules, so the rules of what is picked show under them.
+  const folds = !c.fixed && c.options.length > 0, open = folds && !!ui.open[`c:${c.k}`]
   const picked = c.options.filter((o) => o.on).map((o) => `${esc(o.name)}${countMark(c, o)}`)
-  const head = picks ? `<button class="fname" data-act="open" data-k="c:${esc(c.k)}" aria-expanded="${open}">${esc(c.name)}</button>` : `<span class="cn">${esc(c.name)}</span>`
-  const body = c.fixed || c.long || open || !c.options.length ? `<span class="fx">${picked.length ? picked.join(', ') : c.options.length || c.fixed ? '<i>None yet</i>' : '<i>Nothing to choose from yet</i>'}</span>`
-    : c.options.some((o) => o.text !== undefined) ? `<div class="copts">${c.options.map((o) => `<div>${optWord(c, o, act)}<span class="ot">${esc(o.text)}</span></div>`).join('')}</div>`
-    : `<div class="opts">${c.options.map((o) => optWord(c, o, act)).join('')}</div>`
+  const head = folds ? `<button class="fname" data-act="open" data-k="c:${esc(c.k)}" aria-expanded="${open}">${esc(c.name)}</button>` : `<span class="cn">${esc(c.name)}</span>`
+  const words = !c.long && !c.options.some((o) => o.text !== undefined)
+  const read = c.options.filter((o) => o.on && o.about)
+  const body = !open ? `<span class="fx">${picked.length ? picked.join(', ') : c.options.length || c.fixed ? '<i>None yet</i>' : '<i>Nothing to choose from yet</i>'}</span>`
+    : c.long ? ''
+    : !words ? `<div class="copts">${c.options.map((o) => `<div>${optWord(c, o, act)}<span class="ot">${esc(o.text)}</span></div>`).join('')}</div>`
+    : `<div class="opts fit">${c.options.map((o) => optWord(c, o, act)).join('')}</div>${read.length ? `<div class="oread">${read.map((o) => `<p>${read.length > 1 ? `<span class="k">${esc(o.name)}</span> ` : ''}${esc(o.about!)}</p>`).join('')}</div>` : ''}`
   const status = c.status ? `<span class="st${c.todo ? ' todo' : ''}">${esc(c.status)}</span>` : ''
   const take = c.take ? `<button class="btn quiet" data-act="takeEq" data-k="${esc(c.k)}" title="${esc(c.take)}">Add to Inventory</button>` : ''
   return `<div class="fr ch${c.inner ? ' in' : ''}${open ? ' open' : ''}"><span class="lv">${lv}</span><div class="cb">${head}${c.source ? `<i>${esc(c.source)}</i>` : ''}${body}${
-    c.problems.map((p) => `<p class="cprob">${esc(p)}</p>`).join('')}</div><span class="u">${status}${take}</span></div>${open ? picker(c, ui, act) : ''}`
+    c.problems.map((p) => `<p class="cprob">${esc(p)}</p>`).join('')}</div><span class="u">${status}${take}</span></div>${
+    open && c.long ? picker(c, ui, act) : open && words ? `<div class="cfall">${picker(c, ui, act)}</div>` : ''}`
+}
+
+/** Marks each opened short choice whose words don't fit on one line, so it shows its list instead. */
+export function fitChoices() {
+  for (const opts of document.querySelectorAll<HTMLElement>('.opts.fit')) {
+    const row = opts.closest('.fr')
+    if (!row) continue
+    row.classList.remove('wrap')
+    const first = opts.firstElementChild as HTMLElement | null, last = opts.lastElementChild as HTMLElement | null
+    row.classList.toggle('wrap', !!first && !!last && last.offsetTop > first.offsetTop + first.offsetHeight / 2)
+  }
 }
 
 const scoreSection = (l: ChoicesView) => {
@@ -536,6 +553,7 @@ export function choices(l: ChoicesView, ui: Ui): string {
   const origin = [
     ...todo ? [] : [`<div class="fr ch"><span class="lv"></span><div class="cb"><label class="cn" for="charName">Name</label><input class="line cname" id="charName" value="${esc(l.name)}" autocomplete="off"></div><span class="u"></span></div>`],
     ...todo || !l.sources ? [] : [choiceRow(l.sources, ui, 'source')],
+    ...todo || !l.editions ? [] : [choiceRow(l.editions, ui, 'prefer')],
     ...keep([l.species]).map((c) => choiceRow(c, ui, 'origin')), ...keep(l.origin.species).map((c) => choiceRow(c, ui)),
     ...keep([l.background]).map((c) => choiceRow(c, ui, 'origin')), ...keep(l.origin.background).map((c) => choiceRow(c, ui)),
     ...keep(l.origin.other).map((c) => choiceRow(c, ui))]

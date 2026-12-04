@@ -7,7 +7,8 @@
 // loaded rules say. Whatever it can't evaluate yet is not guessed at: the effect is left out
 // and listed in `unevaluated`, so the list shows what the engine has still to learn.
 
-import { resolve, matches, editionOf, type Catalog, type Entity } from './load.ts'
+import { resolve, matches, editionOf, refTo, preferring, type Catalog, type Entity, type Edition } from './load.ts'
+import { vocabularyKinds, kindOf } from './refs.ts'
 import { fitsPattern, applyPatch, isBounds, within } from './patch.ts'
 import { withRules } from './rules.ts'
 import { BOUNDS, PATH_ROOTS } from '@quire/schema'
@@ -290,31 +291,40 @@ const TIMES: Record<string, number> = { proficient: 1, expertise: 2, half: 0.5 }
 const inPlay = (p: unknown): boolean => plain(p) && ('event' in p || [p.all, p.any].some((x) => Array.isArray(x) && x.some(inPlay)))
 
 /** What working out reads from a catalog over and over, kept with the catalog: the loaded entities of each kind,
- *  one version of each (the edition in use where both are loaded), the groups each entity is in, and each group's
- *  members. A catalog's entries don't change once loaded (`enableRules` makes new ones), so this never goes stale. */
-interface Lookups { byKind: Map<string, Entity[]>; groups: WeakMap<Entity, Set<string>>; members: Map<string, Entity[]> }
+ *  one version of each (the edition in use where both are loaded), and every version of each content kind but items, which a
+ *  choice offers when the character prefers neither edition; the groups each entity is in, and each group's members
+ *  in each of those. A catalog's entries don't change once loaded (`enableRules` makes new ones), so this never goes
+ *  stale. */
+interface Lookups {
+  byKind: Map<string, Entity[]>; every: Map<string, Entity[]>
+  groups: WeakMap<Entity, Set<string>>; members: Map<string, Entity[]>; everyMember: Map<string, Entity[]>
+}
 const lookupsOf = new WeakMap<Catalog['entries'], Map<string, Lookups>>()
 const lookups = (catalog: Catalog): Lookups => {
   let byPrefer = lookupsOf.get(catalog.entries)
   if (!byPrefer) lookupsOf.set(catalog.entries, byPrefer = new Map())
   let out = byPrefer.get(catalog.prefer)
   if (!out) {
-    const byKind = new Map<string, Entity[]>()
+    const byKind = new Map<string, Entity[]>(), every = new Map<string, Entity[]>()
+    const vocabulary = vocabularyKinds()
+    const push = (m: Map<string, Entity[]>, kind: string, e: Entity) => { const of = m.get(kind); if (of) of.push(e); else m.set(kind, [e]) }
     for (const { entity: e } of catalog.entries.values()) {
-      if (resolve(catalog, untagged(e.id))?.entity !== e) continue
-      const kind = e.id.slice(0, e.id.indexOf(':'))
-      const of = byKind.get(kind)
-      if (of) of.push(e)
-      else byKind.set(kind, [e])
+      const kind = kindOf(e.id)
+      if (resolve(catalog, untagged(e.id))?.entity === e) { push(byKind, kind, e); push(every, kind, e) }
+      // An item a choice offers names a kind of thing, the same in either edition: a tool to be proficient with, a weapon to master.
+      else if (!vocabulary.has(kind) && kind !== 'item' && resolve(catalog, refTo(catalog, e))?.entity === e) push(every, kind, e)
     }
-    byPrefer.set(catalog.prefer, out = { byKind, groups: new WeakMap(), members: new Map() })
+    byPrefer.set(catalog.prefer, out = { byKind, every, groups: new WeakMap(), members: new Map(), everyMember: new Map() })
   }
   return out
 }
 
 export function workOut(catalog: Catalog, character: Character): WorkedOut {
   // The optional rules the character's table has on change what is loaded: their overrides, and what the others define.
-  catalog = withRules(catalog, Object.keys((character.rules as O | undefined) ?? {}))
+  // So does the edition it prefers, where books of both are loaded.
+  catalog = preferring(withRules(catalog, Object.keys((character.rules as O | undefined) ?? {})), character.prefer as Edition | undefined)
+  // Preferring neither, a choice offers both editions' versions of a thing.
+  const both = character.prefer === undefined
   const unevaluated: Note[] = []
   const picks: Note[] = []
   const gained: Gained[] = []
@@ -736,7 +746,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       const name = at.value
       return ids.flatMap((id) => { const v = (resolve(catalog, id)?.entity.values as O | undefined)?.[name]; return typeof v === 'string' ? [untagged(v)] : [] })
     }
-    return ids.map(untagged)
+    // Without its edition, unless that would name the other version: a 2014 spell picked beside its 2024 one.
+    return ids.map((id) => { const e = resolve(catalog, id)?.entity; return e ? refTo(catalog, e) : untagged(id) })
   }
   /** What a proficiency is in: each key, with the test a filter about the character leaves on it. "A skill you are
    * proficient in" is every skill, each settled when it is read, without this feature's own proficiency. */
@@ -2002,11 +2013,14 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     return undefined
   }
   /** The entities a group holds, by id: a choice of "a fighting style" offers each. */
-  const groupMembers = (group: string): Entity[] => {
-    let out = known.members.get(group)
-    if (!out) known.members.set(group, out = [...known.byKind.values()].flat().filter((e) => groupsOf(e).has(group)))
+  const groupMembers = (group: string, versions = false): Entity[] => {
+    const [cache, of] = versions && both ? [known.everyMember, known.every] : [known.members, known.byKind]
+    let out = cache.get(group)
+    if (!out) cache.set(group, out = [...of.values()].flat().filter((e) => groupsOf(e).has(group)))
     return out
   }
+  /** What a choice offers of a kind: every version, unless the character prefers an edition. */
+  const offeredOfKind = (kind: string): Entity[] => (both ? known.every : known.byKind).get(kind) ?? []
   /** Each gained entity with where it was gained, for the choices: by then nothing more is gained. */
   let held: Map<Entity, Gained[]> | undefined
   const holding = () => {
@@ -2029,19 +2043,19 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     const options: Choice['options'] = []
     // An option is named as a reference names it: with no edition, unless that would name another entity.
     const add = (e: Entity) => {
-      const id = resolve(catalog, untagged(e.id))?.entity === e ? untagged(e.id) : e.id
+      const id = refTo(catalog, e)
       if (!options.some((o) => o.id === id)) options.push({ id, name: e.name as string, ok: canPick(choose, e, g, self), ...e.repeatable === true && choose.each === undefined && { repeatable: true as const } })
     }
     for (const f of list(choose.from)) {
       if (typeof f === 'string') {
         const e = resolve(catalog, f)?.entity
         if (e && !f.startsWith('group:')) add(e)
-        else if (f.startsWith('group:')) groupMembers(f).forEach(add)
+        else if (f.startsWith('group:')) groupMembers(f, true).forEach(add)
         else options.push({ id: f, name: f, ok: true })
       } else if (plain(f) && typeof f.kind === 'string') {
         const fits = (e: Entity) => f.where === undefined || candidateFits(e, f.where, self ?? g)
         const loosely = (e: Entity) => { looseBounds = true; try { return fits(e) } finally { looseBounds = false } }
-        for (const e of ofKind(f.kind)) { try { if (fits(e)) add(e) } catch (x) { if (!(x instanceof Unknown)) throw x; try { if (loosely(e)) add(e) } catch (y) { if (!(y instanceof Unknown)) throw y; add(e) } } }
+        for (const e of offeredOfKind(f.kind)) { try { if (fits(e)) add(e) } catch (x) { if (!(x instanceof Unknown)) throw x; try { if (loosely(e)) add(e) } catch (y) { if (!(y instanceof Unknown)) throw y; add(e) } } }
       } else if (plain(f) && typeof f.name === 'string') options.push({ name: f.name, ok: true })
     }
     const key = choose.key as string

@@ -180,6 +180,23 @@ export function resolve(catalog: Catalog, ref: string, path = ''): CatalogEntry 
   return id === undefined ? undefined : catalog.entries.get(id)
 }
 
+/** The reference that names `entity` and nothing else: untagged when that resolves to it, else pinned to its edition. */
+export function refTo(catalog: Catalog, entity: Entity): string {
+  const bare = entity.id.replace(/@[0-9]{4}$/, '')
+  return resolve(catalog, bare)?.entity === entity ? bare : entity.id === bare ? `${bare}@2014` : entity.id
+}
+
+const catalogsBy = new WeakMap<Catalog, Map<Edition, Catalog>>()
+/** The catalog with untagged references meaning `edition`'s version where both are loaded. */
+export function preferring(catalog: Catalog, edition: Edition | undefined): Catalog {
+  if (edition === undefined || edition === catalog.prefer) return catalog
+  let made = catalogsBy.get(catalog)
+  if (!made) catalogsBy.set(catalog, made = new Map())
+  let c = made.get(edition)
+  if (!c) made.set(edition, c = { ...catalog, prefer: edition })
+  return c
+}
+
 const keysIn = new WeakMap<Map<string, CatalogEntry>, Set<string>>()
 
 /** What `entity`'s rules reach into other entities that isn't there (step 9). */

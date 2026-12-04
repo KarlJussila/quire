@@ -1,4 +1,4 @@
-export { assemble, withEntity, resolve, reachProblems, matches, editionOf } from './load.ts'
+export { assemble, withEntity, resolve, reachProblems, matches, editionOf, refTo, preferring } from './load.ts'
 export type { Edition, LoadOptions, Catalog, CatalogEntry, Bundle, Manifest, Entity, Finding } from './load.ts'
 export { references, rewriteReferences, candidates, isPart } from './refs.ts'
 export { applyPatch, patchMisses } from './patch.ts'
