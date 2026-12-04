@@ -309,8 +309,8 @@
 }
 
 /* Choices. Its rows are the Features tab's. Closed, a row says what is picked. Opened, a short list of options is
-   printed faint on the row and the picked ones ringed in pen, as the conditions are, with the rules of what is
-   picked under them; a long one, or a short one too long for one line, opens to a list marked as the skills are. */
+   printed faint on the row and the picked ones ringed in pen, as the conditions are; a long one, or a short one
+   too long for one line, opens to a list marked as the skills are. */
 .led .fr.ch{padding:7px 0}
 .led .fr.lvl:not(:first-child){border-top:1px solid var(--rule);margin-top:-1px}
 .led .cb{min-width:0}
@@ -324,9 +324,7 @@
 .led .st.todo{color:var(--rubric);font-weight:600}
 .opts{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
 .led .opts{margin:1px 0 0 5px}
-.oread{padding:3px 12px 2px;max-width:65ch;font-size:14px;line-height:1.45;color:var(--ink-body)}
-.oread p{margin:0 0 5px}
-.fr.wrap .opts.fit,.fr.wrap .oread,.fr:not(.wrap)+.cfall{display:none}
+.fr.wrap .opts.fit,.fr:not(.wrap)+.cfall{display:none}
 .cw.no{color:var(--faint);font-style:italic}
 .cw.used{color:var(--faint)}
 .cw .ct{font-size:13px;color:var(--rubric);margin-left:-4px}

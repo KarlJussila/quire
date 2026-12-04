@@ -12,7 +12,7 @@
   "group": "group:gaming-set",
   "cost": {
     "amount": 1,
-    "currency": "currency:sp"
+    "currency": "currency:gp"
   },
   "weight": 0.0
 }
