@@ -22,14 +22,19 @@
         }
       },
       "when": {
-        "event": "event:roll-made",
-        "by": "self",
-        "match": {
-          "roll": "roll:attack",
-          "attack": {
-            "item": "this"
-          }
-        }
+        "all": [
+          {
+            "event": "event:roll-made",
+            "by": "self",
+            "match": {
+              "roll": "roll:attack",
+              "attack": {
+                "item": "this"
+              }
+            }
+          },
+          "test:attuned"
+        ]
       }
     },
     {
@@ -41,14 +46,19 @@
         }
       },
       "when": {
-        "event": "event:roll-made",
-        "by": "self",
-        "match": {
-          "roll": "roll:damage",
-          "attack": {
-            "item": "this"
-          }
-        }
+        "all": [
+          {
+            "event": "event:roll-made",
+            "by": "self",
+            "match": {
+              "roll": "roll:damage",
+              "attack": {
+                "item": "this"
+              }
+            }
+          },
+          "test:attuned"
+        ]
       }
     },
     {
