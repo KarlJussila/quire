@@ -228,7 +228,9 @@ and spells give it, each with the changes other entities make to it or
 to the entity that gives it (a `change` whose `of` is a filter of
 activities, or names an entity: [effects.md](effects.md) "Changing
 things"); a change with a `variant` adds the changed activity beside the
-original. A spell's activities are
+original, keyed `<its key>/<the variant>`, and names in `variantOf` the
+entity whose change it is (Quickened Spell's casting names Quickened
+Spell), so a sheet can name it and group it. A spell's activities are
 listed once for each spellcasting ability it is cast with, at the lowest
 level of spell slot the character has of its level or higher (a Warlock's
 are all one level), or at its own level when it isn't cast with a slot, along with those of a state it puts on the caster (Produce Flame's

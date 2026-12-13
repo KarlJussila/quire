@@ -78,14 +78,15 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
     changed()
   }
 
-  /** Adds to a pool or a group's pools (spending less), or spends from one. */
-  const pool = (name: string, add: number, spend: number) => {
+  /** Adds to a pool or a group's pools (spending less), or spends from one. With `overMax`, what is left to add once
+   *  they are full goes on the last of them past its maximum, kept as a negative spend until it recovers in full. */
+  const pool = (name: string, add: number, spend: number, overMax = false) => {
     const ps = named(out(), name)
     if (!ps.length) return false
     let back = add
     for (const p of ps) {
       if (back <= 0) break
-      const n = Math.min(back, p.spent)
+      const n = overMax && p === ps[ps.length - 1] ? back : Math.min(back, p.spent)
       if (n) { setSpent(c, p.key, p.spent - n, p.start); back -= n }
     }
     let due = spend
@@ -159,7 +160,7 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
       const add = o.pool.add === undefined ? 0 : number(o.pool.add, id, event)
       const spend = o.pool.spend === undefined ? 0 : number(o.pool.spend, id, event)
       if (typeof name !== 'string' || add === undefined || spend === undefined) return say('the pool it changes')
-      if (!pool(name, add, spend)) say(`a pool named ${name}, which the character doesn't have`)
+      if (!pool(name, add, spend, o.pool.overMax === true)) say(`a pool named ${name}, which the character doesn't have`)
       return
     }
     if (plain(o.endState)) {
@@ -283,10 +284,12 @@ export function use(catalog: Catalog, character: Character, at: { from: string; 
       const pays = s.named(cost.resource).filter((x) => least === undefined || levelOf(x) === undefined || levelOf(x)! >= least)
         .sort((a, b) => (levelOf(a) ?? 0) - (levelOf(b) ?? 0))
       const p = pays.find((x) => (pick === undefined || x.key === pick) && (typeof x.current !== 'number' || x.current >= amount))
-      if (!p) throw new Error(`not enough ${cost.resource} left`)
+      if (!p) throw new Error(`not enough ${cost.resource.replace(/-/g, ' ')} left`)
       // A pool of dice is rolled as it is spent: the number rolled is what a rule reading it gets.
       if (p.die) spent[cost.resource] = spent[p.key] = roll(`${amount}${p.die}`)
-      if (least !== undefined && levelOf(p) !== undefined) slot = levelOf(p)
+      // The level of the slot it spends is the one the spell is cast at, and what another activity's rules read as
+      // `event.slot`: Font of Magic's points for a slot.
+      if (levelOf(p) !== undefined && (least !== undefined || slot === undefined)) slot = levelOf(p)
       s.pool(p.key, 0, amount)
     } else if (cost.hp !== undefined) {
       const n = s.number(cost.hp, at.from)

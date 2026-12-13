@@ -8404,6 +8404,16 @@
                         },
                         "store": {
                           "$ref": "#/$defs/Id (any kind)"
+                        },
+                        "overMax": {
+                          "anyOf": [
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "$ref": "#/$defs/StandIn"
+                            }
+                          ]
                         }
                       },
                       "additionalProperties": false,
@@ -10086,7 +10096,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -10591,7 +10601,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -10826,7 +10836,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -11221,7 +11231,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -11584,7 +11594,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -12027,7 +12037,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -12430,7 +12440,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -12990,7 +13000,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -13405,7 +13415,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -13736,7 +13746,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -14533,7 +14543,7 @@
                                 "anyOf": [
                                   {
                                     "type": "string",
-                                    "description": "CommonMark presentation of the same text"
+                                    "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                                   },
                                   {
                                     "$ref": "#/$defs/StandIn"
@@ -14738,7 +14748,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -15600,7 +15610,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -16216,7 +16226,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -16412,7 +16422,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -16463,7 +16473,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -16586,7 +16596,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -17166,7 +17176,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -17443,7 +17453,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -17821,7 +17831,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -18065,7 +18075,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -18279,7 +18289,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -18508,7 +18518,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -18717,7 +18727,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -18926,7 +18936,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -19135,7 +19145,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -19345,7 +19355,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -19574,7 +19584,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -19784,7 +19794,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -20015,7 +20025,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -20244,7 +20254,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -20453,7 +20463,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -20662,7 +20672,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -20884,7 +20894,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -21237,7 +21247,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -21590,7 +21600,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -21802,7 +21812,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -22011,7 +22021,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -22253,7 +22263,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -22462,7 +22472,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -22671,7 +22681,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -22893,7 +22903,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -23106,7 +23116,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -23339,7 +23349,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -23549,7 +23559,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -23769,7 +23779,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -23988,7 +23998,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"
@@ -24216,7 +24226,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "description": "CommonMark presentation of the same text"
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
                     },
                     {
                       "$ref": "#/$defs/StandIn"

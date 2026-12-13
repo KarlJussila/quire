@@ -600,6 +600,7 @@ const OutcomeDecl = Type.Union([
   outcome('pool', Obj({
     resource: Key, add: Opt(Value), spend: Opt(Value), // the pool, by its key, as a cost names it
     store: Opt(AnyId), // what the added units hold: the spells written into a spellbook
+    overMax: Opt(Type.Boolean()), // what is added can take it past its maximum, until it next recovers in full: a created spell slot
   }, 'Changes a pool\'s current value: a ward that absorbs damage before its bearer does. With `store`, the units added hold those things, and a {stored} test finds them')),
   outcome('cast', Cast),
   outcome('summon', Summon),

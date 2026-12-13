@@ -23,12 +23,9 @@
       ],
       "outcomes": [
         {
-          "prose": {
-            "text": "Gain sorcery points equal to the level of the spell slot you expended.",
-            "gap": {
-              "category": "resource",
-              "name": "sorcery points from a spell slot"
-            }
+          "pool": {
+            "resource": "sorcery-points",
+            "add": "event.slot"
           },
           "to": "self"
         }
@@ -48,12 +45,10 @@
       ],
       "outcomes": [
         {
-          "prose": {
-            "text": "Gain one 1st-level spell slot. It vanishes when you finish a long rest.",
-            "gap": {
-              "category": "resource",
-              "name": "created spell slot"
-            }
+          "pool": {
+            "resource": "spell-slot-1",
+            "add": 1,
+            "overMax": true
           },
           "to": "self"
         }
@@ -73,12 +68,10 @@
       ],
       "outcomes": [
         {
-          "prose": {
-            "text": "Gain one 2nd-level spell slot. It vanishes when you finish a long rest.",
-            "gap": {
-              "category": "resource",
-              "name": "created spell slot"
-            }
+          "pool": {
+            "resource": "spell-slot-2",
+            "add": 1,
+            "overMax": true
           },
           "to": "self"
         }
@@ -98,12 +91,10 @@
       ],
       "outcomes": [
         {
-          "prose": {
-            "text": "Gain one 3rd-level spell slot. It vanishes when you finish a long rest.",
-            "gap": {
-              "category": "resource",
-              "name": "created spell slot"
-            }
+          "pool": {
+            "resource": "spell-slot-3",
+            "add": 1,
+            "overMax": true
           },
           "to": "self"
         }
@@ -123,12 +114,10 @@
       ],
       "outcomes": [
         {
-          "prose": {
-            "text": "Gain one 4th-level spell slot. It vanishes when you finish a long rest.",
-            "gap": {
-              "category": "resource",
-              "name": "created spell slot"
-            }
+          "pool": {
+            "resource": "spell-slot-4",
+            "add": 1,
+            "overMax": true
           },
           "to": "self"
         }
@@ -148,12 +137,10 @@
       ],
       "outcomes": [
         {
-          "prose": {
-            "text": "Gain one 5th-level spell slot. It vanishes when you finish a long rest.",
-            "gap": {
-              "category": "resource",
-              "name": "created spell slot"
-            }
+          "pool": {
+            "resource": "spell-slot-5",
+            "add": 1,
+            "overMax": true
           },
           "to": "self"
         }

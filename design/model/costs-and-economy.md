@@ -167,7 +167,9 @@ Warlock spell slot" (Minions of Chaos) is `{resource: "pact-slots"}`.
 **Upcasting and cantrips live in spell data.** A spell's slot cost is a
 slot of at least the spell's level, which the engine adds to the cost of a
 spell's `cast` activity when the spell isn't cast innately, and its numbers read
-`"event.slot"`; casting with a higher slot is just paying more. A cantrip is level 0 with no
+`"event.slot"`; casting with a higher slot is just paying more. Any other activity that spends a slot reads its
+level the same way: Font of Magic turns the slot the player picks into
+`{pool: {resource: "sorcery-points", add: "event.slot"}}`. A cantrip is level 0 with no
 slot cost, and its scaling reads `"levels.total"`.
 
 **Long times** aren't economy either. An activity that takes a minute or

@@ -108,6 +108,27 @@ test('a quickened spell takes a bonus action and sorcery points in place of its 
   assert.equal(left(cast, 'action'), 1)
 })
 
+test('Font of Magic refills a spent slot or makes one past the maximum, which a long rest takes away, and turns a slot into points', () => {
+  const ilyra = JSON.parse(readFileSync(new URL('./characters/sorcerer-17.json', import.meta.url), 'utf8')) as Character
+  const books = loadDirs((ilyra.bundles as string[]).map(bundleDir))
+  const slot = (c: Character) => workOut(books, c).pools().find((p) => p.key === 'spell-slot-3')!
+  const full = { ...ilyra, spent: {} }
+  const make = (c: Character) => use(books, c, { from: 'feature:sorcerer/font-of-magic@2024', activity: 'create-spell-slot-3' }).character
+  const refilled = make({ ...full, spent: { 'spell-slot-3': 1 } })
+  assert.equal(slot(refilled).current, slot(full).max)
+  const made = make(full)
+  assert.equal(slot(made).current, Number(slot(full).max) + 1)
+  assert.equal(workOut(books, made).pools().find((p) => p.key === 'sorcery-points')?.current, 17 - 5)
+  assert.equal(slot(happen(books, made, { event: 'event:rest-finished', rest: 'rest:long' }).character).current, slot(full).max)
+  // A slot of the level the player picks turns into that many points, never past their maximum.
+  const points = (c: Character) => workOut(books, c).pools().find((p) => p.key === 'sorcery-points')?.current
+  const convert = (c: Character) => use(books, c, { from: 'feature:sorcerer/font-of-magic@2024', activity: 'convert-spell-slot', pools: { 'spell-slots': 'spell-slot-3' } }).character
+  const converted = convert({ ...full, spent: { 'sorcery-points': 10 } })
+  assert.equal(points(converted), 17 - 10 + 3)
+  assert.equal(slot(converted).current, Number(slot(full).max) - 1)
+  assert.equal(points(convert({ ...full, spent: { 'sorcery-points': 1 } })), 17)
+})
+
 test("a move an activity gives is the player's, said with how far: Tactical Shift's half speed", () => {
   const kara = JSON.parse(readFileSync(new URL('./characters/fighter-5.json', import.meta.url), 'utf8')) as Character
   const books = loadDirs((kara.bundles as string[]).map(bundleDir))

@@ -200,7 +200,7 @@ The outcome union is also closed. Every outcome, as a list item, takes `key?` (s
 | `revive` | `hp: Value` | Revivify, a vampire reforming in its resting place |
 | `destroy` | — | Disintegrate on an object, a wand crumbling |
 | `create` | `item`, or an inline `object` with its own effects and activities; `quantity?`, `duration?`, `ends?` | Goodberry, a Wall of Stone panel, the Energy Bow's arrow. A weapon a feature creates is an item of its own (a homebrew `item:spirit-blade`), so the weapon rules, its properties, and its mastery apply to it as to any weapon, and the sheet lists its attacks as a carried weapon's |
-| `pool` | `key`, `add?`, `spend?`, `store?` (what the added units hold: a spell, a pick, or a choice of spells) | a ward absorbing damage, adding spells to a spellbook |
+| `pool` | `key`, `add?`, `spend?`, `store?` (what the added units hold: a spell, a pick, or a choice of spells), `overMax?` (what is added can take the pool past its maximum; the extra goes when the pool next recovers in full) | a ward absorbing damage, adding spells to a spellbook, Font of Magic's created spell slot (`{resource: "spell-slot-3", add: 1, overMax: true}`) |
 | `cast` | see "Casting" | spells from items, innate casting, Glyph of Warding |
 | `summon` | see "Summons" | Find Familiar, 2024 summon spells, Figurines |
 | `zone` | see "Zones and auras" | Spirit Guardians, Wall of Fire, Cloudkill |

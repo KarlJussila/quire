@@ -1319,6 +1319,7 @@ spend?: Value
  * A flat id: kind:key
  */
 store?: string
+overMax?: boolean
 }
 /**
  * What happens instead when `when` is false
@@ -2389,7 +2390,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -2528,7 +2529,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -2585,7 +2586,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -2674,7 +2675,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -2755,7 +2756,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -2872,7 +2873,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -2974,7 +2975,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -3109,7 +3110,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -3196,7 +3197,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -3261,7 +3262,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -3403,7 +3404,7 @@ section: string
 text: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -3439,7 +3440,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -3623,7 +3624,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -3738,7 +3739,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -3779,7 +3780,7 @@ grants: string[]
 earn?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -3787,7 +3788,7 @@ wording?: ("upstream" | "srd" | "original")
 lose?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -3811,7 +3812,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -3974,7 +3975,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -4033,7 +4034,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -4117,7 +4118,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -4172,7 +4173,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -4224,7 +4225,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -4274,7 +4275,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -4322,7 +4323,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -4370,7 +4371,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -4418,7 +4419,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -4466,7 +4467,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -4516,7 +4517,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -4564,7 +4565,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -4617,7 +4618,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -4667,7 +4668,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -4715,7 +4716,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -4763,7 +4764,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -4815,7 +4816,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -4896,7 +4897,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -4977,7 +4978,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -5029,7 +5030,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -5077,7 +5078,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -5133,7 +5134,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -5181,7 +5182,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -5229,7 +5230,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -5282,7 +5283,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -5331,7 +5332,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -5380,7 +5381,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -5428,7 +5429,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -5477,7 +5478,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -5526,7 +5527,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")
@@ -5574,7 +5575,7 @@ status?: ("playtest" | "legacy")
 text?: {
 plain: string
 /**
- * CommonMark presentation of the same text
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
  */
 formatted?: string
 wording?: ("upstream" | "srd" | "original")

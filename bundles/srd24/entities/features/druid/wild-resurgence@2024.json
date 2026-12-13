@@ -81,12 +81,10 @@
       },
       "outcomes": [
         {
-          "prose": {
-            "text": "Gain one level 1 spell slot.",
-            "gap": {
-              "category": "spell-slot",
-              "name": "gain a level 1 spell slot"
-            }
+          "pool": {
+            "resource": "spell-slot-1",
+            "add": 1,
+            "overMax": true
           },
           "to": "self"
         }

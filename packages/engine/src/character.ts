@@ -221,8 +221,9 @@ export interface WorkedOut {
   attacks(slot?: number): Attack[]
   /** Every activity of the character's that forces a save; `slot` as for `attacks`. */
   saves(slot?: number): Save[]
-  /** Every activity the character has, its spells' among them, each as its other rules change it. */
-  activities(): { from: Gained; activity: O }[]
+  /** Every activity the character has, its spells' among them, each as its other rules change it. A variant of one
+   *  (Quickened Spell's casting) names in `variantOf` the entity whose change makes it. */
+  activities(): { from: Gained; activity: O; variantOf?: string }[]
   /** Each carried item, with how it is carried and its own pools (charges), in the inventory's order. `index` is its
    *  entry's place in the character's inventory; an item one of the character's activities creates has none. A thing
    *  carried by its name alone has no `id`. */
@@ -1490,10 +1491,10 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       || Object.entries(v).some(([k, x]) => k !== 'damage' && deals(x, types)))
   /** Every activity the character has, with the changes its other rules make to it. A change with a `variant`
    *  adds the changed activity beside the original, as another way to use it; variants don't combine with each other. */
-  const activities = (slot?: number): { from: Gained; activity: O }[] => {
+  const activities = (slot?: number): { from: Gained; activity: O; variantOf?: string }[] => {
     const changes = gained.flatMap((h) => effectsOf(h).filter((e): e is O => plain(e) && e.type === 'change' && e.to === undefined
       && plain(e.of) && e.of.kind === 'activity').map((effect) => ({ h, effect })))
-    const out: { from: Gained; activity: O }[] = []
+    const out: { from: Gained; activity: O; variantOf?: string }[] = []
     // What an activity gives the one using it while a state it applies lasts (Produce Flame's hurl), what a zone it
     // makes does to those in it (Spirit Guardians' save), and a step that follows its own: each as an activity of its
     // own, keyed as a form of the activity, so one that shows the same numbers isn't listed twice.
@@ -1523,7 +1524,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
             skip(h.id, `its change to activities needs ${e.message}`)
           }
         }
-        const forms = [base, ...variants.map(({ h, effect }) => ({ ...applyPatch(base, effect.set as O), key: `${a.key}/${effect.variant}`, name: `${a.name ?? g.entity.name} (${h.entity.name})` }))]
+        const forms: { activity: O; variantOf?: string }[] = [{ activity: base }, ...variants.map(({ h, effect }) => ({ variantOf: h.id,
+          activity: { ...applyPatch(base, effect.set as O), key: `${a.key}/${effect.variant}`, name: `${a.name ?? g.entity.name} (${h.entity.name})` } }))]
         // A change to the whole entity with a `variant` adds each activity it changes: Empowered Strikes' Force damage.
         for (const { h, effect } of entityChanges) {
           if (typeof effect.variant !== 'string') continue
@@ -1531,13 +1533,13 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
             if (!entityFits(effect.of, g.entity, h) || (effect.when !== undefined && !test(effect.when, h))) continue
             const other = list((applyPatch(g.entity, effect.set as O) as Entity).activities).find((x) => plain(x) && x.key === a.key)
             if (plain(other) && JSON.stringify(other) !== JSON.stringify(a))
-              forms.push({ ...other, key: `${a.key}/${effect.variant}`, name: `${a.name ?? g.entity.name} (${h.entity.name})` })
+              forms.push({ variantOf: h.id, activity: { ...other, key: `${a.key}/${effect.variant}`, name: `${a.name ?? g.entity.name} (${h.entity.name})` } })
           } catch (e) {
             if (!(e instanceof Unknown)) throw e
             skip(h.id, `its change to ${g.entity.id} needs ${e.message}`)
           }
         }
-        for (const activity of forms) out.push({ from: g, activity })
+        for (const { activity, variantOf } of forms) out.push({ from: g, activity, ...variantOf && { variantOf } })
       }
     return out
   }

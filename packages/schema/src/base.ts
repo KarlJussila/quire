@@ -109,7 +109,7 @@ export const unrooted = (path: string): string => PATH_ROOTS.includes(path.split
 
 export const Text = Obj({
   plain: Type.String(),
-  formatted: Opt(Type.String({ description: 'CommonMark presentation of the same text' })),
+  formatted: Opt(Type.String({ description: 'CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each' })),
   wording: Opt(OneOf('upstream', 'srd', 'original')),
 })
 
