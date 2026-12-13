@@ -90,7 +90,8 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
   const untagged = (id: string) => id.replace(/@\d{4}$/, '')
   // Older-edition content beside the newer rules is marked, as the books mark it: every bundle that ships it is a 2014 one.
   const legacyOf = (e: Entity | undefined) => e && isLegacy(catalog, e.id) ? { legacy: true } : {}
-  const aboutOf = (e: Entity | undefined) => ({ ...plain(e?.text) && typeof e.text.plain === 'string' && e.text.plain ? { about: e.text.plain } : {}, ...legacyOf(e) })
+  const aboutOf = (e: Entity | undefined) => { const t = plain(e?.text) ? e.text.formatted ?? e.text.plain : undefined
+    return { ...typeof t === 'string' && t ? { about: t } : {}, ...legacyOf(e) } }
   const nameOf = (id: string) => String(entity(id)?.name ?? titled(id))
   const choiceOf = new Map<string, Choice>()
   const picksByChoice = new Map<string, Map<string, number>>()

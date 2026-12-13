@@ -61,7 +61,7 @@ export function itemsToAdd(catalog: Catalog, both = false): ItemToAdd[] {
     const cost = e.cost as { amount?: unknown; currency?: unknown } | undefined
     const price = cost && typeof cost.amount === 'number' ? `${cost.amount} ${String(resolve(catalog, String(cost.currency))?.entity.symbol ?? '').toUpperCase()}`.trim() : ''
     const note = [e.rarity ? name(e.rarity) : price, typeof e.weight === 'number' && e.weight ? `${e.weight} lb` : ''].filter(Boolean).join(' · ')
-    const text = (e.text as { plain?: unknown } | undefined)?.plain
+    const text = (e.text as { formatted?: unknown; plain?: unknown } | undefined)?.formatted ?? (e.text as { plain?: unknown } | undefined)?.plain
     return { id: refTo(catalog, e), name: String(e.name), type: name(first(e.group)), kind: name(g) || 'Other', note, text: typeof text === 'string' ? text : '', legacy: isLegacy(catalog, e.id) }
   })
   lists.set(both, made)
@@ -88,6 +88,10 @@ export interface AttackView { id: string; key: string; name: string; source: str
   variant?: string; text: string }
 export interface SaveView { id: string; key: string; name: string; source: string; dc: number; ability: string; damage: DamageView[]; half: boolean; text: string }
 export interface ActivityView { id: string; key: string; name: string; source: string; costs: string[]; pool?: PoolView; text?: string; time?: string
+  /** The pools other than its own that using it spends, by a set amount: Font of Magic's Sorcery Points. */
+  spends: { pool: PoolView; amount: number }[]
+  /** A cost the player pays from one of a group's pools, which they pick: Font of Magic's spell slot, any level. */
+  pays?: { resource: string; pools: { pool: PoolView; level?: number }[] }
   /** What it gives the one using it, as the engine works it out: Second Wind's "Regain 1d10+5 Hit Points". */
   does?: string }
 export interface SpellView {
@@ -97,12 +101,16 @@ export interface SpellView {
   times: string[]
   /** The ways to cast it: its own casting first, then the variants rules add (a ritual, Metamagic), each by its
    *  activity's key, with the ability it is cast with where it has several, and whether it spends a spell slot. */
-  casts: { key: string; label: string; ability?: string; slotted: boolean; costs: string[]; time?: string; range: string; duration: string }[]
+  casts: { key: string; label: string; ability?: string; slotted: boolean; costs: string[]; spends: ActivityView['spends']; time?: string; range: string; duration: string
+    /** For a variant, the group of what gives it, to head it with: Metamagic. */
+    family?: string }[]
   /** What it does cast with a higher slot, at each level where that differs from its lowest: Lightning Bolt's 10d6 with a 5th.
    *  Worked out when first read, since it works out every spell again at each slot level. */
   readonly bySlot: { level: number; damage: DamageView[]; times?: number }[]
 }
 export interface FeatureView { id: string; name: string; source: string; text: string; pools: PoolView[]
+  /** What was picked in its choices, where those picks aren't rows of their own: Playing Cards for a tool. */
+  chosen?: string
   /** The class levels it was gained at. */
   levels: number[] }
 export interface ItemView {
@@ -139,7 +147,7 @@ export interface Sheet {
   /** The rules' activities that take time and make something happen to the character: the rests. */
   rests: { id: string; key: string; name: string; label: string; text: string }[]
   /** Pools of the turn (action, bonus action, reaction), each with the activities that spend it. */
-  turn: { key: string; name: string; attacks: AttackView[]; saves: SaveView[]; activities: ActivityView[]; standard: string[]; spells: number }[]
+  turn: { key: string; name: string; attacks: AttackView[]; saves: SaveView[]; activities: ActivityView[]; spells: number }[]
   attacks: AttackView[]
   /** The named actions that make more than one attack: the Attack action with Extra Attack. */
   attacksPer: { action: string; times: number }[]
@@ -172,7 +180,8 @@ export interface Sheet {
 export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut): Sheet {
   const entity = (id: string): Entity | undefined => out.entity(id) ?? resolve(catalog, id)?.entity
   const nameOf = (id: unknown): string => typeof id !== 'string' ? '' : (entity(id)?.name as string | undefined) ?? titled(id)
-  const textOf = (e: Entity | undefined): string => plain(e?.text) ? String(e.text.plain ?? '') : ''
+  // The book's markdown where the entity has it, which the page sets as the book does.
+  const textOf = (e: Entity | undefined): string => plain(e?.text) ? String(e.text.formatted ?? e.text.plain ?? '') : ''
   const ofKind = (kind: string) => oneOfEach(catalog, kind)
   const rolls: RollView[] = []
   const rollView = (r: Roll): RollView => {
@@ -212,6 +221,20 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     const least = plain(n) && plain(n.choose) ? list(n.choose.from).map((f) => (plain(f) ? f.atLeast : undefined)).find((x) => typeof x === 'number') : undefined
     return [`${typeof n === 'number' ? n : least !== undefined ? `${least} or more` : 'Some'} ${n === 1 ? name.replace(/s$/, '') : name}`]
   })
+  const spendsOf = (a: O): ActivityView['spends'] => list(a.cost).flatMap((c) => {
+    const p = plain(c) && typeof c.resource === 'string' && c.resource !== a.key && !turnKeys.includes(c.resource) ? poolBy.get(c.resource) : undefined
+    const n = plain(c) && c.amount === undefined ? 1 : plain(c) ? c.amount : undefined
+    return p && typeof n === 'number' ? [{ pool: poolView(p), amount: n }] : []
+  })
+  const paysOf = (a: O): ActivityView['pays'] => {
+    for (const c of list(a.cost)) {
+      if (!plain(c) || typeof c.resource !== 'string') continue
+      const ps = allPools.filter((p) => p.group === c.resource && typeof p.max === 'number' && p.max > 0)
+      const level = (p: Pool) => typeof p.values?.level === 'number' ? p.values.level : undefined
+      if (ps.length > 1) return { resource: c.resource, pools: ps.map((p) => ({ pool: poolView(p), ...level(p) !== undefined && { level: level(p) } })).sort((x, y) => (x.level ?? 0) - (y.level ?? 0)) }
+    }
+    return undefined
+  }
   const activities = out.activities()
   const damageOf = (ds: { amount: unknown; bonus: Roll; type: unknown }[]): DamageView[] => ds.map((d) => {
     // A flat amount and its bonus are one number (an unarmed strike's 1 and the Strength modifier).
@@ -290,10 +313,13 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     const ran = runs.length === 1 && plain(runs[0]) ? nameOf(runs[0].activity) : ''
     const named = typeof a.name === 'string' ? a.name : source
     return { id: from.id, key: String(a.key), name: ran && named === source ? ran : named, source,
-      costs: costWords(a), ...pool && { pool: poolView(pool) }, text: textOf(from.entity), ...t && { time: titled(t) }, ...doesOf(from.id, a) && { does: doesOf(from.id, a) } }
+      costs: costWords(a), spends: spendsOf(a), ...paysOf(a) && { pays: paysOf(a) }, ...pool && { pool: poolView(pool) }, text: textOf(from.entity), ...t && { time: titled(t) }, ...doesOf(from.id, a) && { does: doesOf(from.id, a) } }
   }
-  // What the character itself does: a rule every creature has is one of the standard actions, listed by name.
-  const own = activities.filter(({ from, activity }) => !isSpell(from.id) && (activity.cost !== undefined || activity.uses !== undefined) && !attacks.some((x) => x.id === from.id && x.key === activity.key) && !saves.some((x) => x.id === from.id && x.key === activity.key))
+  // What the character itself does. A rule every creature has (the Dash action, mounting) is the rules' and isn't listed.
+  // What can't be used now, as far as the engine can tell (a slot Font of Magic makes only at a higher level, Relentless
+  // Rage while not raging), isn't listed; what it can't tell (whose turn it is, the light) is.
+  const own = activities.filter(({ from, activity }) => !isSpell(from.id) && (activity.cost !== undefined || activity.uses !== undefined)
+    && (activity.when === undefined || out.holds(activity.when, from.id) !== false) && !attacks.some((x) => x.id === from.id && x.key === activity.key) && !saves.some((x) => x.id === from.id && x.key === activity.key))
   const spellTimes = new Map<string, Set<string>>()
   // A spell's own casting, not a Metamagic variant of it, says when it is cast.
   for (const { from, activity } of activities) if (isSpell(from.id) && activity.key === 'cast') {
@@ -307,10 +333,9 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
       attacks: attacks.filter((a) => !isSpell(a.id) && timeOf(a.id, a.key) === key),
       saves: saves.filter((s) => !isSpell(s.id) && timeOf(s.id, s.key) === key),
       activities: here.filter(({ from }) => !from.id.startsWith('rule:')).map(({ from, activity }) => activityView(from, activity)),
-      standard: [...new Set(here.filter(({ from }) => from.id.startsWith('rule:')).map(({ from, activity }) => typeof activity.name === 'string' ? activity.name : String(from.entity.name)))],
       spells: [...spellTimes.values()].filter((s) => s.has(key)).length,
     }
-  }).filter((t) => t.attacks.length || t.saves.length || t.activities.length || t.standard.length || t.spells)
+  }).filter((t) => t.attacks.length || t.saves.length || t.activities.length || t.spells)
   // A rule's activity that takes time and makes an event about the character happen: Take a Short Rest.
   const rests = activities.filter(({ from, activity }) => from.id.startsWith('rule:') && plain(activity.time) && list(activity.emits).some((e) => plain(e) && (e.subject === undefined || e.subject === 'self')))
     // The shorter first, where they are timed alike: a short rest before a long one.
@@ -361,13 +386,16 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     const atk = attacks.find((a) => a.id === e.id && a.key === 'cast')
     const sv = saves.find((s) => s.id === e.id && s.key === 'cast')
     const pool = poolBy.get(e.id.replace(/^spell:/, '').replace(/@\d{4}$/, ''))
-    const ways = activities.filter(({ from, activity }) => from.id === e.id && String(activity.key).split('/')[0] === 'cast')
+    // The ways to cast it: its casting, and the variants other rules make of it (not the parts it leaves behind, a zone's save).
+    const ways = activities.filter(({ from, activity, variantOf }) => from.id === e.id && (activity.key === 'cast' || (variantOf && String(activity.key).startsWith('cast/'))))
     const abilities = [...new Set(ways.map(({ from }) => from.ability))]
-    const casts = ways.filter(({ from }) => from.ability === abilities[0]).map(({ activity }) => ({ key: String(activity.key),
-      label: activity.key === 'cast' ? 'Cast' : String(activity.name ?? '').match(/\(([^)]*)\)$/)?.[1] ?? titled(String(activity.key).split('/')[1]),
+    // A variant is named for what makes it, and headed by that thing's group: Quickened Spell, under Metamagic Option.
+    const casts = ways.filter(({ from }) => from.ability === abilities[0]).map(({ activity, variantOf }) => ({ key: String(activity.key),
+      label: variantOf ? nameOf(variantOf) : 'Cast', ...variantOf && typeof list(entity(variantOf)?.group)[0] === 'string' && { family: nameOf(list(entity(variantOf)?.group)[0]) },
       ...abilities[0] !== undefined && { ability: abilities[0] }, slotted: costKeys(activity).includes('spell-slots'),
       // What else this way of casting spends, and when in a turn, beside the slot the player picks.
       costs: costWords({ ...activity, cost: list(activity.cost).filter((c) => !(plain(c) && c.resource === 'spell-slots')) }),
+      spends: spendsOf({ ...activity, cost: list(activity.cost).filter((c) => !(plain(c) && c.resource === 'spell-slots')) }),
       ...costKeys(activity).find((k) => turnKeys.includes(k)) && { time: titled(costKeys(activity).find((k) => turnKeys.includes(k))!) },
       range: rangeOf(activity), duration: durationOf(activity.duration, { id: e.id, slot: Number(e.level ?? 0) }) }))
     spells.push({ id: e.id, name: String(e.name), level: typeof e.level === 'number' ? e.level : 0, school: nameOf(e.school), time: timeWords(cast), range: rangeOf(cast),
@@ -415,8 +443,42 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   const lasting = (id: string) => /^(state|condition):/.test(id) && entity(id)?.persists === true
   const readable = out.gained.filter((g) => !g.from.startsWith('rules') && g.from !== 'inventory' && !isSpell(g.id) && textOf(g.entity)
     && (!/^(state|condition):/.test(g.id) || (g.from === 'states' && lasting(g.id))))
+  // A feature that only offers a choice (Sorcerer Subclass, a Fighting Style) says how to choose, which the Choices tab
+  // shows; once what it gave is on the sheet as its own row, under its name, the feature has nothing more to say there.
+  const onlyChoice = (e: Entity) => Array.isArray(e.features) && e.features.length > 0 && e.features.every((f) => plain(f) && Object.keys(f).join() === 'choose')
+    && Object.keys(e).every((k) => ['id', 'name', 'source', 'text', 'features', 'group', 'requires', 'repeatable', 'replaces'].includes(k))
+  const answered = (id: string) => readable.some((g) => g.from.split(' ')[0] === id)
+  // What a feature's choices picked, in the words the Choices tab uses: a pick counted onto an ability score is that much
+  // added to it, summed over the feature's choices. A pick that is a row of its own (a subclass, a Metamagic option) is
+  // read there instead, and spells on the Spells tab.
+  const choiceList = out.choices()
+  const chosenOf = (id: string, chs: typeof choiceList) => {
+    const words = new Map<string, { n: number; adds: boolean }>()
+    for (const ch of chs) {
+      const picks: [string, number][] = Array.isArray(ch.picked) || typeof ch.picked === 'string' ? list(ch.picked).map((x) => [String(x), 1])
+        : plain(ch.picked) ? Object.entries(ch.picked).map(([k, n]) => [k, Number(n)]) : []
+      for (const [p, n] of picks) {
+        const o = ch.options.find((o) => o.id === p || o.name === p || (o.id && entity(o.id)?.id === entity(p)?.id))
+        const is = o?.id ?? p
+        if (isSpell(is) || readable.some((g) => g.from.split(' ')[0] === id && g.entity.id === entity(is)?.id)) continue
+        const word = o?.name ?? (p.includes(':') ? nameOf(p) : p), had = words.get(word)
+        words.set(word, { n: (had?.n ?? 0) + n, adds: !!had?.adds || (ch.each ?? 1) > 1 && kindOf(is) === 'ability' })
+      }
+    }
+    return [...words].map(([w, { n, adds }]) => adds ? `${w} +${n}` : n > 1 ? `${w} ×${n}` : w).join(', ')
+  }
+  // On a feature that also gives something outright (a class's Proficiencies), its picks are named by their choice, so
+  // two skills aren't read as all it gives.
+  const hasChoice = (x: unknown): boolean => Array.isArray(x) ? x.some(hasChoice) : plain(x) && ('choose' in x || Object.values(x).some(hasChoice))
+  const givesOutright = (e: Entity) => [...list(e.effects), ...list(e.features)].some((x) => !hasChoice(x))
+  const chosenLine = (g: { id: string; entity: Entity }) => {
+    const chs = choiceList.filter((c) => c.id === g.id)
+    if (!givesOutright(g.entity)) return chosenOf(g.id, chs)
+    return chs.map((ch) => { const w = chosenOf(g.id, [ch]); return w && ch.name !== g.entity.name ? `${ch.name}: ${w}` : w }).filter(Boolean).join(' · ')
+  }
   const groups = new Map<string, { kind: string; rows: FeatureView[] }>()
   for (const g of readable) {
+    if (kindOf(g.id) === 'feature' && onlyChoice(g.entity) && answered(g.id)) continue
     const root = rootOf(g.id)
     const feat = kindOf(g.id) === 'feat'
     // A lasting effect is filed under its family's name (Charms, Curses), or under its own when it has none.
@@ -429,8 +491,9 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     const had = group.rows.find((r) => r.id === g.id)
     if (had) { if (level && !had.levels.includes(level)) had.levels.push(level); continue }
     const name = String(g.entity.name)
+    const chosen = ['feature', 'feat'].includes(kindOf(g.id)) ? chosenLine(g) : ''
     group.rows.push({ id: g.id, name, source: g.from.includes(':') ? nameOf(g.from.split(' ')[0]) : '', text: textOf(g.entity),
-      pools: allPools.filter((p) => p.from.includes(g.id)).map(poolView), levels: level ? [level] : [] })
+      pools: allPools.filter((p) => p.from.includes(g.id)).map(poolView), levels: level ? [level] : [], ...chosen && { chosen } })
   }
 
   // Items ------------------------------------------------------------------------------

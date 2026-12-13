@@ -4,7 +4,7 @@
 
 import { assemble, workOut, withRules, preferring, readCharacter, changeItem, use, applyOutcome, rollDice, answer, setOrigin, addLevel, levelHp, removeLevel, addItem, newCharacter, rollScore, type Catalog, type Edition, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
 import { sheetOf, titled, itemsToAdd, type Sheet, type PoolView } from './sheet.ts'
-import { left, right, phoneHead, phoneBody, restDialog, fitChoices, reading, esc, type Ui, type RestUi } from './page.ts'
+import { left, right, phoneHead, phoneBody, restDialog, fitLines, reading, esc, type Ui, type RestUi } from './page.ts'
 import { choicesOf, sourcesChoice, editionsChoice, toggleSource, type ChoicesView, type Source } from './choices.ts'
 
 const $ = (id: string) => document.getElementById(id)!
@@ -92,7 +92,7 @@ function render() {
   $('right').innerHTML = NARROW.matches ? phoneBody(sheet, ui, two, skillsTab(), choiceList, add) : right(sheet, ui, choiceList, add)
   if (two) { $('lin').append(foot); document.querySelector('.page.r .ptabs [aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }
   book.dataset.tab = ui.tab
-  fitChoices()
+  fitLines()
   $('dialogHost').innerHTML = restDialog(sheet, ui)
   const conds = document.getElementById('conds')
   if (conds) conds.scrollLeft = condsAt
@@ -117,7 +117,7 @@ function toast(html: string, canUndo = false) {
 const setPool = (key: string, current: number) => edit((c) => {
   const p = sheet.slots.find((x) => x.pool.key === key)?.pool ?? [...sheet.pools, ...sheet.inspiration ? [sheet.inspiration] : [], ...sheet.spellPools, ...sheet.turn.flatMap((t) => t.activities.flatMap((a) => a.pool ?? [])), ...sheet.features.flatMap((g) => g.rows.flatMap((r) => r.pools)), ...sheet.spells.flatMap((s) => s.pool ?? [])].find((x) => x.key === key)
   if (!p) return c
-  c.spent = { ...(c.spent as Record<string, number> | undefined), [key]: p.max - Math.max(0, Math.min(p.max, current)) }
+  c.spent = { ...(c.spent as Record<string, number> | undefined), [key]: p.max - Math.max(0, Math.min(Math.max(p.max, p.current), current)) }
   return c
 })
 type StateEntry = { state: string; level?: number }
@@ -332,7 +332,13 @@ function takeRest() {
 const closeRest = () => { draft = undefined; ui.rest = undefined; render() }
 
 // Events --------------------------------------------------------------------------------------
+// A cast menu closes on a tap outside it, on Escape, and once it has cast.
+const closeMenus = (but?: string) => { let any = false
+  for (const k of Object.keys(ui.open)) if (k.startsWith('m:') && k !== but && ui.open[k]) { delete ui.open[k]; any = true }
+  return any }
 document.addEventListener('click', (e) => {
+  const inMenu = (e.target as HTMLElement).closest('.csplit')?.querySelector<HTMLElement>('[data-k^="m:"]')?.dataset.k
+  if (closeMenus(inMenu) && !(e.target as HTMLElement).closest('[data-act]')) { render(); return }
   let el = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')
   // A tap anywhere else on an item's or a feature's row opens it, as its name does.
   if (!el && !(e.target as HTMLElement).closest('a, input, label, select, textarea')) el = (e.target as HTMLElement).closest('.it, .fr')?.querySelector<HTMLElement>('.fname') ?? null
@@ -394,8 +400,8 @@ document.addEventListener('click', (e) => {
     case 'restTake': takeRest(); break
     case 'restClose': closeRest(); break
     case 'offer': offer(d.from!, d.a!, d.pool); break
-    case 'use': { const a = [...sheet.turn.flatMap((t) => t.activities), ...sheet.other].find((x) => x.id === d.from && x.key === d.a); play((c) => use(catalog, c, { from: d.from!, activity: d.a! }), a?.name ?? 'Used'); break }
-    case 'cast': play((c) => use(catalog, c, { from: d.from!, activity: d.a!, ...d.ab && { ability: d.ab }, ...d.pool && { pools: { 'spell-slots': d.pool } } }), `Cast ${d.n}`); break
+    case 'use': { const a = [...sheet.turn.flatMap((t) => t.activities), ...sheet.other].find((x) => x.id === d.from && x.key === d.a); play((c) => use(catalog, c, { from: d.from!, activity: d.a!, ...d.res && d.pool && { pools: { [d.res]: d.pool } } }), a?.name ?? 'Used'); break }
+    case 'cast': delete ui.open[`m:${d.from}`]; delete ui.pick[`w:${d.from}`]; play((c) => use(catalog, c, { from: d.from!, activity: d.a!, ...d.ab && { ability: d.ab }, ...d.pool && { pools: { 'spell-slots': d.pool } } }), `Cast ${d.n}`); break
     case 'choose': choose(d.k!, d.v!); break
     case 'lasting': { const on = sheet.states.some((x) => x.id === d.v); toggleState(d.v!, `${on ? 'Removed' : 'Added'} ${esc(choiceList?.lasting[0]?.options.find((o) => o.v === d.v)?.name ?? '')}`); break }
     case 'origin': {
@@ -470,6 +476,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && (t.id === 'charName' || t.dataset.score || t.dataset.hp)) { t.blur(); return }
   if (e.key === 'Escape' && (e.target as HTMLElement).id === 'hpIn') { hpCancel = true; (e.target as HTMLElement).blur(); return }
   if (e.key === 'Escape' && ui.rest) closeRest()
+  if (e.key === 'Escape' && closeMenus()) render()
 })
 
 // The phone's hit points: − or + opens the phone's number pad in the cell, and the typed number shows there in place of
@@ -514,7 +521,7 @@ document.addEventListener('focusout', (e) => {
 })
 NARROW.addEventListener('change', () => { if (sheet) render() })
 let fitting = 0
-addEventListener('resize', () => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(fitChoices) })
+addEventListener('resize', () => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(fitLines) })
 PHONE.addEventListener('change', () => { if (sheet) render() })
 SHORT.addEventListener('change', () => { if (sheet) render() })
 

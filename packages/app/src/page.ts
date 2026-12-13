@@ -44,7 +44,58 @@ export interface RestUi {
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 const ord = (l: number) => (l === 0 ? 'Cantrip' : `${l}${l === 1 ? 'st' : l === 2 ? 'nd' : l === 3 ? 'rd' : 'th'}`)
-const para = (t: string) => t.split(/\n+/).filter(Boolean).map((p) => `<p>${esc(p)}</p>`).join('')
+/** A rule's text, as the book's markdown sets it: run-in headings in bold italic, headings, tables, lists, and asides. */
+const inline = (t: string) => esc(t)
+  .replace(/(?:\*\*\*|_\*\*)(.+?)(?:\*\*\*|\*\*_)/g, '<b><i>$1</i></b>')
+  .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+  .replace(/(^|[^\w*])[*_](?=\S)(.+?)(?<=\S)[*_](?![\w*])/g, '$1<i>$2</i>')
+const para = (t: string): string => {
+  const lines = t.split('\n').map((l) => l.trimEnd())
+  let h = ''
+  for (let i = 0; i < lines.length;) {
+    const l = lines[i].trim()
+    const run = (re: RegExp) => { const xs: string[] = []; while (i < lines.length && re.test(lines[i].trim())) xs.push(lines[i++].trim()); return xs }
+    if (!l) { i++; continue }
+    if (/^#{1,6} /.test(l)) { h += `<p class="mh">${inline(l.replace(/^#+ /, ''))}</p>`; i++; continue }
+    if (l.startsWith('|')) {
+      // Rows above the |---| line are the header. A cell followed straight by more pipes spans one more column for
+      // each (MultiMarkdown's way), and an empty header cell under a heading lets that heading reach down through it.
+      type Cell = { t: string; span: number; down: number; col: number }
+      const cells = (r: string) => {
+        const cs: Cell[] = []
+        let col = 0
+        for (const c of r.slice(1, r.endsWith('|') ? -1 : undefined).split('|')) {
+          if (c === '' && cs.length) { cs[cs.length - 1].span++; col++; continue }
+          cs.push({ t: c.trim(), span: 1, down: 1, col: col++ })
+        }
+        return cs
+      }
+      const all = run(/^\|/)
+      const at = all.findIndex((r) => /^\|(\s*:?-+:?\s*\|)+$/.test(r))
+      const head = (at > 0 ? all.slice(0, at) : all.slice(0, 1)).map(cells), body = (at > 0 ? all.slice(at + 1) : all.slice(1)).map(cells)
+      for (let r = 1; r < head.length; r++) head[r] = head[r].filter((c) => {
+        const above = head.slice(0, r).findLast((row) => row.some((a) => a.col === c.col))?.find((a) => a.col === c.col)
+        if (c.t || c.span > 1 || !above?.t || above.span > 1) return true
+        above.down++
+        return false
+      })
+      // A column of only numbers and dashes is centered, its heading with it.
+      const figure = /^([+−-]?\d+(\/\d+)?|[—–-]|\+?\d+ ft\.?|\d*d\d+)$/
+      const cols = Math.max(...body.map((r) => r.reduce((n, c) => n + c.span, 0)))
+      const centered = new Set([...Array(cols).keys()].filter((i) => body.every((r) => { const c = r.find((x) => x.col === i); return !c || c.span > 1 || figure.test(c.t) })))
+      const tag = (k: string, c: Cell) => `<${k}${c.span === 1 && centered.has(c.col) ? ' class="n"' : ''}${c.span > 1 ? ` colspan="${c.span}"` : ''}${c.down > 1 ? ` rowspan="${c.down}"` : ''}>${inline(c.t)}</${k}>`
+      h += `<div class="mtw"><table class="mt"><thead>${head.map((r) => `<tr>${r.map((c) => tag('th', c)).join('')}</tr>`).join('')}</thead><tbody>${body.map((r) => `<tr>${r.map((c) => tag('td', c)).join('')}</tr>`).join('')}</tbody></table></div>`
+      continue
+    }
+    if (/^[-*•] /.test(l)) { h += `<ul class="ml">${run(/^[-*•] /).map((x) => `<li>${inline(x.slice(2))}</li>`).join('')}</ul>`; continue }
+    if (/^\d+\. /.test(l)) { h += `<ol class="ml">${run(/^\d+\. /).map((x) => `<li>${inline(x.replace(/^\d+\. /, ''))}</li>`).join('')}</ol>`; continue }
+    if (l.startsWith('>')) { h += `<div class="mq">${para(run(/^>/).map((x) => x.replace(/^> ?/, '')).join('\n'))}</div>`; continue }
+    h += `<p>${inline(l)}</p>`; i++
+  }
+  return h
+}
+/** The same text without its marks, for a line or a tooltip. */
+const flat = (t: string) => t.replace(/^#+ |^> ?|\*\*\*|\*\*|(?<![\w*])[*_]|[*_](?![\w*])/gm, '')
 const num = (v: unknown) => (typeof v === 'number' ? v : v === undefined ? '—' : esc(v))
 
 /** A roll: what it adds, marked when the rules about it give it advantage or disadvantage, which its title names. */
@@ -60,6 +111,8 @@ const pips = (p: PoolView, shape: 'pip' | 'dia' = 'pip') => {
   if (p.max > 12) return `<span class="pcount"><button class="btn quiet step" data-act="pool" data-k="${esc(p.key)}" data-n="${p.current - 1}" aria-label="Spend one ${esc(p.name)}" ${p.current < 1 ? 'disabled' : ''}>−</button><b>${p.current}</b><span class="ab">/ ${p.max}</span><button class="btn quiet step" data-act="pool" data-k="${esc(p.key)}" data-n="${p.current + 1}" aria-label="Regain one ${esc(p.name)}" ${p.current >= p.max ? 'disabled' : ''}>+</button></span>`
   let h = ''
   for (let i = 0; i < p.max; i++) h += `<button class="${shape} ${i < p.current ? '' : 'o'}" data-act="pool" data-k="${esc(p.key)}" data-n="${i < p.current && i === p.current - 1 ? i : i + 1}" aria-label="${esc(p.name)} ${i + 1}: ${i < p.current ? 'left' : 'spent'}"></button>`
+  // Past its maximum (a spell slot Font of Magic made), each one more is a dashed pip; a tap spends it.
+  for (let i = p.max; i < p.current; i++) h += `<button class="${shape} made" data-act="pool" data-k="${esc(p.key)}" data-n="${i}" aria-label="${esc(p.name)} ${i + 1}: made, past the maximum"></button>`
   return `<span class="pips">${h}</span>`
 }
 const nameBtn = (k: string, name: string, text: string, ui: Ui) => text
@@ -97,9 +150,9 @@ const unshared = (name: string, all: string[]) => {
 // highest set takes one back.
 const condList = (s: Sheet) => [...s.conditions.filter((c) => !c.levels), ...s.conditions.filter((c) => c.levels)].map((c) => {
     if (!c.levels) { const on = s.states.some((x) => x.id === c.id)
-      return `<button class="cw ${on ? 'on' : ''}" data-act="state" data-id="${esc(c.id)}" aria-pressed="${on}" title="${esc(c.text)}">${esc(c.name)}</button>` }
+      return `<button class="cw ${on ? 'on' : ''}" data-act="state" data-id="${esc(c.id)}" aria-pressed="${on}" title="${esc(flat(c.text))}">${esc(c.name)}</button>` }
     const at = s.states.find((x) => x.id === c.id)?.level ?? 0
-    return `<span class="cw lv ${at ? 'on' : ''}"><span title="${esc(c.text)}">${esc(c.name)}</span><span class="pips">${Array.from({ length: c.levels }, (_, k) => `<button class="pip bad ${k < at ? '' : 'o'}" data-act="level" data-id="${esc(c.id)}" data-n="${k + 1 === at ? k : k + 1}" aria-label="${esc(c.name)} ${k + 1}"></button>`).join('')}</span></span>` }).join('')
+    return `<span class="cw lv ${at ? 'on' : ''}"><span title="${esc(flat(c.text))}">${esc(c.name)}</span><span class="pips">${Array.from({ length: c.levels }, (_, k) => `<button class="pip bad ${k < at ? '' : 'o'}" data-act="level" data-id="${esc(c.id)}" data-n="${k + 1 === at ? k : k + 1}" aria-label="${esc(c.name)} ${k + 1}"></button>`).join('')}</span></span>` }).join('')
 
 // A skill's proficiency as one mark: empty, half filled, filled, or (expertise) a filled dot ringed, all within one box.
 // One small drawing per mark, so a ring and its dot stay concentric at any zoom. Expertise is the largest.
@@ -189,36 +242,79 @@ const filt = (group: string, cur: string, opts: ([string, string] | [string, str
 
 const attackRow = (a: AttackView, ui: Ui, shared: string[] = []) => {
   const k = `a:${a.id}:${a.key}:${a.name}`, label = a.variant ? `${a.name}, ${a.variant}` : a.name
-  const text = a.mastery ? `${a.text}\n\nMastery: ${a.mastery.name}. ${a.mastery.text}` : a.text
-  return `<div class="acts row"><span>${nameBtn(k, a.name, text, ui)}${a.variant && a.variant.toLowerCase() !== a.range.toLowerCase() ? ` <span class="var">${esc(a.variant)}</span>` : ''}${a.mastery ? `<span class="mast" title="${esc(a.mastery.text)}">Mastery: ${esc(a.mastery.name)}</span>` : ''}${a.times ? ` ×${a.times}` : ''}${a.source && a.source !== a.name ? `<span class="sub">${esc(a.source)}</span>` : ''}</span><span class="rng">${esc(a.range)}</span><span>${rollBtn(a.hit, `${label} attack`, 'hit')}</span><span>${a.damage.map((d) => dmgBtn(d)).join(' + ')}</span><span class="nts note">${esc(a.hit.atTimes.filter((n) => !shared.includes(n)).join('; '))}</span></div>${textBelow(k, text, ui)}`
+  const text = a.mastery ? `${a.text}\n\n***Mastery: ${a.mastery.name}.*** ${a.mastery.text}` : a.text
+  return `<div class="acts row"><span>${nameBtn(k, a.name, text, ui)}${a.variant && a.variant.toLowerCase() !== a.range.toLowerCase() ? ` <span class="var">${esc(a.variant)}</span>` : ''}${a.mastery ? `<span class="mast" title="${esc(flat(a.mastery.text))}">Mastery: ${esc(a.mastery.name)}</span>` : ''}${a.times ? ` ×${a.times}` : ''}${a.source && a.source !== a.name ? `<span class="sub">${esc(a.source)}</span>` : ''}</span><span class="rng">${esc(a.range)}</span><span>${rollBtn(a.hit, `${label} attack`, 'hit')}</span><span>${a.damage.map((d) => dmgBtn(d)).join(' + ')}</span><span class="nts note">${esc(a.hit.atTimes.filter((n) => !shared.includes(n)).join('; '))}</span></div>${textBelow(k, text, ui)}`
 }
 const saveRow = (v: SaveView, ui: Ui) => {
   const k = `v:${v.id}:${v.key}`
   return `<div class="acts row"><span>${nameBtn(k, v.name, v.text, ui)}${v.source && v.source !== v.name ? `<span class="sub">${esc(v.source)}</span>` : ''}</span><span class="rng"></span><span class="hit">DC ${v.dc}</span><span>${v.damage.map((d) => dmgBtn(d)).join(' + ')}<span class="sub">${esc(v.ability)} save${v.half ? ', half on a success' : ''}</span></span><span class="nts"></span></div>${textBelow(k, v.text, ui)}`
 }
+/** Whether what using it spends is there to spend: its own uses, and enough of each pool it draws on. */
+const usable = (a: ActivityView) => (a.pool ? a.pool.current > 0 : true) && a.spends.every((x) => x.pool.current >= x.amount)
+/** For a cost paid from one of a group's pools, a button for each: a spell slot by its level, spent from the one picked. */
+const payBtns = (a: ActivityView) => {
+  if (!a.pays) return ''
+  const label = (x: NonNullable<ActivityView['pays']>['pools'][number]) => x.level === undefined ? x.pool.name
+    : a.pays!.pools.filter((y) => y.level === x.level).length > 1 ? `${ord(x.level)} · ${slotName(x.pool)}` : ord(x.level)
+  return a.pays.pools.map((x) => `<button class="btn quiet usebtn way" data-act="use" data-from="${esc(a.id)}" data-a="${esc(a.key)}" data-res="${esc(a.pays!.resource)}" data-pool="${esc(x.pool.key)}" aria-label="${esc(`${a.name}: ${x.pool.name}`)}" ${usable(a) && x.pool.current > 0 ? '' : 'disabled'}>${esc(label(x))}</button>`).join('')
+}
 const activityRow = (a: ActivityView, ui: Ui, timed = false) => {
   const k = `x:${a.id}:${a.key}`
-  const left = a.pool ? a.pool.current : 1
-  const when = [...timed && a.time ? [a.time] : [], ...a.costs, ...a.pool?.recovers.map((r) => `Back ${r.startsWith('after ') ? r : `on ${r}`}`) ?? []]
-  return `<div class="acts row"><span>${nameBtn(k, a.name, a.text ?? '', ui)}${!a.name.startsWith(a.source) ? `<span class="sub">${esc(a.source)}</span>` : ''}${a.does ? `<span class="does">${esc(a.does)}</span>` : ''}</span><span class="rng nts span">${esc(when.join(' · '))}</span><span class="use">${a.pool ? pips(a.pool) : ''}<button class="btn quiet usebtn" data-act="use" data-from="${esc(a.id)}" data-a="${esc(a.key)}" ${left ? '' : 'disabled'}>Use</button></span></div>${textBelow(k, a.text ?? '', ui)}`
+  // A pool it spends that isn't its own says how much is left after the cost: "1 Luck Point · 2 left".
+  const when = [...timed && a.time ? [a.time] : [], ...a.costs, ...a.spends.map((x) => `${x.pool.current} left`), ...a.pool?.recovers.map((r) => `Back ${r.startsWith('after ') ? r : `on ${r}`}`) ?? []]
+  const mid = a.pays ? `<span class="span wayb"><span class="nts">${esc(when.join(' · '))}</span>${payBtns(a)}</span>` : `<span class="rng nts span">${esc(when.join(' · '))}</span>`
+  return `<div class="acts row${a.pays ? ' wayrow' : ''}"><span>${nameBtn(k, a.name, a.text ?? '', ui)}${!a.name.startsWith(a.source) ? `<span class="sub">${esc(a.source)}</span>` : ''}${a.does ? `<span class="does">${esc(a.does)}</span>` : ''}</span>${mid}<span class="use">${a.pool ? pips(a.pool) : ''}${a.pays ? '' : `<button class="btn quiet usebtn" data-act="use" data-from="${esc(a.id)}" data-a="${esc(a.key)}" ${usable(a) ? '' : 'disabled'}>Use</button>`}</span></div>${textBelow(k, a.text ?? '', ui)}`
 }
 
-/** Activities, with three or more from one feature folded under its name: Font of Magic's ways to make a slot. */
+/** Two or more ways of using one feature that spend one pool and whose names differ only in the middle
+ *  ("Creating a 1st-Level Spell Slot", "Creating a 2nd-Level Spell Slot") are one row: a button for each by the words
+ *  that differ, with its cost, under the words they share, and the pool they spend. The feature's ways of paying from
+ *  a pool the player picks (turning a spell slot into points) join the row as a line of their own. */
+const spendGroup = (xs: ActivityView[], ui: Ui, timed: boolean): { row: string; rest: ActivityView[] } | undefined => {
+  const byPool = new Map<string, ActivityView[]>()
+  for (const a of xs) if (!a.pool && !a.pays && a.spends.length === 1) (byPool.get(a.spends[0].pool.key) ?? byPool.set(a.spends[0].pool.key, []).get(a.spends[0].pool.key)!).push(a)
+  const ys = [...byPool.values()].sort((a, b) => b.length - a.length)[0]
+  if (!ys || ys.length < 2) return undefined
+  const words = ys.map((a) => a.name.split(' '))
+  const shared = (at: (w: string[], i: number) => string) => {
+    let n = 0
+    while (words.every((w) => n < w.length - 1 && at(w, n) === at(words[0], n))) n++
+    return n
+  }
+  const pre = shared((w, i) => w[i]), suf = shared((w, i) => w[w.length - 1 - i])
+  if (!pre && !suf || words.some((w) => w.length - pre - suf < 1)) return undefined
+  const a0 = ys[0], pool = a0.spends[0].pool, k = `x:${a0.id}:${a0.key}`
+  const head = [...words[0].slice(0, pre), ...words[0].slice(words[0].length - suf)].join(' ')
+  const btns = ys.map((a, i) => { const amount = a.spends[0].amount, part = words[i].slice(pre, words[i].length - suf).join(' ')
+    return `<button class="btn quiet usebtn way" data-act="use" data-from="${esc(a.id)}" data-a="${esc(a.key)}" aria-label="${esc(`${a.name}, ${a.costs.join(', ')}`)}" ${usable(a) ? '' : 'disabled'}>${esc(part)}<span class="cost">${amount}</span></button>` }).join('')
+  const picks = xs.filter((a) => a.pays && !a.pool)
+  const line = (label: string, time: string | undefined, body: string) => `<span class="wl"><span class="wk">${esc(label)}${time ? ` · ${esc(time)}` : ''}</span>${body}</span>`
+  const time = (as: ActivityView[]) => timed && as.every((a) => a.time === as[0].time) ? as[0].time : undefined
+  const row = `<div class="acts row wayrow"><span>${nameBtn(k, a0.source, a0.text ?? '', ui)}</span><span class="span wayb">${line(head, time(ys), btns)}${picks.map((a) => line(a.name, time([a]), payBtns(a))).join('')}</span><span class="use"><span class="ab">${esc(pool.name)}</span>${pips(pool)}</span></div>${textBelow(k, a0.text ?? '', ui)}`
+  return { row, rest: xs.filter((a) => !ys.includes(a) && !picks.includes(a)) }
+}
+
+/** Activities in order, a feature's ways of spending one pool gathered on one row where they read as one choice. */
 const activityRows = (as: ActivityView[], ui: Ui, timed = false) => {
   const bySource = new Map<string, ActivityView[]>()
   for (const a of as) (bySource.get(a.source) ?? bySource.set(a.source, []).get(a.source)!).push(a)
-  return [...bySource].map(([source, xs]) => {
-    if (xs.length < 3) return xs.map((a) => activityRow(a, ui, timed)).join('')
-    const k = `g:${source}`, open = !!ui.open[k]
-    return `<div class="agroup"><button class="putog" data-act="open" data-k="${esc(k)}" aria-expanded="${open}"><span class="gn">${esc(source)}</span> ${xs.length} ways</button>${open ? xs.map((a) => activityRow({ ...a, source: a.name }, ui, timed)).join('') : ''}</div>`
+  return [...bySource.values()].map((xs) => {
+    const g = spendGroup(xs, ui, timed)
+    return g ? g.row + g.rest.map((a) => activityRow(a, ui, timed)).join('') : xs.map((a) => activityRow(a, ui, timed)).join('')
   }).join('')
 }
 
 export function actions(s: Sheet, ui: Ui): string {
-  const f = ui.afilt
+  const turns = s.turn
+  // A filter for a part of the turn the character no longer has anything in shows everything.
+  const f = ['all', 'attacks', 'other', 'limited', ...turns.map((t) => t.key)].includes(ui.afilt) ? ui.afilt : 'all'
   const show = (k: string) => f === 'all' || f === k
+  // A way of paying from a slot the player picks that takes no time (2024's turning a slot into Sorcery Points) is shown
+  // with its feature's other ways of using it, where those take a turn's action.
+  const joins = s.other.filter((a) => a.pays && !a.pool && turns.some((t) => t.activities.some((x) => x.source === a.source && x.spends.length)))
+  const other = s.other.filter((a) => !joins.includes(a))
   const limited = [...s.turn.flatMap((t) => t.activities), ...s.other].filter((a) => a.pool || a.costs.length)
-  let h = `<div class="tabhead"><h3>Actions</h3>${filt('afilt', f, [['all', 'All'], ['attacks', 'Attacks'], ...s.turn.map((t) => [t.key, t.name] as [string, string]), ...s.other.length ? [['other', 'Other']] as [string, string][] : [], ...limited.length ? [['limited', 'Limited Use']] as [string, string][] : []])}</div>`
+  let h = `<div class="tabhead"><h3>Actions</h3>${filt('afilt', f, [['all', 'All'], ['attacks', 'Attacks'], ...turns.map((t) => [t.key, t.name] as [string, string]), ...other.length ? [['other', 'Other']] as [string, string][] : [], ...limited.length ? [['limited', 'Limited Use']] as [string, string][] : []])}</div>`
   // What spends something the character keeps count of, gathered under one filter: what is left to spend.
   if (f === 'limited') return `${h}<h2>Limited Use</h2>${activityRows(limited, ui, true)}`
   const weapons = s.attacks.filter((a) => !a.id.startsWith('spell:'))
@@ -229,68 +325,70 @@ export function actions(s: Sheet, ui: Ui): string {
   const shared = weapons.length > 1 ? weapons[0].hit.atTimes.filter((n) => weapons.every((a) => a.hit.atTimes.includes(n))) : []
   if (show('attacks') && weapons.length) h += `<h2>Attacks${per ? `<span class="aside">${esc(per)}</span>` : ''}</h2>${shared.length ? `<p class="allnote"><span class="k">Every attack</span> ${esc(shared.join('; '))}</p>` : ''}<div class="acts hd"><span>Name</span><span>Range</span><span>Hit</span><span>Damage</span><span>Notes</span></div>${mine.map((a) => attackRow(a, ui, shared)).join('')}${
     basic.length && mine.length ? `<button class="basictog" data-act="open" data-k="basicAtk" aria-expanded="${!!ui.open.basicAtk}">${ui.open.basicAtk ? 'Hide the attacks anyone can make' : `Attacks anyone can make (${basic.length})`}</button>` : ''}<div class="basic ${ui.open.basicAtk || !mine.length ? 'open' : ''}">${basic.map((a) => attackRow(a, ui, shared)).join('')}</div>`
-  for (const t of s.turn) {
+  for (const t of turns) {
     if (!show(t.key)) continue
-    const rows = [...t.attacks.map((a) => attackRow(a, ui)), ...t.saves.map((v) => saveRow(v, ui)), activityRows(t.activities, ui),
+    const mine = joins.filter((a) => t.activities.some((x) => x.source === a.source && x.spends.length) && !turns.slice(0, turns.indexOf(t)).some((u) => u.activities.some((x) => x.source === a.source && x.spends.length)))
+    const rows = [...t.attacks.map((a) => attackRow(a, ui)), ...t.saves.map((v) => saveRow(v, ui)), activityRows([...t.activities, ...mine], ui),
       t.spells ? `<div class="acts row"><span><span class="nm">${esc(t.name)} Spells</span></span><span class="rng nts span">${t.spells} ${t.spells === 1 ? 'spell' : 'spells'} ready to cast</span><span class="use"><button class="btn quiet" data-act="goSpells" data-f="${esc(t.key)}">View on Spells</button></span></div>` : ''].join('')
-    h += `<h2 class="sec">${esc(t.name)}</h2>${rows}${t.standard.length ? `<p class="std">${esc(t.standard.join(', '))}</p>` : ''}`
+    h += `<h2 class="sec">${esc(t.name)}</h2>${rows}`
   }
-  if (show('other') && s.other.length) h += `<h2 class="sec">Other</h2>${activityRows(s.other, ui)}`
+  if (show('other') && other.length) h += `<h2 class="sec">Other</h2>${activityRows(other, ui)}`
   return h
 }
 
-/** Casting a spell. The row's button casts it the plain way with the lowest slot it can take, or with the spell's own
- *  use when no slot is left. The open row picks the way to cast it and the slot together, and says what that spends. */
+/** Casting a spell. The row's Cast button casts it the plain way with a free cast while there is one, else the lowest
+ *  slot it can take. Its ▾ opens a menu of every way to pay, each casting on a tap, and the variants that change the
+ *  casting (Metamagic), toggled on before the way to pay is tapped. */
 /** A slot pool's name without the level its section already gives: "Spell Slot 2" is "Spell Slots". */
 const slotName = (p: PoolView) => p.name.replace(/ \d+$/, 's').replace(/ss$/, 's')
-const castBtn = (sp: SpellView, c: SpellView['casts'][number], label: string, pool?: string, disabled = false, cls = '') =>
-  `<button class="btn quiet usebtn ${cls}" data-act="cast" data-from="${esc(sp.id)}" data-a="${esc(c.key)}" data-n="${esc(sp.name)}"${c.ability ? ` data-ab="${esc(c.ability)}"` : ''}${pool ? ` data-pool="${esc(pool)}"` : ''} ${disabled ? 'disabled' : ''}>${label}</button>`
-const seg = (k: string, v: string, label: string, on: boolean) =>
-  `<button class="seg ${on ? 'on' : ''}" data-act="pick" data-k="${esc(k)}" data-v="${esc(v)}" aria-pressed="${on}">${label}</button>`
+const castBtn = (sp: SpellView, c: SpellView['casts'][number], label: string, pool?: string, disabled = false, cls = 'btn quiet usebtn') =>
+  `<button class="${cls}" data-act="cast" data-from="${esc(sp.id)}" data-a="${esc(c.key)}" data-n="${esc(sp.name)}"${c.ability ? ` data-ab="${esc(c.ability)}"` : ''}${pool ? ` data-pool="${esc(pool)}"` : ''} ${disabled ? 'disabled' : ''}>${label}</button>`
 const pickedRow = (x: Sheet['spellPicks'][number]['spells'][number], mark: boolean) =>
   `<li class="${mark && !x.onSheet ? 'off' : ''}"><span>${esc(x.name)}</span><span class="ab">${x.level ? ord(x.level) : 'Cantrip'}${mark && x.onSheet ? ' · Prepared' : ''}</span></li>`
+type Pay = { key?: string; label: string; left?: number; level: number; note?: string }
 const castWays = (s: Sheet, sp: SpellView, ui: Ui) => {
   const [main, ...variants] = sp.casts
-  if (!main) return { row: '', more: '' }
-  const slots = s.slots.filter((x) => x.level >= sp.level && x.pool.current > 0)
+  if (!main) return ''
   const own = sp.pool && sp.pool.current > 0 ? sp.pool : undefined
-  const paysWith = (c: SpellView['casts'][number]) => c.slotted
-    ? [...own ? [{ key: own.key, label: 'Without a slot', words: `its own use`, left: own.current, level: sp.level }] : [],
-      ...slots.map((x) => { const named = s.slots.filter((y) => y.level === x.level).length > 1
-        return { key: x.pool.key, label: named ? `${ord(x.level)} · ${esc(slotName(x.pool))}` : ord(x.level), words: `a ${ord(x.level)}-level ${named ? slotName(x.pool).toLowerCase().replace(/s$/, '') : 'slot'}`, left: x.pool.current, level: x.level } })]
-    : sp.pool ? own ? [{ key: own.key, label: 'Its own use', words: 'its own use', left: own.current, level: sp.level }] : [] : undefined
-  const first = paysWith(main)
-  // A spell with a use of its own beside its slots asks which to spend: the row's button opens the choice.
-  const row = own && main.slotted && slots.length
-    ? `<button class="btn quiet usebtn" data-act="open" data-k="s:${esc(sp.id)}" aria-expanded="false">Cast…</button>`
-    : castBtn(sp, main, first?.[0] && main.slotted && first[0].key !== own?.key ? `Cast <span class="lvl">${ord(first[0].level)}</span>` : 'Cast', first?.[0]?.key, !!first && !first.length)
-  const way = sp.casts.find((c) => c.key === ui.pick[`w:${sp.id}`]) ?? main
-  const pays = paysWith(way)
-  if (!variants.length && (!pays || pays.length < 2)) return { row, more: '' }
-  // What was picked, while there is some left of it; once it runs out, the player picks again.
-  const picked = ui.pick[`s:${sp.id}`]
-  const pay = picked ? pays?.find((o) => o.key === picked) : pays?.[0]
-  // The casting picked, all in one line: what it does with the slot picked, what it spends, its range and duration.
-  const up = pay ? sp.bySlot.find((b) => b.level === pay.level) : undefined
-  const effect = (up?.damage ?? sp.damage).map((d) => dmgBtn(d)).join(' + ')
-  const times = up?.times ? `${up.times} × ` : ''
-  const spend = [[way.time ?? sp.time, ...pay ? [pay.words] : pays?.length ? ['pick what to spend'] : [], ...way.costs].filter(Boolean).join(' + '),
-    way.range ? `Range ${way.range}` : '', way.duration].filter(Boolean).join(' · ')
-  const more = `<div class="castp">${variants.length ? `<div class="ways"><span class="k">Cast as</span>${[main, ...variants].map((c) => seg(`w:${sp.id}`, c.key, c === main ? 'Plain' : esc(c.label), c === way)).join('')}</div>` : ''}${
-    pays && pays.length > 1 ? `<div class="ways"><span class="k">${way.slotted ? 'Slot' : 'With'}</span>${pays.map((o) => seg(`s:${sp.id}`, o.key, `${esc(o.label)} <span class="ab">${o.left} left</span>`, o === pay)).join('')}</div>` : ''}${
-    `<div class="ways go">${castBtn(sp, way, `Cast ${esc(sp.name)}${pay && way.slotted ? pay.key === own?.key ? ' <span class="lvl">without a slot</span>' : ` <span class="lvl">${pay.words.replace(/^an? /, '')}</span>` : ''}`, pay?.key, !!pays && !pay, 'castgo')}${effect ? `<span class="eff">${times}${effect}</span>` : ''}<span class="ab">${esc(spend)}</span></div>`}</div>`
-  // Open, its one Cast button is the chooser's, which casts what is picked.
-  return { row: ui.open[`s:${sp.id}`] ? '' : row, more }
+  const slots = s.slots.filter((x) => x.level >= sp.level && x.pool.current > 0)
+  // Every way to pay for a casting, cheapest first: the spell's own free cast, then each slot by level.
+  const paysFor = (c: SpellView['casts'][number]): Pay[] => c.slotted
+    ? [...own ? [{ key: own.key, label: 'Free cast', left: own.current, level: sp.level, note: own.recovers.join(', ') }] : [],
+      ...slots.map((x) => ({ key: x.pool.key, left: x.pool.current, level: x.level,
+        label: `${ord(x.level)}-level ${s.slots.filter((y) => y.level === x.level).length > 1 ? slotName(x.pool).toLowerCase().replace(/s$/, '') : 'slot'}` }))]
+    : sp.pool ? own ? [{ key: own.key, label: 'Cast', left: own.current, level: sp.level, note: own.recovers.join(', ') }] : []
+    : [{ label: 'Cast', level: sp.level }]
+  const first = paysFor(main)[0]
+  const label = first && main.slotted && first.key !== own?.key && first.level !== sp.level ? `Cast <span class="lvl">${ord(first.level)}</span>` : 'Cast'
+  const plainBtn = castBtn(sp, main, label, first?.key, !first)
+  if (!variants.length && paysFor(main).length < 2) return plainBtn
+  const k = `m:${sp.id}`, open = !!ui.open[k]
+  // A variant whose cost isn't there to spend can't be toggled on, and one that was falls back to the plain casting.
+  const affords = (c: SpellView['casts'][number]) => c.spends.every((x) => x.pool.current >= x.amount)
+  const way = variants.find((c) => c.key === ui.pick[`w:${sp.id}`] && affords(c)) ?? main
+  // What the casting does at each level, where that changes with the slot.
+  const doesAt = (level: number) => { if (!sp.bySlot.length) return ''
+    const up = sp.bySlot.find((b) => b.level === level)
+    return `${up?.times ? `${up.times} × ` : ''}${(up?.damage ?? sp.damage).map((d) => d.label).join(' + ')}` }
+  const item = (c: SpellView['casts'][number], p: Pay) => castBtn(sp, c,
+    `<span class="mn">${esc(p.label)}</span>${p.left !== undefined ? `<span class="ml">${p.left} left</span>` : ''}${p.note || doesAt(p.level) ? `<span class="mx">${esc([doesAt(p.level), p.note].filter(Boolean).join(' · '))}</span>` : ''}`, p.key, false, 'mi')
+  const pays = paysFor(way)
+  const families = [...new Set(variants.map((c) => c.family ?? ''))]
+  const menu = open ? `<div class="cmenu" role="menu">${pays.map((p) => item(way, p)).join('') || `<span class="mi none">Nothing left to cast it with</span>`}${families.map((f) => `${f ? `<span class="cmh">${esc(f)}</span>` : '<span class="cmh"></span>'}${variants.filter((c) => (c.family ?? '') === f).map((c) =>
+    `<button class="mi mt${c === way ? ' on' : ''}" data-act="pick" data-k="w:${esc(sp.id)}" data-v="${esc(c === way ? main.key : c.key)}" aria-pressed="${c === way}"${affords(c) ? '' : ' disabled'}><span class="mn">${esc(c.label)}</span><span class="ml">${esc(c.costs.join(', '))}</span>${c.time && c.time !== main.time ? `<span class="mx">${esc(c.time)}</span>` : ''}</button>`).join('')}`).join('')}</div>` : ''
+  return `<span class="csplit">${plainBtn}<button class="btn quiet usebtn more" data-act="open" data-k="${esc(k)}" aria-expanded="${open}" aria-haspopup="menu" aria-label="Ways to cast ${esc(sp.name)}">▾</button>${menu}</span>`
 }
 
 const spellRow = (s: Sheet, sp: SpellView, ui: Ui) => {
   const open = ui.open[`s:${sp.id}`]
-  const ways = castWays(s, sp, ui)
+  const cast = castWays(s, sp, ui)
   const hit = sp.hit ? rollBtn(sp.hit, `${sp.name} attack`, 'hit') : sp.dc ? `<span class="hit">DC ${sp.dc.dc} ${esc(sp.dc.ability)}</span>` : ''
   const eff = sp.damage.map((d) => dmgBtn(d)).join(' + ')
-  return `<div class="srow"><div class="sp"><span><button class="sname" data-act="open" data-k="s:${esc(sp.id)}" aria-expanded="${!!open}">${esc(sp.name)}</button>${sp.pool ? `<span class="sub"><span class="k">${sp.casts[0]?.slotted ? 'Without a slot' : 'Uses'}</span> ${pips(sp.pool)}</span>` : ''}</span>
-   <span class="t time">${esc(sp.time)}</span><span class="t range">${esc(sp.range)}</span><span>${hit}</span><span class="c eff">${eff}</span><span class="c dur">${sp.concentration ? '<span class="tag" title="Concentration">Conc</span> ' : ''}${esc(sp.duration).replace(/(\d) /g, '$1&nbsp;')}</span><span class="act">${ways.row}</span><span class="meta">${esc([sp.time, sp.range, sp.concentration ? `Concentration, ${sp.duration}` : sp.duration].filter(Boolean).join(' · '))}</span></div>
-   ${open ? `<div class="detail"><span class="meta">${esc([sp.level ? `${ord(sp.level)}-level ${sp.school}` : `${sp.school} cantrip`, sp.components, sp.how].filter(Boolean).join(' · '))}</span>${ways.more}${para(sp.text)}</div>` : ''}</div>`
+  // Casts the spell gives without a slot sit beside its Cast button as pips; what they are is in the title.
+  const free = sp.pool ? `<span class="free" title="${sp.casts[0]?.slotted ? `Free cast${sp.pool.max > 1 ? 's' : ''}` : 'Uses'}${sp.pool.recovers.length ? ` · ${esc(sp.pool.recovers.join(', '))}` : ''}">${pips(sp.pool)}</span>` : ''
+  return `<div class="srow"><div class="sp"><span><button class="sname" data-act="open" data-k="s:${esc(sp.id)}" aria-expanded="${!!open}">${esc(sp.name)}</button></span>
+   <span class="t time">${esc(sp.time)}</span><span class="t range">${esc(sp.range)}</span><span>${hit}</span><span class="c eff">${eff}</span><span class="c dur"><span class="cm"${sp.concentration ? ' title="Concentration" aria-label="Concentration">c' : '>'}</span><span>${esc(sp.concentration ? sp.duration.replace(/^up to /i, '') : sp.duration).replace(/(\d) /g, '$1&nbsp;')}</span></span><span class="act">${free}${cast}</span><span class="meta">${esc([sp.time, sp.range, sp.concentration ? `Concentration, ${sp.duration}` : sp.duration].filter(Boolean).join(' · '))}</span></div>
+   ${open ? `<div class="detail"><span class="meta">${esc([sp.level ? `${ord(sp.level)}-level ${sp.school}` : `${sp.school} cantrip`, sp.components, sp.how].filter(Boolean).join(' · '))}</span>${para(sp.text)}</div>` : ''}</div>`
 }
 
 /** The Spells tab. With the character's choices worked out, each spell choice opens here to be picked from, so spells
@@ -322,7 +420,7 @@ export function spells(s: Sheet, ui: Ui, cl?: ChoicesView): string {
   ${f === 'all' && !q ? s.poolUses.map((g) => { const k = `pu:${g.key}`, open = !!ui.open[k], names = [...new Set(g.uses.map((a) => a.source))]
     return `<div class="puses"><button class="putog" data-act="open" data-k="${esc(k)}" aria-expanded="${open}"><span class="k">${esc(g.name)}</span> ${esc(names.join(', '))}</button>${open ? activityRows(g.uses, ui, true) : ''}</div>` }).join('') : ''}
   <div id="spellList">`
-  const hd = `<div class="sp hd"><span>Name</span><span>Time</span><span>Range</span><span>Hit / DC</span><span>Effect</span><span>Duration</span><span></span></div>`
+  const hd = `<div class="sp hd"><span>Name</span><span>Time</span><span>Range</span><span>Hit / DC</span><span>Effect</span><span class="dur"><span class="cm"></span><span>Duration</span></span><span></span></div>`
   let any = false
   const slotLevels = s.slots.map((x) => x.level)
   for (const l of [...new Set([...levels, ...slotLevels])].sort((a, b) => a - b)) {
@@ -332,7 +430,7 @@ export function spells(s: Sheet, ui: Ui, cl?: ChoicesView): string {
     if (!shown.length && !(slots.length && (f === 'all' || f === `l${l}`) && !q)) continue
     // Slots of one level from two sources (spell slots and pact slots) each show, named.
     const aside = slots.length ? slots.map(({ pool }) => `${slots.length > 1 ? `<span class="k">${esc(slotName(pool))}</span>&nbsp;` : ''}${pips(pool)}&nbsp;${pool.current} / ${pool.max}`).join('&emsp;') : l === 0 ? 'At will' : ''
-    h += `<h2 class="${any ? 'sec' : ''}">${l ? `${ord(l)} Level` : 'Cantrips'}<span class="aside">${aside}</span></h2>${shown.length ? hd + shown.map((x) => spellRow(s, x, ui)).join('') : f === 'all' && !q ? `<p class="empty" style="padding:6px 0">No ${ord(l)}-level spells. These slots can cast lower-level spells.</p>` : ''}`
+    h += `<h2 class="${any ? 'sec' : ''}">${l ? `${ord(l)} Level` : 'Cantrips'}<span class="aside">${aside}</span></h2>${shown.length ? hd + shown.map((x) => spellRow(s, x, ui)).join('') : ''}`
     any = true
   }
   // A search also finds what is picked but not on the sheet: a spellbook's spells that aren't prepared.
@@ -395,6 +493,14 @@ export function inventory(s: Sheet, ui: Ui, add: ItemToAdd[] = []): string {
   return h + toAdd(add, ui)
 }
 
+/** A feature's whole text when it is one short paragraph, without a lead-in that repeats the name: shown on the row
+ *  if it fits on one line beside the name (fitLines measures), where it leaves nothing to open. */
+const oneLine = (r: { name: string; text: string }) => {
+  const t = flat(r.text).trim()
+  if (t.includes('\n') || t.length > 200) return ''
+  return t.startsWith(`${r.name}. `) || t.startsWith(`${r.name}: `) ? t.slice(r.name.length + 2) : t
+}
+
 /** The Features tab; on the phone it also keeps the senses and defenses, which the wide sheet's left page has. */
 export function features(s: Sheet, ui: Ui, traits = false): string {
   const q = ui.fq.trim().toLowerCase()
@@ -420,11 +526,11 @@ export function features(s: Sheet, ui: Ui, traits = false): string {
     if (f !== 'all' && g.kind !== f) continue
     const rows = g.rows.filter((r) => !q || `${r.name} ${r.text}`.toLowerCase().includes(q))
     if (!rows.length) continue
-    h += `<h2 class="${n ? 'sec' : ''}">${esc(g.group)}${g.kind !== g.group ? `<span class="aside">${esc(g.kind)}</span>` : ''}</h2><div class="fe">`
+    h += `<h2 class="${n ? 'sec' : ''}">${esc(g.group)}${g.kind !== g.group ? `<span class="aside">${esc(g.kind)}</span>` : ''}</h2><div class="fe fl">`
     n += rows.length
     for (const r of rows) {
       const open = ui.open[`f:${r.id}`] || (q && !r.name.toLowerCase().includes(q))
-      h += `<div class="fr ${open ? 'open' : ''}"><span class="lv" title="${r.levels.length ? `Gained at level ${r.levels.join(', ')}` : ''}">${r.levels.join(', ')}</span><div><button class="fname" data-act="open" data-k="f:${esc(r.id)}" aria-expanded="${!!open}">${esc(r.name)}</button>${r.source && r.source !== g.group ? `<i>${esc(r.source)}</i>` : ''}<span class="fx">${esc(r.text.split('\n')[0].replace(/^[-*•]\s*/, '').slice(0, 160))}${r.text.length > 160 ? '…' : ''}</span></div><span class="u">${r.pools.filter((p) => !onLeft.has(p.key)).map((p) => `<span class="pl">${p.name !== r.name ? `<span class="k">${esc(p.name)}</span>` : ''}${poolLine(p)}</span>`).join('')}</span></div>${open ? `<div class="fb">${para(r.text)}</div>` : ''}`
+      h += `<div class="fr ${open ? 'open' : ''}"><div><button class="fname" data-act="open" data-k="f:${esc(r.id)}" aria-expanded="${!!open}">${esc(r.name)}</button>${r.source && r.source !== g.group && r.source !== r.name ? `<i>${esc(r.source)}</i>` : ''}${r.chosen ? `<span class="fx">${esc(r.chosen)}</span>` : oneLine(r) ? `<span class="fx one">${esc(oneLine(r))}</span>` : ''}</div><span class="u">${r.pools.filter((p) => !onLeft.has(p.key)).map((p) => `<span class="pl">${p.name !== r.name ? `<span class="k">${esc(p.name)}</span>` : ''}${poolLine(p)}</span>`).join('')}</span></div>${open ? `<div class="fb">${para(r.text)}</div>` : ''}`
     }
     h += '</div>'
   }
@@ -503,7 +609,7 @@ const choiceRow = (c: ChoiceView, ui: Ui, act = 'choose', lv = '') => {
       c.problems.map((p) => `<p class="cprob">${esc(p)}</p>`).join('')}</div><span class="u">${status}${take}</span></div>`
   }
   // Closed, a choice shows what is picked; opened from its name, what it offers. A short one offers its options as
-  // words on the row while they fit on one line (fitChoices measures), and its list when they don't.
+  // words on the row while they fit on one line (fitLines measures), and its list when they don't.
   const folds = !c.fixed && c.options.length > 0, open = folds && !!ui.open[`c:${c.k}`]
   const picked = c.options.filter((o) => o.on).map((o) => `${esc(o.name)}${countMark(c, o)}`)
   const head = folds ? `<button class="fname" data-act="open" data-k="c:${esc(c.k)}" aria-expanded="${open}">${esc(c.name)}</button>` : `<span class="cn">${esc(c.name)}</span>`
@@ -519,8 +625,17 @@ const choiceRow = (c: ChoiceView, ui: Ui, act = 'choose', lv = '') => {
     open && c.long ? picker(c, ui, act) : open && words ? `<div class="cfall">${picker(c, ui, act, false)}</div>${strip(c, ui)}` : ''}`
 }
 
-/** Marks each opened short choice whose words don't fit on one line, so it shows its list instead. */
-export function fitChoices() {
+/** Marks each opened short choice whose words don't fit on one line, so it shows its list instead, and each feature
+ *  whose one line of text doesn't fit beside its name, so it shows only the name and opens to the text. */
+export function fitLines() {
+  for (const fx of document.querySelectorAll<HTMLElement>('.fe .fx.one')) {
+    const row = fx.closest('.fr'), name = row?.querySelector<HTMLButtonElement>('.fname')
+    if (!row || !name) continue
+    row.classList.remove('long', 'whole')
+    const fits = fx.offsetTop < name.offsetTop + name.offsetHeight / 2
+    row.classList.add(fits ? 'whole' : 'long')
+    name.disabled = fits
+  }
   for (const opts of document.querySelectorAll<HTMLElement>('.opts.fit')) {
     const row = opts.closest('.fr')
     if (!row) continue
@@ -564,7 +679,7 @@ export function choices(l: ChoicesView, ui: Ui): string {
     ...keep([l.background]).map((c) => choiceRow(c, ui, 'origin')), ...keep(l.origin.background).map((c) => choiceRow(c, ui)),
     ...keep(l.origin.other).map((c) => choiceRow(c, ui))]
   let n = 0
-  if (origin.length) { h += `<h2>Origin</h2><div class="fe led">${origin.join('')}</div>`; n++ }
+  if (origin.length) { h += `<h2>Origin</h2><div class="fe led nolv">${origin.join('')}</div>`; n++ }
   if (!todo || l.scores.problems.length) { h += scoreSection(l); n++ }
   for (const cls of l.classes) {
     const levels = cls.levels.map((lv) => {

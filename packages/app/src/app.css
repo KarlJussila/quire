@@ -166,34 +166,50 @@
 .picked li .ab{white-space:nowrap}
 .picked li.off{color:var(--muted)}
 .picked.elsewhere{list-style:none;margin:6px 0 0;padding:0;columns:1}
-/* Casting: the slot on the row's button, and the open row's picks of a way and a slot, then what it spends */
+/* Casting: the row's Cast button, and its ▾ menu of every way to pay and the variants toggled on before one is tapped */
 .usebtn .lvl{font-variant-caps:normal;font-size:12px;letter-spacing:0}
-.castp{margin:6px 0 8px;padding:2px 0 10px;border-bottom:1px dashed var(--rule)}
-.castp .ways .k{min-width:62px}
-.seg{all:unset;cursor:pointer;border:1px solid var(--rule);padding:3px 9px 4px;border-radius:2px;line-height:1.2}
-.seg:hover{border-color:var(--blue)}
-.seg.on{border-color:var(--blue);background:var(--blue);color:var(--paper)}
-.seg.on .ab{color:inherit;opacity:.8}
-.seg:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.castp .go{margin-top:8px}
-.castp .castgo{padding:4px 12px 5px;border-color:var(--blue);color:var(--blue)}
-.castp .go .eff{margin-right:2px}
-.castp .go .ab{font-variant-caps:normal;letter-spacing:0;font-style:italic;font-size:15px}
+.csplit{position:relative;display:inline-flex}
+.csplit>.usebtn:first-child{border-top-right-radius:0;border-bottom-right-radius:0}
+.csplit>.more{border-left:0;border-top-left-radius:0;border-bottom-left-radius:0;padding-inline:6px;font-variant-caps:normal;font-size:11px;color:var(--muted)}
+.csplit>.more[aria-expanded="true"]{color:var(--ink);background:var(--rule-soft)}
+.cmenu{position:absolute;z-index:30;right:0;top:calc(100% + 4px);width:270px;max-width:calc(100vw - 32px);background:var(--card);border:1px solid var(--rule-strong);box-shadow:0 14px 30px -10px rgba(0,0,0,.55);text-align:left;font-variant-caps:normal;letter-spacing:0}
+.cmenu .mi{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:1fr auto;column-gap:10px;padding:7px 12px 8px;border-top:1px solid var(--rule-soft);font-size:15.5px;line-height:1.25}
+.cmenu>.mi:first-child{border-top:0}
+.cmenu .mi:hover,.cmenu .mi:focus-visible{background:color-mix(in srgb,var(--blue) 12%,transparent)}
+.cmenu .mi:disabled{cursor:default;background:none;opacity:.45}
+.cmenu .mi:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.cmenu .mn{font-weight:500;color:var(--ink)}
+.cmenu .ml{color:var(--muted);font-size:14.5px;text-align:right}
+.cmenu .mx{grid-column:1/-1;color:var(--muted);font-size:14px}
+.cmenu .mi.none{cursor:default;color:var(--muted);font-style:italic}
+.cmenu .cmh{display:block;padding:8px 12px 0;border-top:1px solid var(--rule);font-variant-caps:all-small-caps;letter-spacing:.1em;font-size:14px;color:var(--muted)}
+.cmenu .cmh:empty{padding:0}
+.cmenu .cmh+.mi{border-top:0}
+/* A variant toggled on: the ways to pay above now cast with it. */
+.cmenu .mt.on{box-shadow:inset 3px 0 0 var(--blue)}
+.cmenu .mt.on .mn{color:var(--blue)}
 @media (max-width:640px){
   /* Fingers, not pointers: every control in a row, and the rolls beside them, at least 36px tall. */
-  .usebtn,.seg,.btn.step,.roll,.inv .btn,.search .btn{min-height:36px;box-sizing:border-box}
+  .usebtn,.btn.step,.roll,.inv .btn,.search .btn{min-height:36px;box-sizing:border-box}
+  .cmenu .mi{padding-block:10px 11px}
   /* A count's − and + as wide as they are tall, with the sign centred */
   .btn.step{min-width:36px;display:inline-flex;align-items:center;justify-content:center;font-size:18px}
-  .usebtn,.seg{display:inline-flex;align-items:center}
+  .usebtn{display:inline-flex;align-items:center}
   .it .chk::before{content:"";position:absolute;inset:-9px}
 }
 /* An item's damage, armor class, or charges, read on its row */
 .it .brief{display:block;color:var(--ink-2);font-size:14px;line-height:1.3}
-.seg .ab{margin-left:5px}
 /* Three or more activities of one feature, folded under its name */
-.agroup{border-bottom:1px solid var(--rule-soft)}
-.agroup .putog .gn{font-style:normal;color:var(--ink);font-size:17px;margin-right:6px}
-.agroup .acts.row{padding-left:14px}
+.acts .wayb{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.btn.way{font-variant-caps:normal;letter-spacing:0;font-size:15px;padding:2px 6px 3px 9px;display:inline-flex;align-items:center}
+.acts .wayb .nts{margin-right:4px}
+.wayb .wl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%}
+.wayb .wl+.wl{margin-top:6px}
+.wayb .wk{flex-basis:100%;font-size:14px;font-style:italic;color:var(--muted);line-height:1.2}
+.way .cost{display:inline-grid;place-items:center;min-width:17px;height:17px;box-sizing:border-box;padding:0 3px;margin-left:3px;border-radius:9px;border:1.5px solid var(--blue);color:var(--blue);font-size:11px;font-variant-caps:normal;letter-spacing:0;line-height:1}
+.way:disabled .cost{border-color:var(--faint);color:var(--faint)}
+.wayrow .use{flex-wrap:wrap;justify-content:flex-end;row-gap:4px}
+.wayrow .use .ab{font-size:13px;font-style:italic;color:var(--muted)}
 @media (max-width:1180px){
   /* The spell levels wrap into targets a finger can hit. */
   .filt.lv{flex-wrap:wrap;justify-content:flex-start}
@@ -202,6 +218,8 @@
   .fe .fr{grid-template-columns:minmax(22px,auto) minmax(0,1fr)}
   .fe .fr .u{grid-column:2;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;gap:4px 16px;margin-top:4px;white-space:normal}
   .fe .fr .u:empty{display:none}
+  .fe.fl .fr{grid-template-columns:minmax(0,1fr)}
+  .fe.fl .fr .u{grid-column:1}
   /* Rolls and Use at least 44 wide, so a row's numbers line up, and Use taller. */
   .acts .roll{display:inline-flex;align-items:center}
   .roll,.usebtn{min-width:44px;justify-content:center}
@@ -212,6 +230,7 @@
   .sname::before{content:"";position:absolute;inset:-8px -4px}
   .pip::before{content:"";position:absolute;inset:-4px}
   .acts .use .pips{margin-right:12px;padding-right:12px;border-right:1px solid var(--rule)}
+  .wayrow .use .pips{margin-right:0;padding-right:0;border-right:0}
   /* Six to a row, Cantrip two wide: every level in two rows. */
   .filt.lv{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
   .filt.lv button{min-width:0;text-align:center}
@@ -314,10 +333,13 @@
 .led .fr.ch{padding:7px 0}
 .led .fr.lvl:not(:first-child){border-top:1px solid var(--rule);margin-top:-1px}
 .led .cb{min-width:0}
-.led .cn{font-size:16px;font-weight:500;margin-right:8px;padding-left:12px}
+/* The origin has no levels, so no column for them. */
+.led.nolv .fr{grid-template-columns:minmax(0,1fr) auto}
+.led.nolv .lv{display:none}
+.led .cn{font-size:16px;font-weight:500;margin-right:8px}
 .led .fname{margin-right:8px}
 .led .fr.in .cb{padding-left:20px}
-.led .fx{display:block;font-size:14.5px;color:var(--ink-body);padding-left:12px;margin-top:1px}
+.led .fx{display:block;font-size:14.5px;color:var(--ink-body);margin-top:1px}
 .led .fx i{font-size:14.5px;color:var(--faint)}
 .led .u{align-self:start;display:flex;align-items:center;gap:10px;padding-top:2px}
 .led .st{font-size:13.5px;font-variant-caps:all-small-caps;letter-spacing:.08em;color:var(--muted);white-space:nowrap}

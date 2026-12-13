@@ -30,8 +30,24 @@ test('pools that start empty are empty until play fills them', () => {
   assert.deepEqual([pool('Death Save Failures')?.current, pool('Hit Dice')?.current, pool('Hit Dice')?.die], [0, 17, 'd6'])
 })
 
-test('the turn\'s pools come from the rules, named from their keys', () => {
-  assert.deepEqual(sheet.turn.map((t) => t.name), ['Action', 'Bonus Action', 'Reaction', 'Movement'])
+test('the turn\'s pools come from the rules, named from their keys, and one with only what every creature does is left out', () => {
+  assert.deepEqual(sheet.turn.map((t) => t.name), ['Action', 'Bonus Action', 'Reaction'])
+})
+
+test('a feature that only offers a choice is left out once what was chosen is its own row', () => {
+  const rows = sheet.features.flatMap((g) => g.rows)
+  assert.ok(!rows.some((r) => r.name === 'Sorcerer Subclass'))
+  assert.equal(rows.find((r) => r.name === 'Draconic Sorcery')?.source, 'Sorcerer Subclass')
+  assert.ok(rows.some((r) => r.name === 'Metamagic'))
+})
+
+test('a feature shows what its choices picked, but not picks that are rows or spells', () => {
+  const chosen = (n: string) => sheet.features.flatMap((g) => g.rows).find((r) => r.name === n)?.chosen
+  assert.equal(chosen('Elemental Affinity'), 'Fire')
+  assert.match(chosen('Ability Scores') ?? '', /^Charisma \+2, \w+ \+1$/)
+  assert.equal(chosen('Magic Initiate'), 'Cleric, Wisdom')
+  assert.equal(chosen('Metamagic'), undefined)
+  assert.match(chosen('Proficiencies') ?? '', /^Skill Proficiencies: /)
 })
 
 test('items to add are one of each, filed under their broadest group, with older editions marked', () => {
