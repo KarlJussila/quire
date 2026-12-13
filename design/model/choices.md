@@ -217,7 +217,7 @@ choice gave, so a pick doesn't fail its own test.
 stores picks in a pool of an item the character carries (a Wizard writing
 spells in the spellbook) is a choice too: `{pool: {resource: "spellbook",
 add: …, store: {choose: …}}, to: "target"}`, with a target that `is` the
-item. The levels' picks are one list, kept in the item's `holds`, so the
+item. The levels' picks are one list, kept in what the item's pool stores, so the
 engine sums the choice's `count` over each level of the trigger's class,
 read with `"event.level"` (six at the first Wizard level, two at each
 after). A book that holds fewer is reported, and one that holds more is
@@ -233,8 +233,8 @@ content. Each says:
 - who offers it (`id`, and `from`, what gave that), its `key` and `name`;
 - where its answer goes (`at`): a place in the saved character (the
   character, `species`, `background`, a class level, a state, an inventory
-  entry) and the holder whose picks it is, or the pool of an item that
-  `holds` it. A choice the giver answered has no `at`, and nor does one
+  entry) and the holder whose picks it is, or the `pool` of an item that
+  stores it. A choice the giver answered has no `at`, and nor does one
   kept in an item the character doesn't carry, which names the item in
   `needs`;
 - how many to pick (`count`, and `each` where one option may be picked

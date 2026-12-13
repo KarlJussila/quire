@@ -1,8 +1,11 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "ff98184a-b152-48e4-ae85-0329474de127",
   "name": "Tavi Quickstep",
-  "bundles": ["core",  "srd24"],
+  "bundles": [
+    "core",
+    "srd24"
+  ],
   "chosen": {
     "rule:languages@2024": {
       "languages": [

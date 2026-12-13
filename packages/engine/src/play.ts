@@ -5,7 +5,8 @@
 // (design/model/character.md "Play"). Every change play makes to a character goes through here, so the rules
 // about it run: a sheet never writes hit points, pools, states, or how an item is carried itself.
 
-import { workOut, type Character, type Gained, type WorkedOut } from './character.ts'
+import { workOut, savedPool, storedIn, storedTake, type Character, type Gained, type WorkedOut } from './character.ts'
+import { setPoolState } from './edit.ts'
 import { matches, type Catalog } from './load.ts'
 import { fitsPattern } from './patch.ts'
 
@@ -49,14 +50,10 @@ const DEPTH = 8, EVENTS = 64
 /** The pools a cost or an outcome names: a pool by its key, or every pool of a group. */
 const named = (out: WorkedOut, name: string) => out.pools().filter((p) => p.key === name || p.group === name)
 
-/** The saved number of what a pool has spent, for a new count: none is kept where the pool starts full. */
-const setSpent = (c: Character, key: string, spent: number, start: number | undefined) => {
-  const saved = { ...(c.spent as Record<string, number> | undefined) }
-  if (spent === 0 && start === undefined) delete saved[key]
-  else saved[key] = spent
-  if (Object.keys(saved).length) c.spent = saved
-  else delete c.spent
-}
+/** Saves what a pool of the character's or of a carried item has used, `used` counting what it stores: none spent is
+ *  left out where the pool starts full. */
+const setUsed = (place: O, key: string, used: number, start: number | undefined) =>
+  setPoolState(place, key, { spent: used - storedTake(place, key) }, start !== undefined)
 
 /** One run of play: the character as it changes, worked out again whenever a rule reads it. */
 function session(catalog: Catalog, character: Character, roll: Roller) {
@@ -127,14 +124,14 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
     let back = add
     for (const p of ps) {
       if (back <= 0) break
-      const n = overMax && p === ps[ps.length - 1] ? back : Math.min(back, p.spent)
-      if (n) { setSpent(c, p.key, p.spent - n, p.start); back -= n }
+      const n = overMax && p === ps[ps.length - 1] ? back : Math.min(back, p.spent - storedTake(c, p.key))
+      if (n) { setUsed(c, p.key, p.spent - n, p.start); back -= n }
     }
     let due = spend
     for (const p of ps) {
       if (due <= 0 || typeof p.max !== 'number') break
       const n = Math.min(due, p.max - p.spent)
-      if (n) { setSpent(c, p.key, p.spent + n, p.start); due -= n }
+      if (n) { setUsed(c, p.key, p.spent + n, p.start); due -= n }
     }
     changed()
     return true
@@ -274,10 +271,11 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
       const id = p.from[0]
       if (!id || !answers(r.on, id, event)) continue
       if (plain(r.roll) && typeof r.roll.die === 'number' && roll(`1d${r.roll.die}`) < Number(r.roll.min)) continue
-      const n = r.amount === 'all' ? p.spent : number(r.amount, id, event)
+      // What it stores isn't spent, and stays.
+      const n = r.amount === 'all' ? p.spent - storedTake(c, p.key) : number(r.amount, id, event)
       if (n === undefined) { left.push(`${nameOf(id)}: how much of ${p.key} it recovers`); continue }
       const now = named(out(), p.key).find((x) => x.key === p.key)
-      if (now) setSpent(c, p.key, Math.max(0, now.spent - n), now.start)
+      if (now) setUsed(c, p.key, Math.max(storedTake(c, p.key), now.spent - n), now.start)
       changed()
     }
     for (const item of before.items()) {
@@ -286,13 +284,10 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
       for (const [key, p] of Object.entries(item.pools)) for (const r of p.recover) {
         if (!answers(r.on, id, event)) continue
         if (plain(r.roll) && typeof r.roll.die === 'number' && roll(`1d${r.roll.die}`) < Number(r.roll.min)) continue
-        const n = r.amount === 'all' ? p.spent : number(r.amount, id, event)
-        if (n === undefined) { left.push(`${item.name}: how many ${key} it recovers`); continue }
         const carried = (c.inventory as O[])[index]
-        const spent = { ...(carried.spent as Record<string, number> | undefined), [key]: Math.max(0, p.spent - n) }
-        if (!spent[key]) delete spent[key]
-        if (Object.keys(spent).length) carried.spent = spent
-        else delete carried.spent
+        const n = r.amount === 'all' ? p.spent - storedTake(carried, key) : number(r.amount, id, event)
+        if (n === undefined) { left.push(`${item.name}: how many ${key} it recovers`); continue }
+        setUsed(carried, key, Math.max(storedTake(carried, key), p.spent - n), undefined)
         changed()
       }
     }
@@ -330,6 +325,53 @@ export function applyOutcome(catalog: Catalog, character: Character, outcome: O,
 export function happen(catalog: Catalog, character: Character, event: Happening, roll: Roller = rollDice): Played {
   const s = session(catalog, character, roll)
   s.happen(event)
+  return { character: s.c, offered: s.offered, left: s.left }
+}
+
+/** Attunes the character to a carried item (the entry at `index` in the inventory): its id goes into the attunement
+ *  pool, and `event:attuned` happens with the item and its place. Refused when the item needs no attunement, the
+ *  character isn't one its `attunement.by` allows, a copy of it is attuned already, or the pool is full. */
+export function attune(catalog: Catalog, character: Character, index: number, roll: Roller = rollDice): Played {
+  const s = session(catalog, character, roll)
+  const entry = (s.c.inventory as O[] | undefined)?.[index]
+  if (!entry || typeof entry.item !== 'string') throw new Error(`the inventory has no item at ${index}`)
+  const id = entry.item
+  const g = s.out().gained.find((x) => x.from === 'inventory' && x.carried === entry)
+  const name = String(g?.entity.name ?? id)
+  const needs = g?.entity.attunement
+  if (needs === undefined || needs === false) throw new Error(`${name} doesn't need attunement`)
+  if (plain(needs) && needs.by !== undefined) {
+    const may = s.out().holds(needs.by, g!)
+    if (may === false) throw new Error(typeof needs.text === 'string' ? `${name}: ${needs.text}` : `${name} can't be attuned by this character`)
+    if (may === undefined) s.left.push(`${name}: whether the character can attune to it, which the engine can't tell`)
+  }
+  const pool = s.out().pools().find((p) => p.key === 'attunement')
+  if (!pool) throw new Error('the loaded rules give the character no attunement')
+  if (storedIn(s.c, 'attunement').some((x) => x === id || matches(x, id) || matches(id, x))) throw new Error(`a copy of ${name} is attuned already`)
+  if (typeof pool.current === 'number' && pool.current < 1) throw new Error(`the character is attuned to as many items as it can be (${String(pool.max)})`)
+  setPoolState(s.c, 'attunement', { stored: [...savedPool(s.c, 'attunement').stored ?? [], id] })
+  s.changed()
+  s.happen({ event: 'event:attuned', item: id, index })
+  return { character: s.c, offered: s.offered, left: s.left }
+}
+
+/** Ends the character's attunement to a carried item: its id leaves the attunement pool. Refused while one of its own
+ *  rules forbids it (a cursed item's). */
+export function endAttunement(catalog: Catalog, character: Character, index: number, roll: Roller = rollDice): Played {
+  const s = session(catalog, character, roll)
+  const entry = (s.c.inventory as O[] | undefined)?.[index]
+  if (!entry || typeof entry.item !== 'string') throw new Error(`the inventory has no item at ${index}`)
+  const item = s.out().items().find((x) => x.carried === entry)
+  if (!item?.attuned) throw new Error(`the character isn't attuned to ${item?.name ?? entry.item}`)
+  const g = s.out().gained.find((x) => x.from === 'inventory' && x.carried === entry)!
+  const forbids = list(g.entity.effects).some((e) => plain(e) && e.type === 'forbid' && list(e.restriction).includes('restriction:end-attunement')
+    && (e.when === undefined || s.out().holds(e.when, g) !== false))
+  if (forbids) throw new Error(`${item.name} won't let the character end its attunement`)
+  const stored = [...savedPool(s.c, 'attunement').stored ?? []]
+  const at = stored.findIndex((x) => typeof x === 'string' && (x === entry.item || matches(x, entry.item as string) || matches(entry.item as string, x)))
+  stored.splice(at, 1)
+  setPoolState(s.c, 'attunement', { stored })
+  s.changed()
   return { character: s.c, offered: s.offered, left: s.left }
 }
 

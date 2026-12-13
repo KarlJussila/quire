@@ -18,11 +18,34 @@ export interface CharacterProblem {
 }
 
 const plain = (v: unknown): v is O => typeof v === 'object' && v !== null && !Array.isArray(v)
+const list = (v: unknown): unknown[] => (v === undefined ? [] : Array.isArray(v) ? v : [v])
 const untagged = (id: string) => id.replace(/@\d{4}$/, '')
 
 /** How a character saved in an older format becomes the next one: the step at index n takes format n + 1 to n + 2.
  *  A change to the saved shape raises CHARACTER_FORMAT and adds its step here. */
-const upgrades: ((c: O) => O)[] = []
+const upgrades: ((c: O) => O)[] = [
+  // 1 to 2: each pool's saved state in one `pools` map, on the character and on an item: `spent` counts become
+  // `{spent}`, what an item `holds` becomes `{stored}`, and an item marked `attuned` is stored in the attunement pool.
+  (c) => {
+    const pools: O = {}
+    for (const [k, n] of Object.entries(plain(c.spent) ? c.spent : {})) pools[k] = { spent: n }
+    const attuned: string[] = []
+    const entry = (e: O) => {
+      const own: O = {}
+      for (const [k, n] of Object.entries(plain(e.spent) ? e.spent : {})) own[k] = { spent: n }
+      for (const [k, held] of Object.entries(plain(e.holds) ? e.holds : {})) own[k] = { ...own[k] as O | undefined, stored: held }
+      if (e.attuned === true && typeof e.item === 'string' && !attuned.includes(e.item)) attuned.push(e.item)
+      delete e.spent; delete e.holds; delete e.attuned
+      if (Object.keys(own).length) e.pools = own
+      if (Array.isArray(e.contents)) e.contents.forEach((x) => plain(x) && entry(x))
+    }
+    if (Array.isArray(c.inventory)) c.inventory.forEach((x) => plain(x) && entry(x))
+    if (attuned.length) pools.attunement = { stored: attuned }
+    delete c.spent
+    if (Object.keys(pools).length) c.pools = pools
+    return { ...c, format: 2 }
+  },
+]
 if (upgrades.length !== CHARACTER_FORMAT - 1) throw new Error(`format ${CHARACTER_FORMAT} needs ${CHARACTER_FORMAT - 1} upgrade steps, and there are ${upgrades.length}`)
 
 /** A saved character, if it is one, and what is wrong with it. One that fails its schema isn't worked out. One in
@@ -86,11 +109,16 @@ function readCurrent(catalog: Catalog, value: unknown): { character?: Character;
   for (const id of Object.keys((c.rules as O | undefined) ?? {})) known(id, ['rules', id])
   for (const id of Object.keys((c.currency as O | undefined) ?? {})) known(id, ['currency', id])
   ;((c.states as O[] | undefined) ?? []).forEach((s, i) => known(s.state as string, ['states', i, 'state']))
-  const items = (list: O[], at: (string | number)[]) => list.forEach((entry, i) => {
+  // What a pool stores, the character's or an item's: the items attuned, a spellbook's spells.
+  const stored = (place: O, at: (string | number)[]) => {
+    for (const [pool, saved] of Object.entries(plain(place.pools) ? place.pools : {}))
+      list(plain(saved) ? saved.stored : undefined).forEach((h, j) => { const id = plain(h) ? h.id : h; if (typeof id === 'string') known(id, [...at, 'pools', pool, 'stored', j]) })
+  }
+  stored(c, [])
+  const items = (entries: O[], at: (string | number)[]) => entries.forEach((entry, i) => {
     if (typeof entry.item === 'string') known(entry.item, [...at, i, 'item'])
     else if (typeof entry.name !== 'string') problem([...at, i], 'names no item')
-    for (const [pool, held] of Object.entries(plain(entry.holds) ? entry.holds : {}))
-      (held as unknown[]).forEach((h, j) => { const id = plain(h) ? h.id : h; if (typeof id === 'string') known(id, [...at, i, 'holds', pool, j]) })
+    stored(entry, [...at, i])
     if (Array.isArray(entry.contents)) items(entry.contents as O[], [...at, i, 'contents'])
   })
   items((c.inventory as O[] | undefined) ?? [], ['inventory'])

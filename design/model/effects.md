@@ -84,7 +84,8 @@ movement mode, each `{speed}`), `hp.max`, `passives` (by skill),
 terrain, and squeezing each add 1 to all modes, climbing without a climb
 speed adds 1 to climbing only), `carryingCapacity`, `jump`,
 `proficiencyBonus`, `spellcasting` (by class, each `{dc, attack}`), `pools`
-(by key, each `{count, die, dc}`), `attunementSlots`, `weight`, `age`,
+(by key, each `{max, die, dc}`, and the attunement pool's `max`, the most items
+attuned at once), `weight`, `age`,
 `creatureType`, `size`, and `alignment`. Nothing lists these: a path is
 checked against the stored fields of Creature and Character, and one neither
 stores is a fact some rule computes. A map's every entry is `$where: true`

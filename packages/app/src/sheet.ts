@@ -526,10 +526,10 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   const items: ItemView[] = out.items().map((i) => {
     const e = i.id === undefined ? undefined : entity(i.id)
     return { ...i.index !== undefined && { index: i.index }, id: i.id ?? '', name: i.name, quantity: typeof i.carried.quantity === 'number' ? i.carried.quantity : 1, ...typeof e?.weight === 'number' && { weight: e.weight },
-      type: nameOf(list(e?.group)[0]) || (i.id ? titled(kindOf(i.id)) : ''), worn: !!i.carried.worn, held: !!i.carried.held, attuned: !!i.carried.attuned,
+      type: nameOf(list(e?.group)[0]) || (i.id ? titled(kindOf(i.id)) : ''), worn: !!i.carried.worn, held: !!i.carried.held, attuned: !!i.attuned,
       attunable: e?.attunement !== undefined && e.attunement !== false, text: textOf(e),
       pools: Object.entries(i.pools).map(([key, p]) => ({ key, name: titled(key), max: typeof p.max === 'number' ? p.max : 0, current: typeof p.current === 'number' ? p.current : 0, recovers: [], from: i.id ? [i.id] : [],
-        ...p.holds && { holds: heldOf(p.holds) } })),
+        ...p.stored && { holds: heldOf(p.stored) } })),
       facts: factsOf(e) }
   }).map((v) => {
     // A line to read without opening the row: what it deals, its armor class, its charges.
@@ -587,7 +587,8 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   })
   const hp = (out.read('hp') ?? {}) as O
   const states = ((character.states ?? []) as { state: string; level?: number }[]).map((s) => ({ id: s.state, name: nameOf(s.state), ...s.level !== undefined && { level: s.level }, text: textOf(entity(s.state)) }))
-  const ruled = allPools.filter((p) => p.from.every((f) => f.startsWith('rule:') || kindOf(f) === 'class') && !turnKeys.includes(p.key) && p.group !== 'spell-slots')
+  // The attunement pool is the inventory's count of items attuned, not a row of pips.
+  const ruled = allPools.filter((p) => p.from.every((f) => f.startsWith('rule:') || kindOf(f) === 'class') && !turnKeys.includes(p.key) && p.group !== 'spell-slots' && p.key !== 'attunement')
   const spentByUse = new Set(activities.flatMap(({ activity }) => costKeys(activity)))
   const appliesNow = (p: Pool) => p.from.some((f) => list(entity(f)?.effects).some((eff) => plain(eff) && eff.type === 'triggered'
     && list(eff.on).some((t) => plain(t) && t.when !== undefined && out.holds(t.when, f) === true)))
@@ -628,7 +629,7 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
     attacksPer,
     features: [...groups].map(([group, { kind, rows }]) => ({ group, kind, rows })),
     items,
-    attunement: { used: items.filter((i) => i.attuned).length, max: out.read('attunementSlots') },
+    attunement: { used: items.filter((i) => i.attuned).length, max: poolBy.get('attunement')?.max },
     carrying: { weight, capacity: out.read('carryingCapacity') },
     currency: currencies.map((c) => ({ id: c.id, name: String(c.symbol ?? c.name), amount: held$[c.id] ?? held$[c.id.replace(/@\d{4}$/, '')] ?? 0 })),
     unevaluated: out.unevaluated.length,

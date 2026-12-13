@@ -95,7 +95,9 @@ export function matchChecker(defs: Record<string, Node>, kinds: Record<string, s
       const at = `${path}/${k}`
       // A trigger's match tests its event's payload, which the loader checks (links.ts).
       // An item test's match reads how the item is carried: the fields a saved character keeps on it.
-      if (k === 'match' && nested(x) && 'has' in o) { fields(shapes(defs.InventoryEntry), x, at, out); continue }
+      // How an item is carried: the fields a saved character keeps on it, and `attuned`, which the engine works out
+      // from the attunement pool.
+      if (k === 'match' && nested(x) && 'has' in o) { fields([...shapes(defs.InventoryEntry), { type: 'object', properties: { attuned: { type: 'boolean' } } }], x, at, out); continue }
       if (k === 'match' && nested(x) && typeof o.event !== 'string') {
         const def = kinds[kind ?? 'creature']
         if (def) fields(shapes(defs[def]), x, at, out)

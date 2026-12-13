@@ -25,9 +25,12 @@ const PicksDecl = KeyedBy(ID, KeyedBy('^[a-z0-9][a-z0-9-]*$', Pick, { minPropert
   { minProperties: 1, description: 'Picks by the id of the entity offering the choice, then the choice\'s key' })
 const Picks = Ref('Picks')
 
-const SpentDecl = KeyedBy('^[a-z0-9][a-z0-9-]*$', Type.Integer({ minimum: 0 }),
-  { description: 'Units spent from each pool, by its key. What is left is worked out: the maximum minus this' })
-const Spent = Ref('Spent')
+const PoolsDecl = KeyedBy('^[a-z0-9][a-z0-9-]*$', Obj({
+  spent: Opt(Type.Integer({ description: 'Units spent. What is left is worked out: the maximum less this, and less what it stores. Below 0 the pool is past its maximum, as a spell slot Font of Magic creates leaves it, until it next recovers in full' })),
+  stored: Opt(Type.Array(Type.Union([Type.String(), Obj({ id: Type.String(), amount: Opt(Type.Number({ minimum: 0 })) })]),
+    { description: 'What the pool holds: the items attuned, the spells in a spellbook, the spells stored in a Ring of Spell Storing. Each takes up 1 of the pool, or an entry\'s `amount` (the slot level a stored spell was cast with)' })),
+}, 'One pool\'s saved state'), { description: 'The state of each pool, by its key: what it has spent and what it stores. A pool that has neither is left out' })
+const Pools = Ref('Pools')
 
 const InventoryEntry = Obj({
   item: Opt(ItemRef),
@@ -35,13 +38,10 @@ const InventoryEntry = Obj({
   quantity: Opt(Type.Integer({ minimum: 0 })),
   worn: Opt(Type.Boolean()),
   held: Opt(Type.Boolean()),
-  attuned: Opt(Type.Boolean()),
   chosen: Opt(Picks),
-  spent: Opt(Spent),
-  holds: Opt(KeyedBy('^[a-z0-9][a-z0-9-]*$', Type.Array(Type.Union([Type.String(), Obj({ id: Type.String(), amount: Opt(Type.Number({ minimum: 0 })) })])),
-    { description: 'What each of its pools holds, by the pool\'s key: the spells in a spellbook, the spells stored in a Ring of Spell Storing. An entry with an `amount` takes up that much of the pool (the slot level a stored spell was cast with)' })),
+  pools: Opt(Pools),
   contents: Opt(Type.Array(Ref('InventoryEntry'))),
-}, 'An item carried: its own picks and spent charges, what its pools hold, and what is inside it')
+}, 'An item carried: its own picks, the state of its own pools (its charges spent, a spellbook\'s spells), and what is inside it')
 
 const Level = Obj({
   hp: Type.Integer({ minimum: 1, description: 'The hit points this level\'s Hit Die gave: its maximum at the first level, afterwards the number rolled or the fixed value' }),
@@ -50,7 +50,7 @@ const Level = Obj({
 
 /** The format characters are saved in. A change to the saved shape raises it, and the engine's `readCharacter`
  *  gets a step that brings the format before up to it. */
-export const CHARACTER_FORMAT = 1
+export const CHARACTER_FORMAT = 2
 
 const CharacterDecl = Obj({
   format: Type.Literal(CHARACTER_FORMAT),
@@ -71,7 +71,7 @@ const CharacterDecl = Obj({
   currency: Opt(KeyedBy('^currency:', Type.Integer({ minimum: 0 }))),
   hp: Obj({ current: Type.Integer({ minimum: 0 }), temp: Opt(Type.Integer({ minimum: 0 })) },
     'Hit points left. A higher maximum doesn\'t heal; a lower one caps them'),
-  spent: Opt(Spent),
+  pools: Opt(Pools),
   states: Opt(Type.Array(Obj({
     state: StateRef,
     level: Opt(Type.Integer({ minimum: 1 })),
@@ -85,6 +85,6 @@ export const CharacterDecls = {
   Character: CharacterDecl,
   InventoryEntry,
   Picks: PicksDecl,
-  Spent: SpentDecl,
+  Pools: PoolsDecl,
 }
 

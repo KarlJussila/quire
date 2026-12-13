@@ -82,7 +82,7 @@ test('a repeatable option picked twice in one choice asks its own choice twice',
 test('the spells a Wizard\'s levels add are a choice kept in the spellbook', () => {
   const book = choice(ilsa, 'new-spells')
   const index = (ilsa.inventory as { item: string }[]).findIndex((i) => i.item.startsWith('item:spellbook'))
-  assert.deepEqual(book.at, { place: ['inventory', index], holds: 'spellbook' })
+  assert.deepEqual(book.at, { place: ['inventory', index], pool: 'spellbook' })
   // Six at the first Wizard level, and two at each after: four levels.
   assert.deepEqual(book.count, { atLeast: 12 })
   const short = answer(ilsa, book, (book.picked as string[]).slice(0, 10))
@@ -133,15 +133,31 @@ test('a saved character is checked when read, with each problem\'s place in the 
   assert.deepEqual(read((c) => { c.species.species = 'Elf' }).problems.map((p) => p.message),
     ['"Elf" isn\'t an id of kind species, written "species:" and a lowercase key'])
   // What it names has to be in the loaded content, and agree with it.
-  assert.deepEqual(read((c) => { c.inventory[3].holds.spellbook.push('spell:nowhere') }).problems,
-    [{ path: '/inventory/3/holds/spellbook/14', where: 'Spellbook, holds, spellbook 15', message: 'spell:nowhere isn\'t in the loaded bundles' }])
+  assert.deepEqual(read((c) => { c.inventory[3].pools.spellbook.stored.push('spell:nowhere') }).problems.map((p) => [p.path, p.message]),
+    [['/inventory/3/pools/spellbook/stored/14', 'spell:nowhere isn\'t in the loaded bundles']])
   assert.deepEqual(read((c) => { c.classes['class:wizard@2024'][1].hp = 9 }).problems.map((p) => p.message), ['9 is more than a d6 Hit Die gives'])
   assert.deepEqual(read((c) => { delete c.abilities['ability:str'] }).problems.map((p) => p.message), ['has no score for Strength'])
   assert.deepEqual(read((c) => { delete c.firstClass }).problems.map((p) => p.message),
     ["has levels in several classes, and doesn't say which it took first (firstClass)"])
   assert.deepEqual(read((c) => { c.bundles.push('elsewhere') }).problems.map((p) => p.where), ['the character, bundles 3'])
   // One saved by a newer Quire isn't read as if it were this one's.
-  assert.deepEqual(read((c) => { c.format = 99 }).problems.map((p) => p.message), ['is 99, from a newer Quire than this one, which reads up to 1'])
+  assert.deepEqual(read((c) => { c.format = 99 }).problems.map((p) => p.message), ['is 99, from a newer Quire than this one, which reads up to 2'])
+  // One saved in format 1 kept spent counts, what an item held, and an `attuned` mark apart; format 2 keeps each pool's
+  // state in one place, and the items attuned in the attunement pool.
+  const old = read((c) => {
+    c.format = 1
+    c.spent = { 'spell-slot-1': 2 }
+    c.inventory[3].holds = { spellbook: c.inventory[3].pools.spellbook.stored }
+    delete c.inventory[3].pools
+    c.inventory.push({ item: 'item:wand-of-magic-missiles@2024', attuned: true, spent: { charges: 3 } })
+  })
+  assert.equal(old.upgradedFrom, 1)
+  assert.deepEqual(old.problems, [])
+  const up = old.character!
+  assert.deepEqual(up.pools, { 'spell-slot-1': { spent: 2 }, attunement: { stored: ['item:wand-of-magic-missiles@2024'] } })
+  assert.equal((up.inventory as Record<string, unknown>[]).at(-1)!.attuned, undefined)
+  assert.deepEqual((up.inventory as Record<string, unknown>[]).at(-1)!.pools, { charges: { spent: 3 } })
+  assert.equal(((up.inventory as Record<string, any>[])[3].pools.spellbook.stored as unknown[]).length, 14)
   // A pick is placed by the entity offering it, whose id is escaped in the path.
   const pick = read((c) => { c.classes['class:wizard@2024'][0].chosen['feature:wizard/spellcasting@2024'] = {} }).problems[0]
   assert.deepEqual(pick, { path: '/classes/class:wizard@2024/0/chosen/feature:wizard~1spellcasting@2024', where: 'Wizard level 1, Spellcasting',

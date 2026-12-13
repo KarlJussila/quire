@@ -91,9 +91,9 @@ export interface Choice {
   key: string
   name: string
   /** Where its answer is stored in the saved character: `at` is the path to the place, and the answer is that
-   *  place's `chosen[holder][key]`, or for what a carried item holds, its `holds[holds]`: a spellbook's spells.
-   *  Absent where the giver made the pick (a feat granted with its choice made), or where the item isn't carried. */
-  at?: { place: (string | number)[]; holder: string } | { place: (string | number)[]; holds: string }
+   *  place's `chosen[holder][key]`, or for what a carried item's pool stores, its `pools[pool].stored`: a spellbook's
+   *  spells. Absent where the giver made the pick (a feat granted with its choice made), or where the item isn't carried. */
+  at?: { place: (string | number)[]; holder: string } | { place: (string | number)[]; pool: string }
   /** The item the answer is kept in, where the character doesn't carry it. */
   needs?: string
   /** How many to pick, where the engine can work it out. */
@@ -190,6 +190,7 @@ export interface SpellHeld {
 export interface Pool {
   key: string
   max: unknown
+  /** What it has used: what it has spent, and what it stores takes up. */
   spent: number
   current: unknown
   group?: string
@@ -200,12 +201,26 @@ export interface Pool {
   /** The entities that declare it: a `resource` effect, an activity's `uses`, or a spell's. */
   from: string[]
   recover: O[]
+  /** What it stores, by id: the items attuned. */
+  stored?: string[]
 }
 
 /** A pool an item carried has, such as a wand's charges: what it spent is kept with the item. */
 export interface ItemPool { max: unknown; spent: number; current: unknown; recover: O[]
-  /** What the carried item keeps in it, by id, for a pool that holds things: a spellbook's spells. */
-  holds?: string[] }
+  /** What the carried item keeps in it, by id, for a pool that stores things: a spellbook's spells. */
+  stored?: string[] }
+
+/** A pool's saved state in a place (the character, or an item it carries): what it has spent, and what it stores. */
+export const savedPool = (place: O | undefined, key: string): { spent?: number; stored?: unknown[] } => {
+  const pools = place?.pools
+  return plain(pools) && plain(pools[key]) ? pools[key] as { spent?: number; stored?: unknown[] } : {}
+}
+/** The ids a pool stores. */
+export const storedIn = (place: O | undefined, key: string): string[] =>
+  list(savedPool(place, key).stored).map((h) => (plain(h) ? h.id : h)).filter((h): h is string => typeof h === 'string')
+/** How much of a pool what it stores takes up: 1 each, or an entry's `amount`. */
+export const storedTake = (place: O | undefined, key: string): number =>
+  list(savedPool(place, key).stored).reduce<number>((n, h) => n + (plain(h) && typeof h.amount === 'number' ? h.amount : 1), 0)
 
 export interface WorkedOut {
   /** Levels per class, under the class's id with and without its edition, and `total`. */
@@ -227,7 +242,8 @@ export interface WorkedOut {
   /** Each carried item, with how it is carried and its own pools (charges), in the inventory's order. `index` is its
    *  entry's place in the character's inventory; an item one of the character's activities creates has none. A thing
    *  carried by its name alone has no `id`. */
-  items(): { id?: string; index?: number; name: string; carried: O; pools: Record<string, ItemPool> }[]
+  /** What the character carries. `attuned` is the copy of an item the attunement pool stores: the first carried. */
+  items(): { id?: string; index?: number; name: string; carried: O; attuned?: true; pools: Record<string, ItemPool> }[]
   /** Every spell the character has from its `spell-access` effects, picked or given outright. */
   spells(): SpellHeld[]
   /** Every pool the character has that holds anything, with what is left of it and what declares it. */
@@ -448,11 +464,11 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       const from = holder.picks[where.is.chosen]
       return (plain(from) ? Object.keys(from) : list(from)).some((id) => typeof id === 'string' && (matches(id, e.id) || matches(e.id, id)))
     }
-    // Held in a pool of something carried: a spell in the spellbook
+    // Stored in a pool of the character's or of something carried: an item attuned, a spell in the spellbook
     if (typeof where.stored === 'string') {
       const key = where.stored
-      return ((character.inventory as O[] | undefined) ?? []).some((c) => list(plain(c.holds) ? c.holds[key] : undefined)
-        .some((h) => { const id = plain(h) ? h.id : h; return typeof id === 'string' && (matches(id, e.id) || matches(e.id, id)) }))
+      return [character as O, ...(character.inventory as O[] | undefined) ?? []].some((place) => storedIn(place, key)
+        .some((id) => matches(id, e.id) || matches(e.id, id)))
     }
     // A state whose own changes lower one of these fields, and which general rules may end: a long rest's restoration.
     if (Array.isArray(where.lowers)) return e.persists !== true && list(e.effects).some((eff) => plain(eff) && eff.type === 'change'
@@ -599,6 +615,14 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     gained.push(held)
     for (const part of list(item.features)) grant(part, carried, held, item.id)
   }
+  // The copies attuned: for each item the attunement pool stores, the first copy carried.
+  const attunedTo = new Set<O>()
+  for (const id of storedIn(character, 'attunement')) {
+    const copy = inventory.find((c) => typeof c.item === 'string' && !attunedTo.has(c) && (c.item === id || matches(id, c.item)))
+    if (copy) attunedTo.add(copy)
+  }
+  /** How an item is carried, as a test's `match` reads it: the saved `worn` and `held`, and whether it is `attuned`. */
+  const carriedAs = (carried: O | undefined): O | undefined => carried && (attunedTo.has(carried) ? { ...carried, attuned: true } : carried)
   // A weapon one of the character's own activities creates is on the sheet as one carried: a Warlock's pact weapon.
   for (const g of [...gained]) {
     if (g.from === 'inventory') continue
@@ -872,10 +896,10 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     writes.push({ segs: ['pools', `hit-dice-d${sides}`, 'group'], op: '$base', operand: 'hit-dice', holder, when: undefined })
   }
 
-  /** What a pool has spent: what the saved character says, or for a pool it has never touched, what its `start`
-   *  leaves unfilled (death saves start empty). */
-  const spentOf = (key: string, max: unknown, start: unknown, saved = character.spent as Record<string, number> | undefined): number =>
-    saved?.[key] ?? (typeof start === 'number' && typeof max === 'number' ? Math.max(0, max - start) : 0)
+  /** What a pool has used: what the saved character says it spent, or for a pool it has never spent from, what its
+   *  `start` leaves unfilled (death saves start empty); and what it stores. `place` is the character or a carried item. */
+  const spentOf = (key: string, max: unknown, start: unknown, place: O = character): number =>
+    (savedPool(place, key).spent ?? (typeof start === 'number' && typeof max === 'number' ? Math.max(0, max - start) : 0)) + storedTake(place, key)
 
   // Reading a field -----------------------------------------------------------------------
 
@@ -941,9 +965,9 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     for (const effect of list(g.item?.effects)) {
       if (!plain(effect) || effect.type !== 'resource' || typeof effect.key !== 'string') continue
       const max = effect.max === undefined ? 'unlimited' : value(effect.max, g)
-      const spent = spentOf(effect.key, max, effect.start === undefined ? undefined : value(effect.start, g), (g.carried?.spent ?? {}) as Record<string, number>)
-      const holds = list(plain(g.carried?.holds) ? g.carried.holds[effect.key] : undefined).map((h) => (plain(h) ? h.id : h)).filter((h): h is string => typeof h === 'string')
-      out[effect.key] = { max, spent, current: typeof max === 'number' ? Math.max(0, max - spent) : max, recover: list(effect.recover).filter(plain), ...holds.length && { holds } }
+      const spent = spentOf(effect.key, max, effect.start === undefined ? undefined : value(effect.start, g), g.carried ?? {})
+      const stored = storedIn(g.carried, effect.key)
+      out[effect.key] = { max, spent, current: typeof max === 'number' ? Math.max(0, max - spent) : max, recover: list(effect.recover).filter(plain), ...stored.length && { stored } }
     }
     return out
   }
@@ -1044,7 +1068,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         if (Array.isArray(w.any)) return w.any.some((x) => fits(g, x))
         if ('not' in w) return !fits(g, w.not)
         // "one you hold": the fields the saved character keeps on it
-        if (w.creature === 'self' && plain(w.where) && w.where.has === 'candidate') return w.where.match === undefined || fitsPattern(g.carried, w.where.match)
+        if (w.creature === 'self' && plain(w.where) && w.where.has === 'candidate') return w.where.match === undefined || fitsPattern(carriedAs(g.carried), w.where.match)
         return candidateFits(g.item!, w, holder)
       }
       return gained.filter((g) => g.from === 'inventory' && g.item && fits(g, (v.count as O).where)).length
@@ -1131,7 +1155,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       // A spell is had when some effect gives it or lets the character pick it: Agonizing Blast's Eldritch Blast.
       if (p.match === undefined && p.chosen === undefined && refs.some((r) => (r as string).startsWith('spell:'))
         && spells().some((h) => refs.some((r) => matches(r as string, h.spell) || matches(h.spell, r as string)))) return true
-      return gained.some((g) => g.entity !== requiring && picked(g) && (p.match === undefined || (g.from === 'inventory' && fitsPattern(g.carried, p.match)))
+      return gained.some((g) => g.entity !== requiring && picked(g) && (p.match === undefined || (g.from === 'inventory' && fitsPattern(carriedAs(g.carried), p.match)))
         && refs.some((r) => r === 'this' ? (holder.carried ? g.carried === holder.carried && g.from === 'inventory' : g.entity === holder.entity && g.from === holder.from)
           : matches(r as string, g.id) || groupsOf(g.entity).has(r as string)))
     }
@@ -1769,8 +1793,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     }
     return Object.entries(all).filter(([, p]) => p.max !== undefined && p.max !== 0).map(([key, p]) => {
       const d = declared.get(key) ?? { from: [], recover: [] }
-      const max = p.max, spent = spentOf(key, max, p.start)
-      return { key, max, spent, current: typeof max === 'number' ? Math.max(0, max - spent) : max,
+      const max = p.max, spent = spentOf(key, max, p.start), stored = storedIn(character, key)
+      return { key, max, spent, current: typeof max === 'number' ? Math.max(0, max - spent) : max, ...stored.length && { stored },
         ...typeof (d.group ?? p.group) === 'string' && { group: (d.group ?? p.group) as string }, ...typeof p.start === 'number' && { start: p.start }, ...plain(p.values) && { values: p.values }, ...typeof p.die === 'string' && { die: p.die }, from: d.from, recover: d.recover }
     })
   }
@@ -1780,7 +1804,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     const view = (g: Gained, index?: number): ReturnType<WorkedOut['items']>[number] => {
       let pools = {}
       try { pools = itemPools(g) } catch (e) { if (!(e instanceof Unknown)) throw e; skip(g.id, `its pools need ${e.message}`) }
-      return { id: g.id, ...index !== undefined && { index }, name: g.entity.name as string, carried: g.carried!, pools }
+      return { id: g.id, ...index !== undefined && { index }, name: g.entity.name as string, carried: g.carried!, ...attunedTo.has(g.carried!) && { attuned: true as const }, pools }
     }
     return [
       ...inventory.flatMap((carried, index) => {
@@ -1912,10 +1936,10 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   }
   // What a carried thing holds is held once: a spellbook with the same spell twice has one fewer spell than it claims.
   for (const c of inventory)
-    for (const [pool, held] of Object.entries(plain(c.holds) ? c.holds : {})) {
-      const ids = list(held).map((h) => (plain(h) ? h.id : h)).filter((x): x is string => typeof x === 'string')
+    for (const pool of Object.keys(plain(c.pools) ? c.pools : {})) {
+      const ids = storedIn(c, pool)
       const twice = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))]
-      if (twice.length) picks.push({ id: c.item as string, message: `its ${pool} holds ${twice.join(', ')} more than once` })
+      if (twice.length) picks.push({ id: c.item as string, message: `its ${pool} stores ${twice.join(', ')} more than once` })
     }
   try { read('size') } catch (e) { if (!(e instanceof Unknown)) throw e } // a species with several sizes asks for one
   const seen = new Map<Gained, Set<string>>()
@@ -1970,7 +1994,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       const pool = plain(o) && o.to === 'target' && plain(o.pool) ? o.pool : undefined
       const choose = pool && plain(pool.store) && plain(pool.store.choose) ? pool.store.choose : undefined
       if (!choose || !itemId || !cls || typeof pool!.resource !== 'string') continue
-      const holds = pool!.resource as string
+      const key = pool!.resource as string
       const one: (typeof offered)[number] = { g, choose, problems: [] }
       offered.push(one)
       const problem = (message: string) => { one.problems.push(message); picks.push({ id: g.id, message }) }
@@ -1980,7 +2004,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
           total += number(choose.count ?? 1, { ...g, event: { event: 'event:level-gained', class: cls, level } })
         one.count = { atLeast: total }
       } catch (e) { if (!(e instanceof Unknown)) throw e; total = undefined }
-      const index = inventory.findIndex((c) => matches(itemId, c.item as string) && plain(c.holds) && c.holds[holds] !== undefined)
+      const index = inventory.findIndex((c) => matches(itemId, c.item as string) && savedPool(c, key).stored !== undefined)
       const at = index >= 0 ? index : inventory.findIndex((c) => matches(itemId, c.item as string))
       const name = resolve(catalog, itemId)?.entity.name ?? itemId
       if (at < 0) {
@@ -1988,8 +2012,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         if (total) problem(`"${choose.name}" needs a ${String(name).toLowerCase()}, which the character doesn't carry`)
         continue
       }
-      const held = list((inventory[at].holds as O | undefined)?.[holds]).map((h) => (plain(h) ? h.id : h)).filter((x): x is string => typeof x === 'string')
-      one.store = { at: { place: ['inventory', at], holds }, ...held.length && { picked: held } }
+      const held = storedIn(inventory[at], key)
+      one.store = { at: { place: ['inventory', at], pool: key }, ...held.length && { picked: held } }
       if (total !== undefined && held.length < total) problem(`"${choose.name}": the ${String(name).toLowerCase()} holds ${held.length}, and the levels gave ${total}`)
       for (const p of held) if (!list(choose.from).some((f) => offers(f, p, g))) problem(`"${choose.name}": ${p} isn't one of its options`)
     }

@@ -170,7 +170,7 @@ export function choicesOf(catalog: Catalog, c: Character, out: WorkedOut, sheet:
     const waits = !!ch.needs && !ch.at
     const status = waits ? '' : atMost !== undefined && total > atMost ? `${total - atMost} too many`
       : !total && ch.optional ? 'Optional'
-      : atLeast !== undefined && total < atLeast ? `${atLeast - total} to ${ch.at && 'holds' in ch.at ? 'add' : 'choose'}` : ''
+      : atLeast !== undefined && total < atLeast ? `${atLeast - total} to ${ch.at && 'pool' in ch.at ? 'add' : 'choose'}` : ''
     const todo = !ch.optional && !!ch.at && atLeast !== undefined && total < atLeast
     const src = entity(ch.id)
     const sourceName = src && !['class', 'species', 'background', 'rule'].includes(kindOf(src.id)) ? String(src.name) : undefined

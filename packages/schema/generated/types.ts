@@ -1688,7 +1688,7 @@ Patch?: Patch
 Character?: Character
 InventoryEntry?: InventoryEntry
 Picks?: Picks
-Spent?: Spent
+Pools?: Pools
 Computed?: Computed
 }
 /**
@@ -5683,7 +5683,7 @@ set: {
  * via the `definition` "Character".
  */
 export interface Character {
-format: 1
+format: 2
 /**
  * A uuid, not a content id
  */
@@ -5781,7 +5781,7 @@ hp: {
 current: number
 temp?: number
 }
-spent?: Spent
+pools?: Pools
 /**
  * Items: A state or condition on the character, with picks made when it was applied (Protection from Energy's damage type)
  */
@@ -5824,7 +5824,7 @@ export interface Picks {
 } | undefined
 }
 /**
- * An item carried: its own picks and spent charges, what its pools hold, and what is inside it
+ * An item carried: its own picks, the state of its own pools (its charges spent, a spellbook's spells), and what is inside it
  * 
  * This interface was referenced by `Declarations`'s JSON-Schema
  * via the `definition` "InventoryEntry".
@@ -5841,34 +5841,34 @@ name?: string
 quantity?: number
 worn?: boolean
 held?: boolean
-attuned?: boolean
 chosen?: Picks
-spent?: Spent
-/**
- * What each of its pools holds, by the pool's key: the spells in a spellbook, the spells stored in a Ring of Spell Storing. An entry with an `amount` takes up that much of the pool (the slot level a stored spell was cast with)
- */
-holds?: {
-/**
- * This interface was referenced by `undefined`'s JSON-Schema definition
- * via the `patternProperty` "^[a-z0-9][a-z0-9-]*$".
- */
-[k: string]: (string | {
-id: string
-amount?: number
-})[] | undefined
-}
+pools?: Pools
 contents?: InventoryEntry[]
 }
 /**
- * Units spent from each pool, by its key. What is left is worked out: the maximum minus this
+ * The state of each pool, by its key: what it has spent and what it stores. A pool that has neither is left out
  * 
  * This interface was referenced by `Declarations`'s JSON-Schema
- * via the `definition` "Spent".
+ * via the `definition` "Pools".
  */
-export interface Spent {
+export interface Pools {
 /**
- * This interface was referenced by `Spent`'s JSON-Schema definition
+ * One pool's saved state
+ * 
+ * This interface was referenced by `Pools`'s JSON-Schema definition
  * via the `patternProperty` "^[a-z0-9][a-z0-9-]*$".
  */
-[k: string]: number | undefined
+[k: string]: {
+/**
+ * Units spent. What is left is worked out: the maximum less this, and less what it stores. Below 0 the pool is past its maximum, as a spell slot Font of Magic creates leaves it, until it next recovers in full
+ */
+spent?: number
+/**
+ * What the pool holds: the items attuned, the spells in a spellbook, the spells stored in a Ring of Spell Storing. Each takes up 1 of the pool, or an entry's `amount` (the slot level a stored spell was cast with)
+ */
+stored?: (string | {
+id: string
+amount?: number
+})[]
+} | undefined
 }

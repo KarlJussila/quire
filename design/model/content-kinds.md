@@ -204,7 +204,9 @@ interface Item extends Entity {
   isn't attuned, a property worded "while you hold it". So each rule that
   needs attunement says so with `{"has": "this", "match": {"attuned": true}}` in its `when`, next to
   any wearing or holding test (`{"has": "this", "match": {"worn": true}}`, `{"has": "this", "match": {"held": true}}`).
-  The item's `attunement` field says only who can attune to it.
+  The item's `attunement` field says only that it needs attunement and who can
+  attune to it; attuning stores it in the character's attunement pool
+  ([character.md](character.md), "Attunement is a pool of items").
 - **Charges** are a `resource` on the item. The pool belongs to whoever has
   the item, but it stays that item's own: two wands that both call their pool
   `charges` don't share one. A cost inside the item, `{"resource": "charges"}`,

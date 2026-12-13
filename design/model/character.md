@@ -63,14 +63,15 @@ stored, so it can't go stale.
     ]
   },
   "inventory": [
-    {"item": "item:armor-of-resistance@2024", "worn": true, "attuned": true,
+    {"item": "item:armor-of-resistance@2024", "worn": true,
      "chosen": {"item:armor-of-resistance@2024": {"base": "item:studded-leather", "resistance": "damage-type:fire"}}},
     {"item": "item:arrow@2024", "quantity": 18},
     {"item": "item:bag-of-holding@2024", "contents": [{"item": "item:rope@2024", "quantity": 1}]}
   ],
   "currency": {"currency:gp": 112, "currency:sp": 4},
   "hp": {"current": 23, "temp": 0},
-  "spent": {"hit-dice": 2, "spell-slot-1": 1, "arcane-recovery": 1},
+  "pools": {"hit-dice": {"spent": 2}, "spell-slot-1": {"spent": 1}, "arcane-recovery": {"spent": 1},
+            "attunement": {"stored": ["item:armor-of-resistance@2024"]}},
   "states": [{"state": "condition:poisoned"}, {"state": "condition:exhaustion@2024", "level": 1}]
 }
 ```
@@ -131,13 +132,13 @@ points rule adds that.
 
 **Items carry their own picks.** Two suits of Armor of Resistance can resist
 different types, so an inventory entry holds its item's picks, whether it's
-worn, held, or attuned, its own spent charges (`"spent": {"charges": 2}`),
-what its pools hold, and what's inside it. A spellbook's spells are
-`"holds": {"spellbook": ["spell:shield", …]}` on the book's entry, and a
-Ring of Spell Storing's are the same with the slot level each takes up
-(`{"id": "spell:bless", "amount": 1}`). So a Wizard with no book has
+worn or held, the state of its own pools, and what's inside it: its spent
+charges (`"pools": {"charges": {"spent": 2}}`), and a spellbook's spells,
+`"pools": {"spellbook": {"stored": ["spell:shield", …]}}` on the book's
+entry. A Ring of Spell Storing's are the same with the slot level each takes
+up (`{"id": "spell:bless", "amount": 1}`). So a Wizard with no book has
 nothing to prepare from, and a second book holds its own spells. A pool that
-holds the same thing twice is reported.
+stores the same thing twice is reported.
 
 An item's `features` are gained while it's carried, like a species' or a
 feat's. Their choices are asked on the item's entry and stored in its
@@ -150,11 +151,24 @@ It's listed with the character's items and has no rules. `items()` gives
 each entry's place in the inventory as its `index`, so the sheet changes the
 right one of two entries for the same item.
 
-**Pools store what's spent, not what's left.** The maximum is worked out and
-can change (a level, a Con increase), so storing spent units keeps the two
-consistent. Recovery is a `spent` entry going down. Death saving throws are
-two pools of the death-saving-throws rule, so they're saved here too, not in
-a field of their own; a rule reads a count as `spent.relentless-rage`.
+**Pools save what's spent and what they store, not what's left.** `pools`
+has each pool's state by its key, on the character and on an item: `spent`,
+and `stored`, the things it holds. The maximum is worked out and can change
+(a level, a Con increase), so saving what is used keeps the two consistent;
+what is left is the maximum less what is spent and what is stored. Recovery
+is `spent` going down, and leaves what is stored. A spend below 0 is a pool
+past its maximum, as a spell slot Font of Magic creates leaves it, until it
+next recovers in full. Death saving throws are two pools of the
+death-saving-throws rule, so they're saved here too, not in a field of their
+own; a rule reads a count as `pools.relentless-rage.spent`.
+
+**Attunement is a pool of items.** The attunement rule declares a pool,
+`{type: "resource", key: "attunement", max: 3}`, and a rule that lets the
+character attune to more raises its `max` (`{set: {pools: {attunement: {max:
+{$add: 1}}}}}`). Attuning stores the item's id in it, and the first carried
+copy of that item is the one attuned: a test's `{has: "this", match:
+{attuned: true}}` is true of that copy, worked out, not saved on the
+item.
 
 **Hit points store what's left.** A higher maximum doesn't heal: putting on
 an Amulet of Health raises the maximum, and current hit points stay where
@@ -346,7 +360,11 @@ value instead.
   comes to be worn or held from neither is equipped, and one that comes to
   be neither is unequipped, and that event happens with the `item` and its
   `index` in the inventory, so `{item: "this"}` answers only for the copy
-  moved.
+  moved. `attune(catalog, character, index)` stores a carried item in the
+  attunement pool and makes `event:attuned` happen; it refuses an item that
+  needs no attunement, one whose `attunement.by` the character fails, a
+  second copy of one attuned, and a full pool. `endAttunement` takes it out,
+  unless one of the item's own rules forbids `restriction:end-attunement`.
 
   What the rules say an outcome or an activity causes happens too: the
   loaded rules' `emits` for an outcome at `applied` (`state-applied`,

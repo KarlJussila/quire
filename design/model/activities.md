@@ -322,7 +322,7 @@ much one thing takes up, so a pool doesn't know about spell levels:
   `{"pool": {"resource": "spellbook", "add": 2, "store": {"choose": {"key":
   "new-spells", "count": 2, "from": […]}}}}`. A 2024 Savant adds its school's
   free spells from the same event, and Copy a Spell adds a found one. A
-  saved character keeps what the book holds on its inventory entry
+  saved character keeps what the book stores on its inventory entry
   ([character.md](character.md) "Items carry their own picks").
 - The Ring of Spell Storing holds 5 levels of spells: `max: 5`, and storing
   adds the slot level the spell was cast with. An item that holds one spell

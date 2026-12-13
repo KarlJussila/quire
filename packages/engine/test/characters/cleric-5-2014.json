@@ -1,8 +1,11 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "c5d6e7f8-3333-4c44-8555-666677778888",
   "name": "Sister Anwen",
-  "bundles": ["core",  "srd"],
+  "bundles": [
+    "core",
+    "srd"
+  ],
   "abilities": {
     "ability:str": 10,
     "ability:dex": 12,

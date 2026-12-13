@@ -1629,7 +1629,7 @@
                 }
               },
               "additionalProperties": false,
-              "description": "Has a feature, feat, spell known, item, background, species, state, or condition (a subspecies counts as its parent, and a species as any it `countsAs`). A group id: has anything in that group, as \"a Spellcasting or Pact Magic feature\". A filter: has one of that kind that matches it, as \"a Warlock cantrip that deals damage\" ({has: {kind: spell, where: …}}). `chosen`: with these picks made in its choices, by key: Draconic Ancestry with the red dragon picked. `match`: for an item, how it is carried, by the fields a saved character keeps on the item (`worn`, `held`, `attuned`): wearing armor is {has: \"group:armor\", match: {worn: true}}, attuned to and holding this item {has: \"this\", match: {attuned: true, held: true}}; with no `match`, carrying it at all. `source`: for a state, the role that applied it: \"a creature grappled by you\" is {has: \"condition:grappled\", source: \"self\"}. In a choice filter, `candidate` is the option being considered."
+              "description": "Has a feature, feat, spell known, item, background, species, state, or condition (a subspecies counts as its parent, and a species as any it `countsAs`). A group id: has anything in that group, as \"a Spellcasting or Pact Magic feature\". A filter: has one of that kind that matches it, as \"a Warlock cantrip that deals damage\" ({has: {kind: spell, where: …}}). `chosen`: with these picks made in its choices, by key: Draconic Ancestry with the red dragon picked. `match`: for an item, how it is carried: `worn` and `held`, which a saved character keeps on the item, and `attuned`, true of the first carried copy of an item the attunement pool stores: wearing armor is {has: \"group:armor\", match: {worn: true}}, attuned to and holding this item {has: \"this\", match: {attuned: true, held: true}}; with no `match`, carrying it at all. `source`: for a state, the role that applied it: \"a creature grappled by you\" is {has: \"condition:grappled\", source: \"self\"}. In a choice filter, `candidate` is the option being considered."
             },
             {
               "type": "object",
@@ -25221,7 +25221,7 @@
       "properties": {
         "format": {
           "type": "number",
-          "const": 1
+          "const": 2
         },
         "id": {
           "type": "string",
@@ -25387,8 +25387,8 @@
           "additionalProperties": false,
           "description": "Hit points left. A higher maximum doesn't heal; a lower one caps them"
         },
-        "spent": {
-          "$ref": "#/$defs/Spent"
+        "pools": {
+          "$ref": "#/$defs/Pools"
         },
         "states": {
           "type": "array",
@@ -25449,47 +25449,11 @@
         "held": {
           "type": "boolean"
         },
-        "attuned": {
-          "type": "boolean"
-        },
         "chosen": {
           "$ref": "#/$defs/Picks"
         },
-        "spent": {
-          "$ref": "#/$defs/Spent"
-        },
-        "holds": {
-          "type": "object",
-          "patternProperties": {
-            "^[a-z0-9][a-z0-9-]*$": {
-              "type": "array",
-              "items": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "object",
-                    "required": [
-                      "id"
-                    ],
-                    "properties": {
-                      "id": {
-                        "type": "string"
-                      },
-                      "amount": {
-                        "type": "number",
-                        "minimum": 0
-                      }
-                    },
-                    "additionalProperties": false
-                  }
-                ]
-              }
-            }
-          },
-          "additionalProperties": false,
-          "description": "What each of its pools holds, by the pool's key: the spells in a spellbook, the spells stored in a Ring of Spell Storing. An entry with an `amount` takes up that much of the pool (the slot level a stored spell was cast with)"
+        "pools": {
+          "$ref": "#/$defs/Pools"
         },
         "contents": {
           "type": "array",
@@ -25499,7 +25463,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "An item carried: its own picks and spent charges, what its pools hold, and what is inside it"
+      "description": "An item carried: its own picks, the state of its own pools (its charges spent, a spellbook's spells), and what is inside it"
     },
     "Picks": {
       "type": "object",
@@ -25553,16 +25517,50 @@
       "minProperties": 1,
       "description": "Picks by the id of the entity offering the choice, then the choice's key"
     },
-    "Spent": {
+    "Pools": {
       "type": "object",
       "patternProperties": {
         "^[a-z0-9][a-z0-9-]*$": {
-          "type": "integer",
-          "minimum": 0
+          "type": "object",
+          "properties": {
+            "spent": {
+              "type": "integer",
+              "description": "Units spent. What is left is worked out: the maximum less this, and less what it stores. Below 0 the pool is past its maximum, as a spell slot Font of Magic creates leaves it, until it next recovers in full"
+            },
+            "stored": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "id"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "amount": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "description": "What the pool holds: the items attuned, the spells in a spellbook, the spells stored in a Ring of Spell Storing. Each takes up 1 of the pool, or an entry's `amount` (the slot level a stored spell was cast with)"
+            }
+          },
+          "additionalProperties": false,
+          "description": "One pool's saved state"
         }
       },
       "additionalProperties": false,
-      "description": "Units spent from each pool, by its key. What is left is worked out: the maximum minus this"
+      "description": "The state of each pool, by its key: what it has spent and what it stores. A pool that has neither is left out"
     },
     "Computed": {
       "anyOf": [

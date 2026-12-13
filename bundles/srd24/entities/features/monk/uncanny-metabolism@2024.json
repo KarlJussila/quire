@@ -39,7 +39,7 @@
         {
           "pool": {
             "resource": "focus-points",
-            "add": "spent.focus-points"
+            "add": "pools.focus-points.spent"
           },
           "to": "self"
         },

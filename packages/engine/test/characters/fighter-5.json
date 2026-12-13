@@ -1,8 +1,11 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "2b0e7b27-237b-43be-ce15-2fab2ec2a2e6",
   "name": "Kara Ironstep",
-  "bundles": ["core",  "srd24"],
+  "bundles": [
+    "core",
+    "srd24"
+  ],
   "chosen": {
     "rule:languages@2024": {
       "languages": [

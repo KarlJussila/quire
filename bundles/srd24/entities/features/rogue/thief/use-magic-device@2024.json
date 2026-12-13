@@ -31,8 +31,12 @@
     {
       "type": "change",
       "set": {
-        "attunementSlots": {
-          "$add": 1
+        "pools": {
+          "attunement": {
+            "max": {
+              "$add": 1
+            }
+          }
         }
       }
     }

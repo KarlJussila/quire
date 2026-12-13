@@ -39,7 +39,7 @@
         {
           "pool": {
             "resource": "rage",
-            "add": "spent.rage"
+            "add": "pools.rage.spent"
           },
           "to": "self"
         }

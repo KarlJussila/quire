@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "4504eb6c-1858-4ec1-bfdd-1cf2e8267c88",
   "name": "Wren Halloran",
   "bundles": [
@@ -111,12 +111,18 @@
     },
     {
       "item": "item:mariners-scimitar",
-      "held": true,
-      "attuned": true
+      "held": true
     }
   ],
   "hp": {
     "current": 44,
     "temp": 0
+  },
+  "pools": {
+    "attunement": {
+      "stored": [
+        "item:mariners-scimitar"
+      ]
+    }
   }
 }

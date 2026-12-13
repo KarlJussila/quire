@@ -98,7 +98,7 @@ test('each source of spellcasting gets its save DC and attack bonus from its abi
 })
 
 test('pools have a maximum from their rule and what is left after what was spent', () => {
-  const spent = workOut(load(ilsa.bundles as string[]), { ...ilsa, spent: { 'second-wind': 1 } })
+  const spent = workOut(load(ilsa.bundles as string[]), { ...ilsa, pools: { 'second-wind': { spent: 1 } } })
   assert.equal(spent.read('pools.second-wind.max'), 2) // Fighter 1
   assert.equal(spent.read('pools.second-wind.current'), 1)
   assert.equal(out.read('pools.second-wind.current'), 2)
@@ -140,7 +140,7 @@ test('a weapon gives one attack by rule, which its kind and properties change; a
     abilities: { 'ability:str': 14, 'ability:dex': 16, 'ability:con': 10, 'ability:int': 10, 'ability:wis': 10, 'ability:cha': 10 },
     classes: {}, hp: { current: 1, temp: 0 },
     inventory: [
-      { item: 'item:wand-of-magic-missiles@2024', held: true, spent: { charges: 3 } },
+      { item: 'item:wand-of-magic-missiles@2024', held: true, pools: { charges: { spent: 3 } } },
       { item: 'item:weapon-1', chosen: { 'item:weapon-1': { base: 'item:longsword@2024' } }, held: true },
       { item: 'item:dagger@2024' },
     ] } as unknown as Character
@@ -225,7 +225,7 @@ test("a spell's attacks and saves use the numbers of what it is cast through, an
 })
 
 test('a change can name an entity: a spell\'s own values, or an activity it adds a variant of', () => {
-  const base = { format: 1, id: 'x', name: 'x', bundles: ['core', 'srd24'],
+  const base = { format: 2, id: 'x', name: 'x', bundles: ['core', 'srd24'],
     abilities: { 'ability:str': 10, 'ability:dex': 16, 'ability:con': 14, 'ability:int': 10, 'ability:wis': 16, 'ability:cha': 8 } }
   const levels = (n: number) => Array.from({ length: n }, () => ({ hp: 6 }))
   const cat = load(base.bundles)
@@ -250,7 +250,7 @@ test("a spell's zone lists its save, and a spell that adds the caster's modifier
 })
 
 test('a proficiency only on some rolls is listed on them: expertise on checks a feature names', () => {
-  const ranger = { format: 1, id: 'x', name: 'x', bundles: ['core', 'srd'], firstClass: 'class:ranger',
+  const ranger = { format: 2, id: 'x', name: 'x', bundles: ['core', 'srd'], firstClass: 'class:ranger',
     abilities: { 'ability:str': 10, 'ability:dex': 16, 'ability:con': 14, 'ability:int': 10, 'ability:wis': 16, 'ability:cha': 8 },
     classes: { 'class:ranger': [{ hp: 10, chosen: { 'feature:ranger/proficiencies': { skills: ['skill:perception', 'skill:stealth', 'skill:survival'] } } }] } } as unknown as Character
   const got = workOut(load(ranger.bundles as string[]), ranger)
@@ -365,6 +365,6 @@ test('pools list what declares them and how they come back, and a pool with a st
   // Death saves start empty: nothing spent means none marked, not three failures.
   assert.deepEqual([pool('death-save-failures')?.max, pool('death-save-failures')?.current], [3, 0])
   assert.equal(out.read('pools.death-save-failures.current'), 0)
-  const failed = workOut(load(ilsa.bundles as string[]), { ...ilsa, spent: { 'death-save-failures': 2 } })
+  const failed = workOut(load(ilsa.bundles as string[]), { ...ilsa, pools: { 'death-save-failures': { spent: 2 } } })
   assert.equal(failed.read('pools.death-save-failures.current'), 1)
 })

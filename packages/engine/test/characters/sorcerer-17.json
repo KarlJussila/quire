@@ -1,8 +1,11 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "326732ed-1ae1-4946-b465-84152385530c",
   "name": "Ilyra Ashfall",
-  "bundles": ["core",  "srd24"],
+  "bundles": [
+    "core",
+    "srd24"
+  ],
   "chosen": {
     "rule:languages@2024": {
       "languages": [

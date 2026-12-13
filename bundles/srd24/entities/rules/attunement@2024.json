@@ -15,12 +15,10 @@
   },
   "effects": [
     {
-      "type": "change",
-      "set": {
-        "attunementSlots": {
-          "$base": 3
-        }
-      }
+      "type": "resource",
+      "key": "attunement",
+      "max": 3,
+      "recover": []
     }
   ]
 }

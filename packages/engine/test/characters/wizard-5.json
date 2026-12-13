@@ -1,8 +1,11 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "de30a923-e71e-48b7-90aa-e3795f9188ba",
   "name": "Orin Vale",
-  "bundles": ["core",  "srd24"],
+  "bundles": [
+    "core",
+    "srd24"
+  ],
   "chosen": {
     "rule:languages@2024": {
       "languages": [
@@ -121,26 +124,28 @@
     },
     {
       "item": "item:spellbook@2024",
-      "holds": {
-        "spellbook": [
-          "spell:magic-missile@2024",
-          "spell:shield@2024",
-          "spell:mage-armor@2024",
-          "spell:detect-magic@2024",
-          "spell:find-familiar@2024",
-          "spell:sleep@2024",
-          "spell:burning-hands@2024",
-          "spell:feather-fall@2024",
-          "spell:misty-step@2024",
-          "spell:scorching-ray@2024",
-          "spell:invisibility@2024",
-          "spell:web@2024",
-          "spell:fireball@2024",
-          "spell:counterspell@2024",
-          "spell:thunderwave@2024",
-          "spell:shatter@2024",
-          "spell:lightning-bolt@2024"
-        ]
+      "pools": {
+        "spellbook": {
+          "stored": [
+            "spell:magic-missile@2024",
+            "spell:shield@2024",
+            "spell:mage-armor@2024",
+            "spell:detect-magic@2024",
+            "spell:find-familiar@2024",
+            "spell:sleep@2024",
+            "spell:burning-hands@2024",
+            "spell:feather-fall@2024",
+            "spell:misty-step@2024",
+            "spell:scorching-ray@2024",
+            "spell:invisibility@2024",
+            "spell:web@2024",
+            "spell:fireball@2024",
+            "spell:counterspell@2024",
+            "spell:thunderwave@2024",
+            "spell:shatter@2024",
+            "spell:lightning-bolt@2024"
+          ]
+        }
       }
     }
   ],

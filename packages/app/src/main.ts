@@ -2,7 +2,7 @@
 // engine, and draws it. A player's edit changes the saved character (hit points, spent pools,
 // states, inventory, currency) and the engine works it out again; nothing here decides a rule.
 
-import { assemble, workOut, withRules, preferring, readCharacter, changeItem, use, applyOutcome, carry, rollDice, setLasting, keepHp, correctPool, correctTempHp, answer, setOrigin, addLevel, levelHp, removeLevel, addItem, newCharacter, rollScore, unsaved, setLevelHp, type Catalog, type Edition, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
+import { assemble, workOut, withRules, preferring, readCharacter, changeItem, use, applyOutcome, carry, attune, endAttunement, rollDice, setLasting, keepHp, correctPool, correctTempHp, answer, setOrigin, addLevel, levelHp, removeLevel, addItem, newCharacter, rollScore, unsaved, setLevelHp, type Catalog, type Edition, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
 import { sheetOf, titled, itemsToAdd, type Sheet, type PoolView } from './sheet.ts'
 import { left, right, phoneHead, phoneBody, restDialog, fitLines, reading, esc, type Ui, type RestUi } from './page.ts'
 import { choicesOf, sourcesChoice, editionsChoice, toggleSource, type ChoicesView, type Source } from './choices.ts'
@@ -368,7 +368,7 @@ document.addEventListener('click', (e) => {
     }
     case 'attune': {
       const i = sheet.items.find((x) => x.index === Number(d.i))!
-      edit((c) => changeItem(c, Number(d.i), { attuned: i.attuned ? undefined : true }), `${i.attuned ? 'Ended attunement to' : 'Attuned to'} ${i.name}`)
+      play((c) => (i.attuned ? endAttunement : attune)(catalog, c, Number(d.i)), `${i.attuned ? 'Ended attunement to' : 'Attuned to'} ${i.name}`)
       break
     }
     case 'qty': edit((c) => changeItem(c, Number(d.i), { quantity: Number(d.n) })); break
@@ -392,7 +392,13 @@ document.addEventListener('click', (e) => {
       }, `Added ${name}`)
       break
     }
-    case 'remove': { const i = sheet.items.find((x) => x.index === Number(d.i))!; edit((c) => changeItem(c, Number(d.i), undefined), `Removed ${i.name}`); break }
+    // An item attuned is let go of first, which a cursed one refuses.
+    case 'remove': {
+      const i = sheet.items.find((x) => x.index === Number(d.i))!
+      if (i.attuned) play((c) => { const r = endAttunement(catalog, c, Number(d.i)); return { ...r, character: changeItem(r.character, Number(d.i), undefined) } }, `Removed ${i.name}`)
+      else edit((c) => changeItem(c, Number(d.i), undefined), `Removed ${i.name}`)
+      break
+    }
     case 'rest': openRest(d.id, d.k); break
     case 'restTake': takeRest(); break
     case 'restClose': closeRest(); break

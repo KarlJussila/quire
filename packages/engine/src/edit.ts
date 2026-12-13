@@ -2,7 +2,7 @@
 // character out again (design/model/character.md). These are building a character and correcting one: nothing here
 // happens in play, so no rule answers them. What happens in play (damage, a state, putting an item on) is play.ts.
 
-import { workOut, type Character, type Choice } from './character.ts'
+import { workOut, savedPool, storedTake, type Character, type Choice } from './character.ts'
 import { resolve, type Catalog } from './load.ts'
 import { CHARACTER_FORMAT } from '@quire/schema'
 import type { Roller } from './play.ts'
@@ -11,6 +11,21 @@ type O = Record<string, unknown>
 type Picked = NonNullable<Choice['picked']>
 
 const copy = (c: Character): Character => structuredClone(c)
+
+/** Writes a pool's saved state in a place (the character, or an item it carries): `spent`, `stored`, or both. One
+ *  spent from nothing and storing nothing is left out, unless `keepZero` (a pool that starts less than full, whose 0
+ *  spent says it was filled). */
+export function setPoolState(place: O, key: string, change: { spent?: number; stored?: unknown[] }, keepZero = false) {
+  const now = { ...savedPool(place, key), ...change }
+  if (now.spent === 0 && !keepZero) delete now.spent
+  if (now.spent === undefined) delete now.spent
+  if (!now.stored?.length) delete now.stored
+  const pools = { ...(place.pools as O | undefined) }
+  if (Object.keys(now).length) pools[key] = now
+  else delete pools[key]
+  if (Object.keys(pools).length) place.pools = pools
+  else delete place.pools
+}
 
 /** The place in the saved character a path names: the character itself, its species or background, a class level, a state, an item. */
 const placeAt = (c: Character, path: (string | number)[]): O => {
@@ -27,12 +42,9 @@ export function answer(c: Character, choice: Pick<Choice, 'at' | 'key' | 'needs'
     : `"${choice.key}" was answered by what gave it, and has no pick of its own`)
   const out = copy(c)
   const place = placeAt(out, choice.at.place)
-  // What an item holds is a list of ids, kept in the item: a spellbook's spells.
-  if ('holds' in choice.at) {
-    const holds = (place.holds ??= {}) as O
-    if (picked === undefined) delete holds[choice.at.holds]
-    else holds[choice.at.holds] = idsIn(picked)
-    if (!Object.keys(holds).length) delete place.holds
+  // What an item's pool stores is a list of ids, kept in the item: a spellbook's spells.
+  if ('pool' in choice.at) {
+    setPoolState(place, choice.at.pool, { stored: picked === undefined ? undefined : idsIn(picked) })
     return out
   }
   const chosen = (place.chosen ??= {}) as Record<string, Record<string, Picked>>
@@ -113,7 +125,8 @@ export function addItem(c: Character, entry: ({ item: string } | { name: string 
   return out
 }
 
-/** Changes how an inventory entry is carried (worn, held, attuned, quantity), or removes it with `undefined`. */
+/** Changes an inventory entry (how many, its picks), or removes it with `undefined`. Putting it on or away, and
+ *  attuning to it, are play's (`carry`, `attune`). */
 export function changeItem(c: Character, index: number, change: O | undefined): Character {
   const out = copy(c)
   const inventory = (out.inventory ?? []) as O[]
@@ -152,12 +165,8 @@ export function correctPool(catalog: Catalog, c: Character, key: string, current
   const p = workOut(catalog, c).pools().find((x) => x.key === key)
   if (!p || typeof p.max !== 'number') throw new Error(`the character has no pool ${key} with a maximum`)
   const out = copy(c)
-  const spent = p.max - Math.max(0, Math.min(Math.max(p.max, Number(p.current)), current))
-  const saved = { ...(out.spent as Record<string, number> | undefined) }
-  if (spent === 0 && p.start === undefined) delete saved[key]
-  else saved[key] = spent
-  if (Object.keys(saved).length) out.spent = saved
-  else delete out.spent
+  const used = p.max - Math.max(0, Math.min(Math.max(p.max, Number(p.current)), current))
+  setPoolState(out, key, { spent: used - storedTake(out, key) }, p.start !== undefined)
   return out
 }
 
@@ -182,9 +191,6 @@ export function setLevelHp(c: Character, cls: string, i: number, hp: number): Ch
 /** Leaves out what pools the table keeps track of and the saved character doesn't: what a turn's action spent. */
 export function unsaved(c: Character, keys: string[]): Character {
   const out = copy(c)
-  const spent = { ...(out.spent as Record<string, number> | undefined) }
-  for (const k of keys) delete spent[k]
-  if (Object.keys(spent).length) out.spent = spent
-  else delete out.spent
+  for (const k of keys) setPoolState(out, k, { spent: undefined })
   return out
 }

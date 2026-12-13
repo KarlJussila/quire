@@ -174,7 +174,7 @@ function olderTrigger(t: N): N {
 }
 // A change of a creature's field, or of the roll in progress, reads as the stat it names
 // ("your Strength score increases by 2"): the patch's path back to the stat the phrases know.
-const STATS: Record<string, string> = { ac: 'ac', 'hp.max': 'hp-max', attunementSlots: 'attunement-slots', weight: 'weight', age: 'age',
+const STATS: Record<string, string> = { ac: 'ac', 'hp.max': 'hp-max', 'pools.attunement.max': 'attunement-slots', weight: 'weight', age: 'age',
   carryingCapacity: 'carrying-capacity', jump: 'jump', proficiencyBonus: 'proficiency-bonus', 'spellcasting.*.dc': 'spell-save-dc',
   'spellcasting.*.attack': 'spell-attack', creatureType: 'creature-type', size: 'size', alignment: 'alignment' }
 const EVENT_STATS: Record<string, string> = { total: 'roll', die: 'die', criticalMinimum: 'critical-hit-minimum' }
@@ -681,7 +681,6 @@ export function renderer(nameOf: (id: string) => string) {
     if (field === 'cr') return `${of.poss} challenge rating`
     if (field === 'reach') return `${of.poss} reach`
     if (field === 'standings' && a) return `${of.poss} ${name(a)}`
-    if (field === 'spent' && a) return `the number of ${humanize(a)} uses ${of.you ? 'you have' : `${of.s} has`} spent`
     if (field === 'pools' && a) return b === 'current' ? `${of.poss} ${humanize(a)}` : b === 'max' ? `${of.poss} maximum ${humanize(a)}` : b === 'spent' ? `${of.poss} spent ${humanize(a)}` : `${of.poss} ${humanize(a)} (${b})`
     if (field === 'speeds' && a) return a.startsWith('{') ? `${of.poss} chosen speed` : a === 'movement-mode:walk' ? `${of.poss} speed` : `${of.poss} ${lower(a)} speed`
     if (field === 'senses' && a) return `${of.poss} ${lower(a)} range`

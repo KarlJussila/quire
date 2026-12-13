@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { load as loadDirs } from '../src/files.ts'
-import { workOut, happen, use, applyOutcome, carry, withEntity, type Character } from '../src/index.ts'
+import { workOut, happen, use, applyOutcome, carry, attune, endAttunement, withEntity, type Character } from '../src/index.ts'
 import { bundleDir } from '../scripts/bundles.ts'
 
 // Play changes a saved character as the rules' data says: a rest's recoveries and its triggered rules.
@@ -13,7 +13,7 @@ let catalog = loadDirs((ilsa.bundles as string[]).map(bundleDir))
 catalog = withEntity(catalog, 'srd24', state('state:wasting', 'Wasting', { effects: [{ type: 'change', set: { hp: { max: { $subtract: 5 } } } }] }))
 catalog = withEntity(catalog, 'srd24', state('state:withering', 'Withering', { persists: true, effects: [{ type: 'change', set: { hp: { max: { $subtract: 2 } } } }] }))
 
-const worn: Character = { ...ilsa, hp: { current: 3 }, spent: { 'second-wind': 2, 'spell-slot-1': 3, 'hit-dice-d6': 3, 'misty-step': 1 },
+const worn: Character = { ...ilsa, hp: { current: 3 }, pools: { 'second-wind': { spent: 2 }, 'spell-slot-1': { spent: 3 }, 'hit-dice-d6': { spent: 3 }, 'misty-step': { spent: 1 } },
   states: [{ state: 'condition:exhaustion@2024', level: 2 }, { state: 'state:wasting' }, { state: 'state:withering' }] }
 const pool = (c: Character, key: string) => workOut(catalog, c).pools().find((p) => p.key === key)?.current
 
@@ -42,7 +42,7 @@ test('a long rest restores hit points, pools, and Hit Dice, ends what lowers the
   assert.deepEqual(c.states, [{ state: 'condition:exhaustion@2024', level: 1 }, { state: 'state:withering' }])
   assert.equal(workOut(catalog, c).read('hp.max'), 34 - 2)
   assert.deepEqual(c.hp, { current: 32 })
-  assert.equal(c.spent, undefined)
+  assert.equal(c.pools, undefined)
   assert.equal(pool(c, 'hit-dice-d6'), 4)
   assert.deepEqual(rest.left, [])
 })
@@ -86,7 +86,7 @@ test('a ritual spends no slot, and a feat\'s spell can be cast once with its own
   const free = use(catalog, ilsa, { from: 'spell:bless@2024', activity: 'cast', pools: { 'spell-slots': 'bless' } }).character
   assert.equal(pool(free, 'bless'), 0)
   assert.equal(pool(free, 'spell-slot-1'), 4)
-  const nextTurn = { ...free, spent: { bless: 1 } }
+  const nextTurn = { ...free, pools: { bless: { spent: 1 } } }
   assert.throws(() => use(catalog, nextTurn, { from: 'spell:bless@2024', activity: 'cast', pools: { 'spell-slots': 'bless' } }), /no uses/)
   assert.equal(pool(use(catalog, nextTurn, { from: 'spell:bless@2024', activity: 'cast' }).character, 'spell-slot-1'), 3)
 })
@@ -112,9 +112,9 @@ test('Font of Magic refills a spent slot or makes one past the maximum, which a 
   const ilyra = JSON.parse(readFileSync(new URL('./characters/sorcerer-17.json', import.meta.url), 'utf8')) as Character
   const books = loadDirs((ilyra.bundles as string[]).map(bundleDir))
   const slot = (c: Character) => workOut(books, c).pools().find((p) => p.key === 'spell-slot-3')!
-  const full = { ...ilyra, spent: {} }
+  const full = { ...ilyra, pools: {} }
   const make = (c: Character) => use(books, c, { from: 'feature:sorcerer/font-of-magic@2024', activity: 'create-spell-slot-3' }).character
-  const refilled = make({ ...full, spent: { 'spell-slot-3': 1 } })
+  const refilled = make({ ...full, pools: { 'spell-slot-3': { spent: 1 } } })
   assert.equal(slot(refilled).current, slot(full).max)
   const made = make(full)
   assert.equal(slot(made).current, Number(slot(full).max) + 1)
@@ -123,10 +123,10 @@ test('Font of Magic refills a spent slot or makes one past the maximum, which a 
   // A slot of the level the player picks turns into that many points, never past their maximum.
   const points = (c: Character) => workOut(books, c).pools().find((p) => p.key === 'sorcery-points')?.current
   const convert = (c: Character) => use(books, c, { from: 'feature:sorcerer/font-of-magic@2024', activity: 'convert-spell-slot', pools: { 'spell-slots': 'spell-slot-3' } }).character
-  const converted = convert({ ...full, spent: { 'sorcery-points': 10 } })
+  const converted = convert({ ...full, pools: { 'sorcery-points': { spent: 10 } } })
   assert.equal(points(converted), 17 - 10 + 3)
   assert.equal(slot(converted).current, Number(slot(full).max) - 1)
-  assert.equal(points(convert({ ...full, spent: { 'sorcery-points': 1 } })), 17)
+  assert.equal(points(convert({ ...full, pools: { 'sorcery-points': { spent: 1 } } })), 17)
 })
 
 test("a move an activity gives is the player's, said with how far: Tactical Shift's half speed", () => {
@@ -192,4 +192,44 @@ test('using an activity makes the rules\' activity-used happen', () => {
     on: [{ event: 'event:activity-used', by: 'self', match: { spell: true } }], step: { outcomes: [{ to: 'self', tempHp: { amount: 3 } }] } }] }))
   const c = { ...ilsa, states: [{ state: 'state:eager' }] }
   assert.equal((use(eager, c, { from: 'spell:magic-missile@2024', activity: 'cast' }).character.hp as { temp?: number }).temp, 3)
+})
+
+// Attunement is a pool of items: attuning stores the item, the first copy carried is the one attuned, and the pool's
+// maximum is the most at once.
+let bonded = withEntity(charmed, 'srd24', { id: 'item:test-bond', name: 'Test Bond', source: { book: 'srd24' }, rarity: 'rarity:rare', attunement: true,
+  effects: [{ type: 'triggered', on: [{ event: 'event:attuned', subject: 'self', match: { item: 'this' } }],
+    step: { outcomes: [{ to: 'self', applyState: { state: 'state:marked' } }] } },
+  { type: 'forbid', restriction: ['restriction:end-attunement'], when: { has: 'this', match: { attuned: true } } }] })
+const carrying = { ...ilsa, inventory: ['amulet-of-health', 'amulet-of-health', 'ring-of-protection', 'cloak-of-protection', 'bracers-of-defense', 'holy-avenger']
+  .map((x) => ({ item: `item:${x}@2024`, worn: true })) }
+
+test('attuning stores the item in the attunement pool, one copy of it, up to the most the pool holds', () => {
+  const con = (c: Character) => workOut(bonded, c).read('abilities.ability:con')
+  const one = attune(bonded, carrying, 1).character
+  assert.deepEqual(one.pools, { attunement: { stored: ['item:amulet-of-health@2024'] } })
+  assert.equal(con(one), 19)
+  // The first copy carried is the one attuned, whichever was picked.
+  assert.deepEqual(workOut(bonded, one).items().filter((i) => i.attuned).map((i) => i.index), [0])
+  assert.throws(() => attune(bonded, one, 0), /attuned already/)
+  const three = attune(bonded, attune(bonded, one, 2).character, 3).character
+  assert.throws(() => attune(bonded, three, 4), /as many items as it can be \(3\)/)
+  const freed = endAttunement(bonded, three, 0).character
+  assert.notEqual(con(freed), 19)
+  assert.deepEqual(attune(bonded, freed, 4).character.pools, { attunement: { stored: ['item:ring-of-protection@2024', 'item:cloak-of-protection@2024', 'item:bracers-of-defense@2024'] } })
+  assert.throws(() => attune(bonded, carrying, 5), /Requires Attunement by a Paladin/)
+  assert.throws(() => attune(bonded, carrying, 0 + 6), /no item/)
+})
+
+test('attuning makes its rules happen, and a cursed item won\'t let go', () => {
+  const c = { ...ilsa, inventory: [{ item: 'item:test-bond' }] }
+  const on = attune(bonded, c, 0)
+  assert.deepEqual(on.character.states, [{ state: 'state:marked' }])
+  assert.throws(() => endAttunement(bonded, on.character, 0), /won't let/)
+})
+
+test('a rule can raise the most items attuned at once', () => {
+  const more = withEntity(bonded, 'srd24', state('state:attuned-more', 'Attuned More', { effects: [{ type: 'change', set: { pools: { attunement: { max: { $add: 1 } } } } }] }))
+  const c = { ...carrying, states: [{ state: 'state:attuned-more' }] }
+  const four = [0, 2, 3, 4].reduce((x, i) => attune(more, x, i).character, c as Character)
+  assert.equal(workOut(more, four).items().filter((i) => i.attuned).length, 4)
 })

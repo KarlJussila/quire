@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "4f9c2e1a-7b3d-4c5e-9f60-1a2b3c4d5e6f",
   "name": "Ilsa",
   "bundles": [
@@ -148,23 +148,25 @@
     },
     {
       "item": "item:spellbook@2024",
-      "holds": {
-        "spellbook": [
-          "spell:magic-missile@2024",
-          "spell:shield@2024",
-          "spell:mage-armor@2024",
-          "spell:detect-magic@2024",
-          "spell:find-familiar@2024",
-          "spell:sleep@2024",
-          "spell:burning-hands@2024",
-          "spell:feather-fall@2024",
-          "spell:misty-step@2024",
-          "spell:scorching-ray@2024",
-          "spell:invisibility@2024",
-          "spell:web@2024",
-          "spell:thunderwave@2024",
-          "spell:shatter@2024"
-        ]
+      "pools": {
+        "spellbook": {
+          "stored": [
+            "spell:magic-missile@2024",
+            "spell:shield@2024",
+            "spell:mage-armor@2024",
+            "spell:detect-magic@2024",
+            "spell:find-familiar@2024",
+            "spell:sleep@2024",
+            "spell:burning-hands@2024",
+            "spell:feather-fall@2024",
+            "spell:misty-step@2024",
+            "spell:scorching-ray@2024",
+            "spell:invisibility@2024",
+            "spell:web@2024",
+            "spell:thunderwave@2024",
+            "spell:shatter@2024"
+          ]
+        }
       }
     }
   ],
