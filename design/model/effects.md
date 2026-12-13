@@ -180,9 +180,18 @@ its `values`, its activities, the spell the character casts. Foe Slayer
 "set": {"values": {"damage-die": 10}}}`, and Hunter's Mark's damage die
 reads `{"value": "damage-die"}`, so it rolls d10s. With `variant`, the entity is left as it is
 and each of its activities gains the changed version beside the original:
-Empowered Strikes (2024) offers the Unarmed Strike's damage as Force. A change
-of an entity that holds only at times (a `when`) isn't applied yet; the
-engine lists it as not evaluated.
+Empowered Strikes (2024) offers the Unarmed Strike's damage as Force.
+
+A change of an entity or of items can hold only at times, with a `when`,
+but only when that test reads what the saved character settles before
+anything is worked out: what it has (`has`, with an item's `match` on how it
+is carried, and `chosen`), its classes, and `not`, `all`, and `any` of those.
+The Energy Bow's damage is Force once attuned, and a feature that changes the
+jumping rules while raging changes them only then. A `when` that reads a
+worked-out value, such as a `compare` or a `match` on the character's own
+fields, is left out, and the engine lists it as not evaluated: entities are
+changed before any value is worked out, and the values are worked out from
+the changed entities.
 
 Doing what a rule forbids anyway is different: the spell keeps its
 component, and you can provide it where the rule says you can't. That is

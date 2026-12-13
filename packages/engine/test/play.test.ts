@@ -233,3 +233,10 @@ test('a rule can raise the most items attuned at once', () => {
   const four = [0, 2, 3, 4].reduce((x, i) => attune(more, x, i).character, c as Character)
   assert.equal(workOut(more, four).items().filter((i) => i.attuned).length, 4)
 })
+
+test('an item that changes itself once attuned changes when it is attuned', () => {
+  const c = { ...ilsa, inventory: [{ item: 'item:energy-bow@2024', held: true, chosen: { 'item:energy-bow@2024': { base: 'item:longbow' } } }] }
+  const damage = (x: Character) => workOut(catalog, x).attacks().find((a) => a.name === 'Energy Bow: Attack')?.damage[0].type
+  assert.equal(damage(c), 'damage-type:piercing')
+  assert.equal(damage(attune(catalog, c, 0).character), 'damage-type:force')
+})

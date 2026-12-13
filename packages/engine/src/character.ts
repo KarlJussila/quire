@@ -307,6 +307,16 @@ const untagged = (id: string) => id.replace(/@\d{4}$/, '')
 const TIMES: Record<string, number> = { proficient: 1, expertise: 2, half: 0.5 }
 /** Whether a test turns on a roll or another event in play: "when you make a check related to your favored terrain". */
 const inPlay = (p: unknown): boolean => plain(p) && ('event' in p || [p.all, p.any].some((x) => Array.isArray(x) && x.some(inPlay)))
+/** Whether a test reads only what the character has gained and how its items are carried, which are settled before
+ *  anything is worked out: a change to another entity with this `when` can be applied while its entities are gathered. */
+const settledEarly = (p: unknown): boolean => {
+  if (!plain(p)) return false
+  if (Array.isArray(p.all) || Array.isArray(p.any)) return list(p.all ?? p.any).every(settledEarly)
+  if ('not' in p) return settledEarly(p.not)
+  if (typeof p.class === 'string') return true
+  return 'has' in p && p.source === undefined && list(p.has).every((r) => typeof r === 'string' && !r.startsWith('spell:'))
+    && Object.keys(p).every((k) => ['has', 'match', 'chosen'].includes(k))
+}
 
 /** What working out reads from a catalog over and over, kept with the catalog: the loaded entities of each kind,
  *  one version of each (the edition in use where both are loaded), and every version of each content kind but items, which a
@@ -689,11 +699,12 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   }
 
   // A change to items is applied to each carried item it fits, for this character only: Medium Armor
-  // Master's armor loses its Stealth disadvantage. One with a `when` is left out, since nothing is worked out yet.
+  // Master's armor loses its Stealth disadvantage. Its `when` can read only what is settled before anything is worked out.
   for (const h of [...gained])
     for (const effect of list(h.entity.effects)) {
       if (!plain(effect) || effect.type !== 'change' || effect.to !== undefined || !plain(effect.of) || effect.of.kind !== 'item') continue
-      if (effect.when !== undefined) { skip(h.id, 'its change to items has a `when`'); continue }
+      if (effect.when !== undefined && !settledEarly(effect.when)) { skip(h.id, 'its change to items has a `when` that reads what is worked out'); continue }
+      if (effect.when !== undefined && !test(effect.when, h)) continue
       for (const g of gained) {
         if (g.from !== 'inventory' || !g.item) continue
         try {
@@ -708,7 +719,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
 
   // A change to an entity, by its id or a filter, is applied to the entity for this character only: Foe Slayer's
   // die for Hunter's Mark, Deflect Energy widening Deflect Attacks. A spell is changed as it is cast (`castings`).
-  // A change with a `variant` adds changed activities instead (`activities`), and one with a `when` is left out.
+  // A change with a `variant` adds changed activities instead (`activities`). Its `when`, as for items, can read only
+  // what is settled: the Energy Bow's damage once attuned.
   const entityFits = (of: unknown, e: Entity, h: Gained): boolean => {
     if (of === 'this') return e.id === h.entity.id
     if (typeof of === 'string') return matches(of, e.id)
@@ -720,7 +732,10 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     for (const effect of list(h.entity.effects)) {
       if (!plain(effect) || effect.type !== 'change' || effect.to !== undefined || effect.of === undefined || effect.of === 'event') continue
       if (plain(effect.of) && (effect.of.kind === 'activity' || effect.of.kind === 'item')) continue
-      if (effect.when !== undefined && effect.variant === undefined) { skip(h.id, 'its change to an entity has a `when`'); continue }
+      if (effect.when !== undefined && effect.variant === undefined) {
+        if (!settledEarly(effect.when)) { skip(h.id, 'its change to an entity has a `when` that reads what is worked out'); continue }
+        if (!test(effect.when, h)) continue
+      }
       entityChanges.push({ h, effect })
     }
   /** An entity with every plain change the character's other entities make to it. */
