@@ -1,7 +1,8 @@
 // Changes to a saved character, each a plain edit that returns a new character. The engine then works the
-// character out again (design/model/character.md); nothing here knows the content or the rules.
+// character out again (design/model/character.md). These are building a character and correcting one: nothing here
+// happens in play, so no rule answers them. What happens in play (damage, a state, putting an item on) is play.ts.
 
-import type { Character, Choice } from './character.ts'
+import { workOut, type Character, type Choice } from './character.ts'
 import { resolve, type Catalog } from './load.ts'
 import { CHARACTER_FORMAT } from '@quire/schema'
 import type { Roller } from './play.ts'
@@ -119,5 +120,71 @@ export function changeItem(c: Character, index: number, change: O | undefined): 
   if (!inventory[index]) throw new Error(`the inventory has no entry ${index}`)
   if (change === undefined) inventory.splice(index, 1)
   else for (const [k, v] of Object.entries(change)) { if (v === undefined) delete inventory[index][k]; else inventory[index][k] = v }
+  return out
+}
+
+/** Gives the character a lasting state the table granted, a Blessing or a Charm, or takes it away: part of building
+ *  the character, so nothing answers it as it would a state put on in play. */
+export function setLasting(c: Character, state: string, on: boolean): Character {
+  const out = copy(c)
+  const states = (out.states ?? []).filter((s) => s.state !== state)
+  if (on) states.push({ state })
+  if (states.length) out.states = states
+  else delete out.states
+  return out
+}
+
+/** A build edit that raises the hit point maximum raises the hit points left with it, as gaining a level does, and
+ *  one that lowers it keeps them within it. */
+export function keepHp(catalog: Catalog, before: Character, after: Character): Character {
+  const maxOf = (x: Character) => { const m = workOut(catalog, x).read('hp.max'); return typeof m === 'number' ? m : 0 }
+  const was = maxOf(before), now = maxOf(after)
+  const out = copy(after)
+  const hp = (out.hp ?? { current: 0 }) as { current: number; temp?: number }
+  if (now > was) out.hp = { ...hp, current: hp.current + now - was }
+  else if (hp.current > now) out.hp = { ...hp, current: now }
+  return out
+}
+
+/** Corrects a pool the player says is wrong to `current` left, up to its maximum (or what it has past it). A
+ *  correction, not a use: nothing is spent or recovered, so nothing answers it. */
+export function correctPool(catalog: Catalog, c: Character, key: string, current: number): Character {
+  const p = workOut(catalog, c).pools().find((x) => x.key === key)
+  if (!p || typeof p.max !== 'number') throw new Error(`the character has no pool ${key} with a maximum`)
+  const out = copy(c)
+  const spent = p.max - Math.max(0, Math.min(Math.max(p.max, Number(p.current)), current))
+  const saved = { ...(out.spent as Record<string, number> | undefined) }
+  if (spent === 0 && p.start === undefined) delete saved[key]
+  else saved[key] = spent
+  if (Object.keys(saved).length) out.spent = saved
+  else delete out.spent
+  return out
+}
+
+/** Corrects the temporary hit points the player says the character has. Gaining them is play (`tempHp`, which keeps
+ *  the higher); this sets them lower, or clears them. */
+export function correctTempHp(c: Character, temp: number): Character {
+  const out = copy(c)
+  const hp = (out.hp ?? { current: 0 }) as { current: number; temp?: number }
+  out.hp = { current: hp.current, ...temp > 0 && { temp } }
+  return out
+}
+
+/** Sets the hit points a class level gave: the `i`th level taken in `cls`, rolled or taken as the average. */
+export function setLevelHp(c: Character, cls: string, i: number, hp: number): Character {
+  const out = copy(c)
+  const level = out.classes[cls]?.[i]
+  if (!level) throw new Error(`the character has no level ${i + 1} in ${cls}`)
+  level.hp = hp
+  return out
+}
+
+/** Leaves out what pools the table keeps track of and the saved character doesn't: what a turn's action spent. */
+export function unsaved(c: Character, keys: string[]): Character {
+  const out = copy(c)
+  const spent = { ...(out.spent as Record<string, number> | undefined) }
+  for (const k of keys) delete spent[k]
+  if (Object.keys(spent).length) out.spent = spent
+  else delete out.spent
   return out
 }

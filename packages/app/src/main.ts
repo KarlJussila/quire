@@ -2,7 +2,7 @@
 // engine, and draws it. A player's edit changes the saved character (hit points, spent pools,
 // states, inventory, currency) and the engine works it out again; nothing here decides a rule.
 
-import { assemble, workOut, withRules, preferring, readCharacter, changeItem, use, applyOutcome, rollDice, answer, setOrigin, addLevel, levelHp, removeLevel, addItem, newCharacter, rollScore, type Catalog, type Edition, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
+import { assemble, workOut, withRules, preferring, readCharacter, changeItem, use, applyOutcome, carry, rollDice, setLasting, keepHp, correctPool, correctTempHp, answer, setOrigin, addLevel, levelHp, removeLevel, addItem, newCharacter, rollScore, unsaved, setLevelHp, type Catalog, type Edition, type Character, type Bundle, type Finding, type WorkedOut, type Played } from '@quire/engine'
 import { sheetOf, titled, itemsToAdd, type Sheet, type PoolView } from './sheet.ts'
 import { left, right, phoneHead, phoneBody, restDialog, fitLines, reading, esc, type Ui, type RestUi } from './page.ts'
 import { choicesOf, sourcesChoice, editionsChoice, toggleSource, type ChoicesView, type Source } from './choices.ts'
@@ -114,26 +114,37 @@ function toast(html: string, canUndo = false) {
 }
 
 // Edits of the saved character ----------------------------------------------------------------
-const setPool = (key: string, current: number) => edit((c) => {
-  const p = sheet.slots.find((x) => x.pool.key === key)?.pool ?? [...sheet.pools, ...sheet.inspiration ? [sheet.inspiration] : [], ...sheet.spellPools, ...sheet.turn.flatMap((t) => t.activities.flatMap((a) => a.pool ?? [])), ...sheet.features.flatMap((g) => g.rows.flatMap((r) => r.pools)), ...sheet.spells.flatMap((s) => s.pool ?? [])].find((x) => x.key === key)
-  if (!p) return c
-  c.spent = { ...(c.spent as Record<string, number> | undefined), [key]: p.max - Math.max(0, Math.min(Math.max(p.max, p.current), current)) }
-  return c
-})
+// A pip tapped is the player correcting a pool, not using it: nothing answers it.
+const setPool = (key: string, current: number) => edit((c) => correctPool(catalog, c, key, current))
 type StateEntry = { state: string; level?: number }
 const states = (c: Character) => (c.states ?? []) as StateEntry[]
-const toggleState = (id: string, toast?: string) => edit((c) => {
-  const had = states(c).some((s) => s.state === id)
-  c.states = had ? states(c).filter((s) => s.state !== id) : [...states(c), { state: id }]
-  if (!c.states.length) delete c.states
-  return c
-}, toast)
-const setLevel = (id: string, n: number) => edit((c) => {
-  const rest = states(c).filter((s) => s.state !== id)
-  c.states = n > 0 ? [...rest, { state: id, level: n }] : rest
-  if (!c.states.length) delete c.states
-  return c
-})
+const stateName = (id: string) => sheet.states.find((x) => x.id === id)?.name ?? titled(id.replace(/^[^:]*:|@.*$/g, ''))
+// A state put on or taken off is play: its rules answer it (Unconscious knocks the character prone).
+const toggleState = (id: string) => {
+  const had = states(character).some((s) => s.state === id)
+  play((c) => applyOutcome(catalog, c, had ? { endState: { state: id } } : { applyState: { state: id } }), `${stateName(id)} ${had ? 'ended' : 'applied'}`)
+}
+// A level picked for a stacking state is that many levels gained or lost, each in play.
+const setLevel = (id: string, n: number) => {
+  const now = states(character).find((s) => s.state === id)?.level ?? (states(character).some((s) => s.state === id) ? 1 : 0)
+  if (n === now) return
+  play((c) => {
+    if (n < now) return applyOutcome(catalog, c, { endState: { state: id, levels: now - n } })
+    let out: Played = { character: c, offered: [], left: [] }
+    for (let i = now; i < n; i++) {
+      const next = applyOutcome(catalog, out.character, { applyState: { state: id } })
+      out = { character: next.character, offered: [...out.offered, ...next.offered], left: [...out.left, ...next.left] }
+    }
+    return out
+  }, stateName(id))
+}
+
+// Temporary hit points typed in: more than the character has is gaining them, in play; fewer is a correction.
+const setTemp = (n: number) => {
+  const said = n ? `${n} temporary hit points` : 'No temporary hit points'
+  if (n > sheet.hp.temp) play((c) => applyOutcome(catalog, c, { tempHp: { amount: n } }), said)
+  else edit((c) => correctTempHp(c, n), said)
+}
 
 // Choices: the builder's edits, each through the engine's own ----------------------------------------
 type Picked = NonNullable<Parameters<typeof answer>[2]>
@@ -164,18 +175,9 @@ function choose(k: string, v: string) {
   edit((c) => withHp(c, (x) => answer(x, ch, now)))
 }
 /** A level's hit points: when the maximum rises, so do the hit points left, as a level gained gives them. */
-const withHp = (c: Character, change: (c: Character) => Character): Character => {
-  const maxOf = (x: Character) => { const m = workOut(catalog, x).read('hp.max'); return typeof m === 'number' ? m : 0 }
-  const before = maxOf(c)
-  const next = change(c)
-  const after = maxOf(next)
-  const hp = next.hp as { current: number; temp?: number }
-  if (after > before) next.hp = { ...hp, current: hp.current + after - before }
-  else if (hp.current > after) next.hp = { ...hp, current: after }
-  return next
-}
+const withHp = (c: Character, change: (c: Character) => Character): Character => keepHp(catalog, structuredClone(c), change(c))
 const levelHpTo = (cls: string, i: number, n: number, message?: string) =>
-  edit((c) => withHp(c, (x) => { x.classes[cls][i].hp = n; return x }), message)
+  edit((c) => withHp(c, (x) => setLevelHp(x, cls, i, n)), message)
 const nameOfClass = (cls: string) => choiceList?.addable.find((x) => x.id === cls)?.name ?? titled(cls)
 function addClassLevel(cls: string) {
   const n = (character.classes[cls]?.length ?? 0) + 1
@@ -245,12 +247,7 @@ const diff = (a: Sheet, b: Sheet): Change[] => {
 }
 const changes = (a: Sheet, b: Sheet): string[] => diff(a, b).map((x) => [x.name, x.was && `${x.was} →`, x.now].filter(Boolean).join(' '))
 /** What the turn's pools spent is the table's, not the saved character's: the sheet keeps no turns. */
-const withoutTurn = (c: Character) => {
-  const spent = { ...(c.spent as Record<string, number> | undefined) }
-  for (const t of sheet.turn) delete spent[t.key]
-  if (Object.keys(spent).length) c.spent = spent; else delete c.spent
-  return c
-}
+const withoutTurn = (c: Character) => unsaved(c, sheet.turn.map((t) => t.key))
 function play(run: (c: Character) => Played, message: string): Played | undefined {
   const before = sheet
   let played: Played | undefined
@@ -366,12 +363,12 @@ document.addEventListener('click', (e) => {
     case 'equip': {
       const i = sheet.items.find((x) => x.index === Number(d.i))!
       const on = !(i.worn || i.held)
-      edit((c) => changeItem(c, Number(d.i), on ? { held: true } : { worn: undefined, held: undefined }), `${esc(i.name)} ${on ? 'equipped' : 'unequipped'}`)
+      play((c) => carry(catalog, c, Number(d.i), on ? { held: true } : { worn: false, held: false }), `${i.name} ${on ? 'equipped' : 'unequipped'}`)
       break
     }
     case 'attune': {
       const i = sheet.items.find((x) => x.index === Number(d.i))!
-      edit((c) => changeItem(c, Number(d.i), { attuned: i.attuned ? undefined : true }), `${i.attuned ? 'Ended attunement to' : 'Attuned to'} ${esc(i.name)}`)
+      edit((c) => changeItem(c, Number(d.i), { attuned: i.attuned ? undefined : true }), `${i.attuned ? 'Ended attunement to' : 'Attuned to'} ${i.name}`)
       break
     }
     case 'qty': edit((c) => changeItem(c, Number(d.i), { quantity: Number(d.n) })); break
@@ -382,7 +379,7 @@ document.addEventListener('click', (e) => {
         const inv = (c.inventory ?? []) as Record<string, unknown>[]
         const at = inv.findIndex((e) => e.item === d.id && Object.keys(e).every((k) => k === 'item' || k === 'quantity'))
         return at < 0 ? addItem(c, { item: d.id! }) : changeItem(c, at, { quantity: Number(inv[at].quantity ?? 1) + 1 })
-      }, `Added ${esc(it?.name ?? 'item')}`)
+      }, `Added ${it?.name ?? 'item'}`)
       break
     }
     case 'addNamed': {
@@ -392,10 +389,10 @@ document.addEventListener('click', (e) => {
         const inv = (c.inventory ?? []) as Record<string, unknown>[]
         const at = inv.findIndex((e) => e.name === name && Object.keys(e).every((k) => k === 'name' || k === 'quantity'))
         return at < 0 ? addItem(c, { name }) : changeItem(c, at, { quantity: Number(inv[at].quantity ?? 1) + 1 })
-      }, `Added ${esc(name)}`)
+      }, `Added ${name}`)
       break
     }
-    case 'remove': { const i = sheet.items.find((x) => x.index === Number(d.i))!; edit((c) => changeItem(c, Number(d.i), undefined), `Removed ${esc(i.name)}`); break }
+    case 'remove': { const i = sheet.items.find((x) => x.index === Number(d.i))!; edit((c) => changeItem(c, Number(d.i), undefined), `Removed ${i.name}`); break }
     case 'rest': openRest(d.id, d.k); break
     case 'restTake': takeRest(); break
     case 'restClose': closeRest(); break
@@ -403,7 +400,7 @@ document.addEventListener('click', (e) => {
     case 'use': { const a = [...sheet.turn.flatMap((t) => t.activities), ...sheet.other].find((x) => x.id === d.from && x.key === d.a); play((c) => use(catalog, c, { from: d.from!, activity: d.a!, ...d.res && d.pool && { pools: { [d.res]: d.pool } } }), a?.name ?? 'Used'); break }
     case 'cast': delete ui.open[`m:${d.from}`]; delete ui.pick[`w:${d.from}`]; play((c) => use(catalog, c, { from: d.from!, activity: d.a!, ...d.ab && { ability: d.ab }, ...d.pool && { pools: { 'spell-slots': d.pool } } }), `Cast ${d.n}`); break
     case 'choose': choose(d.k!, d.v!); break
-    case 'lasting': { const on = sheet.states.some((x) => x.id === d.v); toggleState(d.v!, `${on ? 'Removed' : 'Added'} ${esc(choiceList?.lasting[0]?.options.find((o) => o.v === d.v)?.name ?? '')}`); break }
+    case 'lasting': { const on = sheet.states.some((x) => x.id === d.v); edit((c) => setLasting(c, d.v!, !on), `${on ? 'Removed' : 'Added'} ${choiceList?.lasting[0]?.options.find((o) => o.v === d.v)?.name ?? ''}`); break }
     case 'origin': {
       const what = d.k as 'species' | 'background'
       if ((character[what] as Record<string, unknown> | undefined)?.[what] !== d.v) edit((c) => withHp(c, (x) => setOrigin(x, what, d.v)))
@@ -441,7 +438,7 @@ for (const type of ['mouseover', 'focusin']) document.addEventListener(type, (e)
 document.addEventListener('change', (e) => {
   const t = e.target as HTMLInputElement
   if (t.dataset.act === 'state') toggleState(t.dataset.id!)
-  if (t.id === 'hpTemp') { const n = Math.max(0, Math.floor(Number(t.value) || 0)); if (n !== sheet.hp.temp) play((c) => applyOutcome(catalog, { ...c, hp: { ...(c.hp as object), temp: 0 } }, { tempHp: { amount: n } }), n ? `${n} temporary hit points` : 'No temporary hit points') }
+  if (t.id === 'hpTemp') { const n = Math.max(0, Math.floor(Number(t.value) || 0)); if (n !== sheet.hp.temp) setTemp(n) }
   if (t.id === 'charName') { const name = t.value.trim(); if (name && name !== character.name) { edit((c) => { c.name = name; return c }); document.title = `${name} · Quire` } }
   if (t.dataset.score) setScore(t.dataset.score, Number(t.value))
   if (t.dataset.hp) {
@@ -461,7 +458,7 @@ document.addEventListener('submit', (e) => {
   const data = new FormData(form)
   const how = ((e as SubmitEvent).submitter as HTMLButtonElement | null)?.value ?? 'damage'
   const n = Math.max(0, Math.floor(Number(data.get(how === 'temp' ? 'temp' : 'amount')) || 0))
-  if (how === 'temp') play((c) => applyOutcome(catalog, { ...c, hp: { ...(c.hp as object), temp: 0 } }, { tempHp: { amount: n } }), n ? `${n} temporary hit points` : 'No temporary hit points')
+  if (how === 'temp') setTemp(n)
   else if (n) play((c) => applyOutcome(catalog, c, how === 'heal' ? { heal: { amount: n } } : { damage: { amount: n } }), how === 'heal' ? `Healed ${n}` : `Took ${n} damage`)
 })
 document.addEventListener('input', (e) => {

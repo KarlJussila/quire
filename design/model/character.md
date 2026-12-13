@@ -286,16 +286,23 @@ value instead.
   every pick that no longer qualifies is flagged ([choices.md](choices.md),
   "A pick that stops qualifying").
 - **Write back** only what the player decides or what happens at the
-  table: a level adds an entry to its class in `classes`, a pick answers a choice,
-  play changes hit points, spent pools, states, inventory, currency, and the
-  optional rules' entries. Each change is a plain edit that returns a new
-  character (`packages/engine/src/edit.ts`): `newCharacter`, with every
-  ability the loaded rules define at 10 and nothing else chosen;
-  `setOrigin`, which sets or clears the species or background and drops the
-  old one's picks; `answer` a choice the worked-out character offers
-  ([choices.md](choices.md), "The choices a builder reads"); `addLevel`
-  (with `levelHp` for its hit points) and `removeLevel`; `addItem`; and
-  `changeItem`.
+  table, each change through the engine and never written by a sheet itself.
+  Building or correcting the character is a plain edit that returns a new
+  character, which no rule answers (`packages/engine/src/edit.ts`):
+  `newCharacter`, with every ability the loaded rules define at 10 and
+  nothing else chosen; `setOrigin`, which sets or clears the species or
+  background and drops the old one's picks; `answer` a choice the
+  worked-out character offers ([choices.md](choices.md), "The choices a
+  builder reads"); `addLevel` (with `levelHp` for its hit points),
+  `setLevelHp`, and `removeLevel`, with `keepHp` raising the hit points left
+  when an edit raises the maximum; `addItem` and `changeItem` for what is
+  carried and how many; `setLasting` for a state the table granted for good
+  (a Blessing, a Charm); and the corrections a player makes when the sheet
+  is wrong, `correctPool` and `correctTempHp`, which spend, recover, and
+  cause nothing. `unsaved` leaves out what a turn's pools spent, which the
+  table keeps and the saved character doesn't. Everything that happens in
+  play, hit points, pools spent, states, and putting an item on or away, is
+  Play's.
 - **Play** (`packages/engine/src/play.ts`): what happens to the character
   as the game goes on, from the rules' data, so a sheet only asks for it.
   `happen(catalog, character, {event, ...fields})` answers an event about
@@ -324,10 +331,32 @@ value instead.
   and one held otherwise (Magic Initiate's) spends one in place of the slot
   when `pools` picks the spell's pool for `spell-slots`.
 
-  The outcomes play applies are `setHp`, `heal`, `tempHp`, `pool` (adding to
-  a pool or a group's pools, or spending), and `endState` (by id, or a
-  state filter, and by levels for a stacking state), each with its `when`
-  and `otherwise`. Dice are rolled by the caller's roller (`rollDice` by
+  The outcomes play applies are `setHp`, `damage` (halved, doubled, or
+  stopped by the character's defenses, and taken from temporary hit points
+  first), `heal`, `tempHp`, `pool` (adding to a pool or a group's pools, or
+  spending), `applyState` (a state by id: one the character has is left as
+  it is, unless it stacks, when it gains a level or another copy up to its
+  `maxLevel`), and `endState` (by id, or a state filter, and by levels for a
+  stacking state), each with its `when` and `otherwise`.
+  `applyOutcome(catalog, character, outcome, from?, roll?, by?)` applies one
+  a player enters: damage taken, healing, a condition put on or taken off.
+  `by: "other"` says someone else did it, so a rule about what the
+  character does itself doesn't answer it. `carry(catalog, character, index,
+  {worn?, held?})` puts on, takes up, or puts away a carried item: one that
+  comes to be worn or held from neither is equipped, and one that comes to
+  be neither is unequipped, and that event happens with the `item` and its
+  `index` in the inventory, so `{item: "this"}` answers only for the copy
+  moved.
+
+  What the rules say an outcome or an activity causes happens too: the
+  loaded rules' `emits` for an outcome at `applied` (`state-applied`,
+  `damaged`, `healed`) and for an activity at `started` (`activity-used`),
+  once its costs are paid ([triggers-and-events.md](triggers-and-events.md),
+  "Where events come from"). Play rolls no attack or save, so the moments
+  `rolled`, `resolved`, and `applying` don't happen in it. Each event runs
+  through `happen` in turn, and a state the character has ends when an event
+  its `ends` names happens. Events causing events stop eight deep, or at 64
+  from one change, and play says so. Dice are rolled by the caller's roller (`rollDice` by
   default), so a sheet shows each roll. A pool of dice spent as a cost is
   rolled as it is spent, and `"event.spent.<pool>"` reads the number
   rolled: a Hit Die's roll in the short rest's healing. Each returns the new

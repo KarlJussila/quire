@@ -164,6 +164,14 @@ pools whose `recover` it answers refill and its `triggered` effects run
 comes back with it, so a sheet offers the Hit Dice after a short rest
 without knowing the rule.
 
+Play runs these rules for what it applies to the character: an outcome's
+events at `applied` (a state put on makes `state-applied` happen, damage
+`damaged`) and an activity's at `started`. Play rolls no attack, save, or
+check, so the events of `rolled`, `resolved`, and `applying` come from the
+table. Who did it is the character unless play is told otherwise: damage a
+player enters as dealt by someone else carries `by: "other"`, and a test
+for `by: "self"` doesn't answer it.
+
 A later book hooks into old content by patching an `emits` entry onto an
 old entity or activity, or by adding its own rule whose `for` picks the old
 activities.
@@ -171,7 +179,8 @@ activities.
 **What the engine still emits itself.** The clock (`turn-start`,
 `turn-end`, `dawn`, `dusk`, `day-ended`, `time-elapsed`), movement and
 position (`moved`, `forced-move`, `leaves-reach`, `fell`, `jump-landed`,
-`seen`, `breathes`), items (`item-equipped`, `item-unequipped`,
+`seen`, `breathes`), items (`item-equipped` and `item-unequipped`, which
+play's `carry` makes happen with the item's `index` in the inventory,
 `attuned`, `extinguished`), `level-gained`, `pool-spent`, and the rolls
 outside any delivery (initiative, a check the DM calls for). Each of these
 event entries says so with `"emittedBy": "engine"`. The loader reports an

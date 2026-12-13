@@ -1,11 +1,13 @@
 // Play: what happens to a character as the game goes on. An event (a rest finishing, a turn starting) recovers
 // the pools whose `recover` answers it and runs the character's triggered rules that answer it. Using an
-// activity spends its cost, applies its outcomes to the character, and makes the events it emits happen.
-// Each returns a new saved character; the rules' data says what changes, and nothing here names a rule
-// (design/model/character.md "Play").
+// activity spends its cost, applies its outcomes to the character, and makes the events it and the rules' `emits`
+// say happen. Each returns a new saved character; the rules' data says what changes, and nothing here names a rule
+// (design/model/character.md "Play"). Every change play makes to a character goes through here, so the rules
+// about it run: a sheet never writes hit points, pools, states, or how an item is carried itself.
 
-import { workOut, type Character, type WorkedOut } from './character.ts'
+import { workOut, type Character, type Gained, type WorkedOut } from './character.ts'
 import { matches, type Catalog } from './load.ts'
+import { fitsPattern } from './patch.ts'
 
 type O = Record<string, unknown>
 const plain = (x: unknown): x is O => typeof x === 'object' && x !== null && !Array.isArray(x)
@@ -33,8 +35,16 @@ export interface Played {
   left: string[]
 }
 
-/** An event a character answers: `{event: "event:rest-finished", rest: "rest:long"}`, its fields beside its id. */
-export type Happening = { event: string } & O
+/** An event a character answers: `{event: "event:rest-finished", rest: "rest:long"}`, its fields beside its id.
+ *  `by` and `subject` say who did it and to whom when that wasn't the character itself: `"other"`. */
+export type Happening = { event: string; by?: 'self' | 'other'; subject?: 'self' | 'other' } & O
+
+/** Who did what a player enters by hand: damage someone else dealt is `"other"`. */
+export type By = 'self' | 'other'
+
+/** How deep events may cause each other, and how many one change may cause in all, before play stops and says so:
+ *  rules that keep causing each other, or keep multiplying. */
+const DEPTH = 8, EVENTS = 64
 
 /** The pools a cost or an outcome names: a pool by its key, or every pool of a group. */
 const named = (out: WorkedOut, name: string) => out.pools().filter((p) => p.key === name || p.group === name)
@@ -55,16 +65,47 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
   let worked: WorkedOut | undefined
   const out = () => (worked ??= workOut(catalog, c))
   const changed = () => { worked = undefined }
-  const nameOf = (id: string) => (out().entity(id)?.name as string | undefined) ?? id
+  const idOf = (h: string | Gained) => (typeof h === 'string' ? h : h.id)
+  const nameOf = (h: string | Gained) => (out().entity(idOf(h))?.name as string | undefined) ?? idOf(h)
 
   /** A number a rule gives, its dice rolled. */
-  const number = (v: unknown, id: string, event?: O): number | undefined => {
+  const number = (v: unknown, id: string | Gained, event?: O): number | undefined => {
     const x = typeof v === 'number' || (typeof v === 'string' && /^[\dd+\s-]+$/.test(v)) ? v : out().evaluate(v, id, event)
     if (typeof x === 'number') return x
     if (typeof x === 'string' && /^[\dd+\s-]+$/.test(x)) return roll(x)
     return undefined
   }
-  const answers = (on: unknown, id: string, event: Happening) => list(on).some((t) => out().holds(t, id, event) === true)
+  const answers = (on: unknown, id: string | Gained, event: Happening) => list(on).some((t) => out().holds(t, id, event) === true)
+
+  /** The events the loaded rules' `emits` say an outcome or an activity causes at a moment (design/model/triggers-and-events.md
+   *  "Where events come from"), with their fields: `this` (an activity's key), what it stores, and what play settled. */
+  const emitted = (kind: 'outcome' | 'activity', thing: O, at: string, settled: O, by?: By): Happening[] => {
+    const out_: Happening[] = []
+    const fits = (where: unknown): boolean | undefined => {
+      if (!plain(where)) return undefined
+      if (Array.isArray(where.all)) { const xs = where.all.map(fits); return xs.includes(false) ? false : xs.includes(undefined) ? undefined : true }
+      if (Array.isArray(where.any)) { const xs = where.any.map(fits); return xs.includes(true) ? true : xs.includes(undefined) ? undefined : false }
+      if ('not' in where) { const x = fits(where.not); return x === undefined ? undefined : !x }
+      if (plain(where.match)) return fitsPattern(thing, where.match)
+      return undefined
+    }
+    const stored = (path: string) => path.split('.').reduce<unknown>((x, k) => (plain(x) ? x[k] : undefined), thing)
+    for (const g of out().gained) for (const em of list(g.entity.emits)) {
+      if (!plain(em) || !plain(em.for) || em.for.kind !== kind || em.at !== at || typeof em.event !== 'string') continue
+      const covers = em.for.where === undefined ? true : fits(em.for.where)
+      if (covers === undefined) { left.push(`${nameOf(g)}: whether it makes ${nameOf(em.event)} happen, which the engine can't tell`); continue }
+      if (!covers || (em.when !== undefined && out().holds(em.when, g, settled) !== true)) continue
+      const fields: O = {}
+      for (const [k, v] of Object.entries(plain(em.fields) ? em.fields : {})) {
+        const x = v === 'this' ? (kind === 'activity' ? thing.key : undefined)
+          : plain(v) && typeof v.stored === 'string' ? stored(v.stored)
+          : plain(v) && typeof v.settled === 'string' ? settled[v.settled] : v
+        if (x !== undefined) fields[k] = x
+      }
+      out_.push({ event: em.event, ...fields, ...by === 'other' && { by } })
+    }
+    return out_
+  }
 
   const hp = () => {
     const max = out().read('hp.max')
@@ -99,12 +140,14 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
     return true
   }
 
-  /** Ends a state the character has, or some levels of a stacking one. */
+  /** Ends a state the character has, or some levels of a stacking one: false for what isn't a state, and 'none' when
+   *  the character has none of it. */
   const endState = (want: unknown, levels: number | undefined, id: string) => {
     const states = (c.states ?? []) as { state: string; level?: number }[]
     const ends = (s: { state: string }) => typeof want === 'string' ? matches(want, s.state) || matches(s.state, want)
       : plain(want) && want.kind === 'state' && out().fits(s.state, want.where, id) === true
     if (typeof want !== 'string' && !(plain(want) && want.kind === 'state')) return false
+    if (!states.some(ends)) return 'none'
     const kept = states.flatMap((s) => {
       if (!ends(s)) return [s]
       if (levels === undefined) return []
@@ -117,16 +160,34 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
     return true
   }
 
-  /** Applies one outcome of a rule on the entity `id` to the character, or says why it can't. */
-  const apply = (o: unknown, id: string, event?: O) => {
+  /** Gives the character a state. One it has already is refreshed, which leaves it as it is (how long it lasts is the
+   *  table's), unless it stacks: a stacking state gains a level, a separate one another copy, each up to `maxLevel`. */
+  const applyState = (want: string) => {
+    const entity = out().entity(want)
+    const id = entity?.id ?? want
+    const states = ((c.states ?? []) as { state: string; level?: number }[]).map((s) => ({ ...s }))
+    const mine = states.filter((s) => matches(id, s.state) || matches(s.state, id))
+    const most = typeof entity?.maxLevel === 'number' ? entity.maxLevel : Infinity
+    if (!mine.length) states.push({ state: id })
+    else if (entity?.stacks === 'levels') mine[0].level = Math.min((mine[0].level ?? 1) + 1, most)
+    else if (entity?.stacks === 'separate' && mine.length < most) states.push({ state: id })
+    c.states = states
+    changed()
+  }
+
+  /** Applies one outcome of a rule on the entity `id` to the character, or says why it can't. `by` is who caused it,
+   *  where that wasn't the character. */
+  const apply = (o: unknown, id: string | Gained, event?: O, by?: By) => {
     if (!plain(o)) return
     if (o.to !== 'self') return // for the target (the default) or another creature: the table plays it
     if (o.when !== undefined) {
       const holds = out().holds(o.when, id, event)
       if (holds === undefined) { left.push(`${nameOf(id)}: whether an outcome applies, which the engine can't tell`); return }
-      if (!holds) { for (const x of list(o.otherwise)) apply(x, id, event); return }
+      if (!holds) { for (const x of list(o.otherwise)) apply(x, id, event, by); return }
     }
     const say = (what: string) => left.push(`${nameOf(id)}: ${what}`)
+    /** Makes the events the rules say this outcome causes happen, once it has applied. */
+    const applied = (settled: O = {}) => { for (const e of emitted('outcome', o, 'applied', { ...event, ...settled }, by)) happen(e) }
     if ('setHp' in o) {
       const n = number(o.setHp, id, event)
       return n === undefined ? say('the hit points it sets') : setHp(n)
@@ -145,11 +206,14 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
       // Temporary hit points are lost first.
       const { current, temp } = hp()
       const absorbed = Math.min(temp, n)
-      return setHp(current - (n - absorbed), temp - absorbed)
+      setHp(current - (n - absorbed), temp - absorbed)
+      return applied({ amount: n, remaining: hp().current })
     }
     if (plain(o.heal)) {
       const n = number(o.heal.amount, id, event)
-      return n === undefined ? say('the hit points it restores') : setHp(hp().current + n)
+      if (n === undefined) return say('the hit points it restores')
+      setHp(hp().current + n)
+      return applied({ amount: n })
     }
     if (plain(o.tempHp)) {
       const n = number(o.tempHp.amount, id, event)
@@ -165,8 +229,16 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
     }
     if (plain(o.endState)) {
       const levels = o.endState.levels === undefined ? undefined : number(o.endState.levels, id, event)
-      if (!endState(o.endState.state, levels, id)) say('the state it ends')
+      const ended = endState(o.endState.state, levels, idOf(id))
+      if (!ended) return say('the state it ends')
+      if (ended !== 'none') applied()
       return
+    }
+    if (plain(o.applyState)) {
+      const st = o.applyState.state
+      if (typeof st !== 'string') return say(`${plain(st) && typeof st.name === 'string' ? st.name : 'its effect'} on you, which the sheet keeps only by id`)
+      applyState(st)
+      return applied()
     }
     // Moving is the player's to do: how far, and whether it provokes, said plainly. Tactical Shift's half speed.
     if (plain(o.move)) {
@@ -177,18 +249,26 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
     // An activity it lets the character take, which the player takes: Adrenaline Rush's Dash.
     if (Array.isArray(o.runs)) return say(`take ${o.runs.map((r) => plain(r) && typeof r.activity === 'string'
       ? (r.activity.includes(':') ? nameOf(r.activity) : r.activity.replace(/-/g, ' ')) : 'the activity').join(' and ')}`)
-    // A state on the character that play doesn't keep yet, and what the rules leave in words, said plainly.
-    if (plain(o.applyState)) {
-      const st = o.applyState.state, d = o.applyState.duration
-      const span = plain(d) && typeof d.amount === 'number' && typeof d.unit === 'string' ? ` for ${d.amount} ${d.unit}${d.amount === 1 ? '' : 's'}` : ''
-      return say(`${typeof st === 'string' ? nameOf(st) : 'its effect'} on you${span}, which the sheet doesn't track yet`)
-    }
+    // What the rules leave in words, said plainly.
     if (plain(o.prose) && typeof o.prose.text === 'string') return say(o.prose.text)
     say(`its ${Object.keys(o).filter((k) => !['to', 'key', 'when', 'otherwise', 'after'].includes(k)).join(', ')}`)
   }
 
-  /** Recovers the pools that answer an event and runs the triggered rules that do. */
+  /** Recovers the pools that answer an event and runs the triggered rules that do. What those rules cause happens in
+   *  turn, within DEPTH and EVENTS. */
+  let depth = 0, events = 0, stopped = false
+  const offered: Played['offered'] = []
   const happen = (event: Happening): Played['offered'] => {
+    if (stopped) return []
+    if (depth >= DEPTH || events >= EVENTS) {
+      stopped = true
+      left.push(`${nameOf(event.event)}: the rules it set off kept causing more, so play stopped there`)
+      return []
+    }
+    depth++; events++
+    try { return happening(event) } finally { depth-- }
+  }
+  const happening = (event: Happening): Played['offered'] => {
     const before = out()
     for (const p of before.pools()) for (const r of p.recover) {
       const id = p.from[0]
@@ -217,31 +297,55 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
       }
     }
     for (const g of before.gained) for (const eff of list(g.entity.effects)) {
-      if (!plain(eff) || eff.type !== 'triggered' || !answers(eff.on, g.id, event)) continue
-      if (eff.when !== undefined && out().holds(eff.when, g.id, event) !== true) continue
-      for (const o of list(plain(eff.step) ? eff.step.outcomes : undefined)) apply(o, g.id, event)
+      if (!plain(eff) || eff.type !== 'triggered' || !answers(eff.on, g, event)) continue
+      if (eff.when !== undefined && out().holds(eff.when, g, event) !== true) continue
+      for (const o of list(plain(eff.step) ? eff.step.outcomes : undefined)) apply(o, g, event)
     }
-    return out().activities().filter(({ from, activity }) => list(activity.when).some((t) => plain(t) && t.event !== undefined)
-      && answers(activity.when, from.id, event))
+    // A state ends when an event its `ends` names happens: an Ioun Stone stops orbiting once it is put away.
+    for (const s of (c.states ?? []) as { state: string }[]) {
+      const ends = out().entity(s.state)?.ends
+      if (ends !== undefined && answers(ends, s.state, event)) apply({ to: 'self', endState: { state: s.state } }, s.state, event)
+    }
+    const now = out().activities().filter(({ from, activity }) => list(activity.when).some((t) => plain(t) && t.event !== undefined)
+      && answers(activity.when, from, event))
       .map(({ from, activity }) => ({ from: from.id, activity: activity.key as string, ...typeof activity.name === 'string' && { name: activity.name } }))
+    for (const x of now) if (!offered.some((y) => y.from === x.from && y.activity === x.activity)) offered.push(x)
+    return now
   }
 
-  return { c, left, out, number, apply, happen, named: (name: string) => named(out(), name), hp, setHp, pool }
+  return { c, left, out, number, apply, happen, emitted, offered, changed, named: (name: string) => named(out(), name), hp, setHp, pool }
 }
 
 /** Applies one outcome to the character, as if a rule on the entity `from` gave it: the damage or healing a
- *  player enters, `{damage: {amount: 7, type: "damage-type:fire"}}` or `{heal: {amount: 5}}`. */
-export function applyOutcome(catalog: Catalog, character: Character, outcome: O, from?: string, roll: Roller = rollDice): Played {
+ *  player enters, `{damage: {amount: 7, type: "damage-type:fire"}}` or `{heal: {amount: 5}}`, or a state the player
+ *  puts on or takes off, `{applyState: {state: "condition:prone"}}` or `{endState: {state: "condition:prone"}}`. `by`
+ *  is `"other"` for what someone else did to the character, so its rules for what it does itself don't answer it. */
+export function applyOutcome(catalog: Catalog, character: Character, outcome: O, from?: string, roll: Roller = rollDice, by?: By): Played {
   const s = session(catalog, character, roll)
-  s.apply({ ...outcome, to: 'self' }, from ?? s.out().gained[0]?.id ?? '')
-  return { character: s.c, offered: [], left: s.left }
+  s.apply({ ...outcome, to: 'self' }, from ?? s.out().gained[0]?.id ?? '', undefined, by)
+  return { character: s.c, offered: s.offered, left: s.left }
 }
 
 /** What happens to a character when an event it answers happens: the pools its rules recover and its triggered rules. */
 export function happen(catalog: Catalog, character: Character, event: Happening, roll: Roller = rollDice): Played {
   const s = session(catalog, character, roll)
-  const offered = s.happen(event)
-  return { character: s.c, offered, left: s.left }
+  s.happen(event)
+  return { character: s.c, offered: s.offered, left: s.left }
+}
+
+/** Puts on, takes up, or puts away a carried item (the entry at `index` in the inventory): `worn` and `held` as given.
+ *  An item that comes to be worn or held from neither is equipped, and one that comes to be neither is unequipped,
+ *  and those events happen to the character with the item and its place in the inventory. */
+export function carry(catalog: Catalog, character: Character, index: number, how: { worn?: boolean; held?: boolean }, roll: Roller = rollDice): Played {
+  const s = session(catalog, character, roll)
+  const entry = (s.c.inventory as O[] | undefined)?.[index]
+  if (!entry) throw new Error(`the inventory has no entry ${index}`)
+  const was = !!(entry.worn || entry.held)
+  for (const k of ['worn', 'held'] as const) if (how[k] !== undefined) { if (how[k]) entry[k] = true; else delete entry[k] }
+  s.changed()
+  const now = !!(entry.worn || entry.held)
+  if (was !== now && typeof entry.item === 'string') s.happen({ event: now ? 'event:item-equipped' : 'event:item-unequipped', item: entry.item, index })
+  return { character: s.c, offered: s.offered, left: s.left }
 }
 
 /** Uses one of the character's activities: pays its cost, applies its outcomes to the character, and makes the
@@ -300,10 +404,11 @@ export function use(catalog: Catalog, character: Character, at: { from: string; 
   if (!ownSpent && (plain(activity.uses) || from.how === 'innate')) spendOwn()
   const event = { activity: at.activity, spent, ...from.id.startsWith('spell:') && { spell: from.id },
     ...from.ability !== undefined && { ability: from.ability }, ...slot !== undefined && { slot } }
-  for (const o of list(activity.outcomes)) s.apply(o, at.from, event)
-  const offered: Played['offered'] = []
+  // Its costs are paid: what the rules say using an activity causes happens, then its outcomes apply.
+  for (const e of s.emitted('activity', { ...activity, key: at.activity }, 'started', event)) s.happen(e)
+  for (const o of list(activity.outcomes)) s.apply(o, from, event)
   for (const e of list(activity.emits))
     if (plain(e) && typeof e.event === 'string' && (e.subject === undefined || e.subject === 'self'))
-      offered.push(...s.happen({ event: e.event, ...plain(e.fields) && e.fields }))
-  return { character: s.c, offered, left: s.left }
+      s.happen({ event: e.event, ...plain(e.fields) && e.fields })
+  return { character: s.c, offered: s.offered, left: s.left }
 }

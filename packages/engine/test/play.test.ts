@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { load as loadDirs } from '../src/files.ts'
-import { workOut, happen, use, applyOutcome, withEntity, type Character } from '../src/index.ts'
+import { workOut, happen, use, applyOutcome, carry, withEntity, type Character } from '../src/index.ts'
 import { bundleDir } from '../scripts/bundles.ts'
 
 // Play changes a saved character as the rules' data says: a rest's recoveries and its triggered rules.
@@ -134,4 +134,62 @@ test("a move an activity gives is the player's, said with how far: Tactical Shif
   const books = loadDirs((kara.bundles as string[]).map(bundleDir))
   const used = use(books, kara, { from: 'feature:fighter/second-wind@2024', activity: 'second-wind' }, () => 1)
   assert.deepEqual(used.left, ['Second Wind: move up to 15 ft without provoking Opportunity Attacks'])
+})
+
+// Every change play makes goes through the engine, so the rules about it run: the events an outcome causes happen.
+test('a state put on the character runs what its rules say: Unconscious knocks it prone', () => {
+  const out = applyOutcome(catalog, ilsa, { applyState: { state: 'condition:unconscious' } })
+  assert.deepEqual(out.character.states?.map((s) => s.state), ['condition:unconscious@2024', 'condition:prone@2024'])
+  const woke = applyOutcome(catalog, out.character, { endState: { state: 'condition:unconscious' } })
+  assert.deepEqual(woke.character.states?.map((s) => s.state), ['condition:prone@2024'])
+})
+
+test('a state that stacks gains a level each time, up to its most', () => {
+  let c: Character = ilsa
+  for (let i = 0; i < 7; i++) c = applyOutcome(catalog, c, { applyState: { state: 'condition:exhaustion' } }).character
+  assert.deepEqual(c.states, [{ state: 'condition:exhaustion@2024', level: 6 }])
+  // One it has already and doesn't stack is left as it is.
+  const prone = applyOutcome(catalog, applyOutcome(catalog, ilsa, { applyState: { state: 'condition:prone' } }).character, { applyState: { state: 'condition:prone' } })
+  assert.deepEqual(prone.character.states, [{ state: 'condition:prone@2024' }])
+})
+
+// A charm that marks its wearer each time it is put on, and a mark its putting away ends.
+let charmed = withEntity(catalog, 'srd24', state('state:marked', 'Marked', { stacks: 'separate',
+  ends: [{ event: 'event:item-unequipped', subject: 'self', match: { item: 'item:test-charm' } }] }))
+charmed = withEntity(charmed, 'srd24', { id: 'item:test-charm', name: 'Test Charm', source: { book: 'srd24' }, rarity: 'rarity:common',
+  effects: [{ type: 'triggered', on: [{ event: 'event:item-equipped', subject: 'self', match: { item: 'this' } }],
+    step: { outcomes: [{ to: 'self', applyState: { state: 'state:marked' } }] } }] })
+
+test('putting an item on makes its equipped rules happen for that copy only, and putting it away ends what ends with it', () => {
+  const two = { ...ilsa, inventory: [{ item: 'item:test-charm' }, { item: 'item:test-charm' }] }
+  const on = carry(charmed, two, 1, { worn: true })
+  assert.deepEqual(on.character.states, [{ state: 'state:marked' }])
+  assert.equal((on.character.inventory as { worn?: boolean }[])[1].worn, true)
+  // Already worn, taking it up in hand too equips nothing more.
+  assert.deepEqual(carry(charmed, on.character, 1, { held: true }).character.states, [{ state: 'state:marked' }])
+  const off = carry(charmed, on.character, 1, { worn: false })
+  assert.equal(off.character.states, undefined)
+  assert.equal((off.character.inventory as { worn?: boolean }[])[1].worn, undefined)
+})
+
+test('what someone else did to the character answers only the rules that say so', () => {
+  const healer = withEntity(catalog, 'srd24', state('state:spiteful', 'Spiteful', { effects: [{ type: 'triggered',
+    on: [{ event: 'event:damaged', by: 'self' }], step: { outcomes: [{ to: 'self', heal: { amount: 1 } }] } }] }))
+  const c = { ...ilsa, hp: { current: 20 }, states: [{ state: 'state:spiteful' }] }
+  assert.deepEqual(applyOutcome(healer, c, { damage: { amount: 5 } }).character.hp, { current: 16 })
+  assert.deepEqual(applyOutcome(healer, c, { damage: { amount: 5 } }, undefined, undefined, 'other').character.hp, { current: 15 })
+})
+
+test('rules that keep causing each other stop, and say so', () => {
+  const loop = withEntity(catalog, 'srd24', state('state:echo', 'Echo', { stacks: 'separate', effects: [{ type: 'triggered',
+    on: [{ event: 'event:state-applied', subject: 'self', match: { state: 'state:echo' } }], step: { outcomes: [{ to: 'self', applyState: { state: 'state:echo' } }] } }] }))
+  const out = applyOutcome(loop, ilsa, { applyState: { state: 'state:echo' } })
+  assert.ok(out.left.some((l) => /kept causing more/.test(l)), out.left.join('\n'))
+})
+
+test('using an activity makes the rules\' activity-used happen', () => {
+  const eager = withEntity(catalog, 'srd24', state('state:eager', 'Eager', { effects: [{ type: 'triggered',
+    on: [{ event: 'event:activity-used', by: 'self', match: { spell: true } }], step: { outcomes: [{ to: 'self', tempHp: { amount: 3 } }] } }] }))
+  const c = { ...ilsa, states: [{ state: 'state:eager' }] }
+  assert.equal((use(eager, c, { from: 'spell:magic-missile@2024', activity: 'cast' }).character.hp as { temp?: number }).temp, 3)
 })

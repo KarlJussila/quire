@@ -235,9 +235,10 @@ export interface WorkedOut {
   /** A value as a rule on the entity `id` reads it, in play: `event` is the event being answered or the activity
    *  being used (`spent` holds the number rolled on each pool or group its cost spent; for a spell being cast,
    *  `ability` picks the casting and `slot` is the level of the slot spent). Undefined where it can't. */
-  evaluate(v: unknown, id: string, event?: O): unknown
-  /** Whether a test on the entity `id` holds, in the same way; undefined where it can't be told. */
-  holds(p: unknown, id: string, event?: O): boolean | undefined
+  evaluate(v: unknown, id: string | Gained, event?: O): unknown
+  /** Whether a test on the entity `id` holds, in the same way; undefined where it can't be told. A carried copy of an
+   *  item is named by its `gained` entry, so a test of `this` reads that copy and not another of the same item. */
+  holds(p: unknown, id: string | Gained, event?: O): boolean | undefined
   /** Whether an entity fits a filter's `where` as a rule on the entity `holder` reads it; undefined where it can't be told. */
   fits(id: string, where: unknown, holder: string): boolean | undefined
   /** An entity as the character's other entities change it: Hunter's Mark with Foe Slayer's die. */
@@ -1157,8 +1158,14 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       if (!event) throw new Unknown('a test of what is happening in play')
       if (!list(p.event).some((e) => matches(e as string, event.event as string))) return false
       if ((p.by !== undefined && p.by !== 'self') || (p.subject !== undefined && p.subject !== 'self')) return false
+      // What happens in play says who did it and to whom when it wasn't the character: damage a player enters was dealt
+      // by someone else. Left out, it is the character's own.
+      if ((p.by === 'self' && event.by === 'other') || (p.subject === 'self' && event.subject === 'other')) return false
       return Object.entries((p.match as O | undefined) ?? {}).every(([field, pattern]) => {
         const have = event[field]
+        // `this` is the entity the rule is on: for an item, the carried copy the event is about (`index` in the inventory).
+        if (pattern === 'this') return typeof have === 'string' && (have === holder.entity.id || matches(have, holder.entity.id))
+          && (typeof event.index !== 'number' || !holder.carried || (character.inventory as O[] | undefined)?.[event.index] === holder.carried)
         // A sheet's roll says what kind of roll it is; what the die shows and what the roll answers are play.
         if (have === undefined && sheetRolls.has(event) && !sheetKnows.includes(field)) {
           if (aboutRoll) return true
@@ -2072,9 +2079,12 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
 
   /** The entity `id` as a rule on it reads things in play: a spell as it is being cast, with the ability and the
    *  slot level the casting has. */
-  const holderIn = (id: string, event?: O): Gained | undefined => {
-    const g = gained.find((x) => x.id === id || matches(id, x.id))
-      ?? castings().find((x) => (x.id === id || matches(id, x.id)) && (event?.ability === undefined || x.ability === event.ability))
+  const holderIn = (id: string | Gained, event?: O): Gained | undefined => {
+    const g = typeof id !== 'string'
+      ? gained.find((x) => x === id) ?? gained.find((x) => x.id === id.id && x.from === id.from && x.carried === id.carried)
+        ?? castings().find((x) => x.id === id.id && x.ability === id.ability)
+      : gained.find((x) => x.id === id || matches(id, x.id))
+        ?? castings().find((x) => (x.id === id || matches(id, x.id)) && (event?.ability === undefined || x.ability === event.ability))
     if (!g || !event) return g
     return { ...g, event, ...typeof event.slot === 'number' && { slot: event.slot } }
   }
