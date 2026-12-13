@@ -202,8 +202,9 @@ interface Item extends Entity {
   an item's nonmagical benefits, unless its description says otherwise, and
   many do: a curse that strikes whoever handles it, a harm to someone who
   isn't attuned, a property worded "while you hold it". So each rule that
-  needs attunement says so with `{"has": "this", "match": {"attuned": true}}` in its `when`, next to
-  any wearing or holding test (`{"has": "this", "match": {"worn": true}}`, `{"has": "this", "match": {"held": true}}`).
+  needs attunement says so with `"test:attuned"` in its `when`, next to any
+  wearing or holding test (`{"all": ["test:attuned", "test:worn"]}`; see
+  [predicates.md](predicates.md), "Named tests").
   The item's `attunement` field says only that it needs attunement and who can
   attune to it; attuning stores it in the character's attunement pool
   ([character.md](character.md), "Attunement is a pool of items").

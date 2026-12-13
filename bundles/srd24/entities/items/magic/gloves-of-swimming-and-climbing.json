@@ -18,11 +18,10 @@
       "mode": "movement-mode:climb",
       "speed": "speeds.movement-mode:walk.speed",
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "worn": true
-        }
+        "all": [
+          "test:attuned",
+          "test:worn"
+        ]
       }
     },
     {
@@ -30,11 +29,10 @@
       "mode": "movement-mode:swim",
       "speed": "speeds.movement-mode:walk.speed",
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "worn": true
-        }
+        "all": [
+          "test:attuned",
+          "test:worn"
+        ]
       }
     },
     {
@@ -56,13 +54,8 @@
               "skill": "skill:athletics"
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          },
+          "test:attuned",
+          "test:worn",
           {
             "prose": {
               "text": "climbing or swimming check",

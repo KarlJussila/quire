@@ -16,12 +16,7 @@
       "type": "speed",
       "mode": "movement-mode:swim",
       "speed": 40,
-      "when": {
-        "has": "this",
-        "match": {
-          "worn": true
-        }
-      }
+      "when": "test:worn"
     }
   ]
 }

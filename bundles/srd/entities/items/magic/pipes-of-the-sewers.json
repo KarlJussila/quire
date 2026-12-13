@@ -34,13 +34,8 @@
       "name": "Call Swarms",
       "when": {
         "all": [
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "held": true
-            }
-          },
+          "test:attuned",
+          "test:held",
           {
             "proficient": "group:wind-instrument"
           }

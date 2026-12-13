@@ -22,11 +22,10 @@
       ],
       "level": "proficient",
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "worn": true
-        }
+        "all": [
+          "test:attuned",
+          "test:worn"
+        ]
       }
     },
     {
@@ -46,13 +45,8 @@
               "roll": "roll:damage"
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          },
+          "test:attuned",
+          "test:worn",
           {
             "any": [
               {

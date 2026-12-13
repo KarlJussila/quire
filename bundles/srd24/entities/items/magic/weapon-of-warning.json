@@ -33,12 +33,7 @@
               "roll": "roll:initiative"
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true
-            }
-          }
+          "test:attuned"
         ]
       }
     }

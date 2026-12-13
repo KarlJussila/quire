@@ -28,13 +28,8 @@
               }
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          }
+          "test:attuned",
+          "test:worn"
         ]
       }
     }
@@ -45,11 +40,10 @@
       "name": "Restore Health",
       "action": "action:magic",
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "worn": true
-        }
+        "all": [
+          "test:attuned",
+          "test:worn"
+        ]
       },
       "cost": [
         {

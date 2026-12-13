@@ -33,12 +33,7 @@
       },
       "when": {
         "all": [
-          {
-            "has": "this",
-            "match": {
-              "attuned": true
-            }
-          },
+          "test:attuned",
           {
             "event": "event:roll-made",
             "by": "self",
@@ -62,12 +57,7 @@
       },
       "when": {
         "all": [
-          {
-            "has": "this",
-            "match": {
-              "attuned": true
-            }
-          },
+          "test:attuned",
           {
             "event": "event:roll-made",
             "by": "self",
@@ -91,12 +81,7 @@
           }
         }
       },
-      "when": {
-        "has": "this",
-        "match": {
-          "attuned": true
-        }
-      }
+      "when": "test:attuned"
     }
   ],
   "activities": [
@@ -104,12 +89,7 @@
       "key": "arrow-of-restraint",
       "name": "Arrow of Restraint",
       "standalone": false,
-      "when": {
-        "has": "this",
-        "match": {
-          "attuned": true
-        }
-      },
+      "when": "test:attuned",
       "range": {
         "distance": "this.weapon.range.normal",
         "long": "this.weapon.range.long"
@@ -167,11 +147,10 @@
       "name": "Arrow of Transport",
       "action": "action:magic",
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "held": true
-        }
+        "all": [
+          "test:attuned",
+          "test:held"
+        ]
       },
       "cost": [
         {
@@ -281,11 +260,10 @@
       "name": "Energy Ladder",
       "action": "action:magic",
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "held": true
-        }
+        "all": [
+          "test:attuned",
+          "test:held"
+        ]
       },
       "cost": [
         {

@@ -31,12 +31,7 @@
               "skill": "skill:sleight-of-hand"
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "worn": true
-            }
-          }
+          "test:worn"
         ]
       }
     }

@@ -27,11 +27,10 @@
         }
       },
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "worn": true
-        }
+        "all": [
+          "test:attuned",
+          "test:worn"
+        ]
       }
     },
     {
@@ -48,13 +47,8 @@
               "skill": "skill:persuasion"
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          },
+          "test:attuned",
+          "test:worn",
           {
             "creature": "target",
             "where": {
@@ -79,13 +73,8 @@
               }
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          },
+          "test:attuned",
+          "test:worn",
           {
             "not": {
               "has": "species:dwarf"
@@ -101,13 +90,8 @@
       ],
       "when": {
         "all": [
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          },
+          "test:attuned",
+          "test:worn",
           {
             "not": {
               "has": "species:dwarf"
@@ -122,13 +106,8 @@
       "range": 60,
       "when": {
         "all": [
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          },
+          "test:attuned",
+          "test:worn",
           {
             "not": {
               "has": "species:dwarf"
@@ -144,13 +123,8 @@
       ],
       "when": {
         "all": [
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          },
+          "test:attuned",
+          "test:worn",
           {
             "not": {
               "has": "species:dwarf"

@@ -56,12 +56,7 @@
     {
       "key": "coat-the-blade",
       "name": "Coat the Blade with Poison",
-      "when": {
-        "has": "this",
-        "match": {
-          "held": true
-        }
-      },
+      "when": "test:held",
       "cost": [
         {
           "resource": "bonus-action"

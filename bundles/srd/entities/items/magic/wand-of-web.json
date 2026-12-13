@@ -37,11 +37,10 @@
     {
       "key": "web",
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "held": true
-        }
+        "all": [
+          "test:attuned",
+          "test:held"
+        ]
       },
       "cost": [
         {

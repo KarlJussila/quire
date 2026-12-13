@@ -31,6 +31,25 @@ Creature atoms and paths with no `of`, role, or `creature` wrapper read the crea
 question: each candidate, in a target filter; the recipient, in an outcome's
 `when`; and `self`, in an effect's `when`.
 
+## Named tests
+
+A test written often has a name: a `test` entity, whose id stands for its
+`test` wherever a test goes. The loader puts the test in the id's place, so
+the engine and everything after it see only the written-out form, and a
+test's `this` is the entity using it. `core` names how an item is carried:
+
+| Id | Test |
+|---|---|
+| `test:attuned` | `{has: "this", match: {attuned: true}}` |
+| `test:worn` | `{has: "this", match: {worn: true}}` |
+| `test:held` | `{has: "this", match: {held: true}}` |
+| `test:wearing-armor` | `{has: "group:armor", match: {worn: true}}` |
+
+Together they combine as any tests do: attuned to this item and wearing it is
+`{all: ["test:attuned", "test:worn"]}`. A bundle can name its own, and a
+named test can use another. A name the loaded bundles don't define is an
+error, as a missing vocabulary term is.
+
 ## Event tests
 
 A test on what is happening has a trigger's shape inside a `when`. The roll

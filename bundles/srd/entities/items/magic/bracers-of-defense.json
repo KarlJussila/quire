@@ -23,20 +23,10 @@
       },
       "when": {
         "all": [
+          "test:attuned",
+          "test:worn",
           {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          },
-          {
-            "not": {
-              "has": "group:armor",
-              "match": {
-                "worn": true
-              }
-            }
+            "not": "test:wearing-armor"
           },
           {
             "not": {

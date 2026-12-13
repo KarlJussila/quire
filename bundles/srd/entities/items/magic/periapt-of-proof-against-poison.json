@@ -20,12 +20,7 @@
         "condition:poisoned",
         "damage-type:poison"
       ],
-      "when": {
-        "has": "this",
-        "match": {
-          "worn": true
-        }
-      }
+      "when": "test:worn"
     }
   ]
 }

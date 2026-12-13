@@ -39,12 +39,7 @@
               }
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true
-            }
-          }
+          "test:attuned"
         ]
       }
     },
@@ -68,12 +63,7 @@
               }
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true
-            }
-          }
+          "test:attuned"
         ]
       }
     },
@@ -81,12 +71,7 @@
       "type": "triggered",
       "when": {
         "all": [
-          {
-            "has": "this",
-            "match": {
-              "attuned": true
-            }
-          },
+          "test:attuned",
           {
             "compare": "this.pools.charges.current",
             "atLeast": 1

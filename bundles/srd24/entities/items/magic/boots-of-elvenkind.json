@@ -26,12 +26,7 @@
               "skill": "skill:stealth"
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "worn": true
-            }
-          }
+          "test:worn"
         ]
       }
     }

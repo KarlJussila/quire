@@ -18,12 +18,7 @@
     {
       "key": "pull-hood-up",
       "name": "Pull Hood Up",
-      "when": {
-        "has": "this",
-        "match": {
-          "worn": true
-        }
-      },
+      "when": "test:worn",
       "cost": [
         {
           "resource": "action"
@@ -41,12 +36,7 @@
     {
       "key": "pull-hood-down",
       "name": "Pull Hood Down",
-      "when": {
-        "has": "this",
-        "match": {
-          "worn": true
-        }
-      },
+      "when": "test:worn",
       "cost": [
         {
           "resource": "action"

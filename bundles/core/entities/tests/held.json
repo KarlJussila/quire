@@ -1,0 +1,16 @@
+{
+  "id": "test:held",
+  "name": "Held",
+  "source": {
+    "book": "core"
+  },
+  "text": {
+    "plain": "The character holds this item."
+  },
+  "test": {
+    "has": "this",
+    "match": {
+      "held": true
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "test:wearing-armor",
+  "name": "Wearing Armor",
+  "source": {
+    "book": "core"
+  },
+  "text": {
+    "plain": "The character wears armor."
+  },
+  "test": {
+    "has": "group:armor",
+    "match": {
+      "worn": true
+    }
+  }
+}

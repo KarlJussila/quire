@@ -30,12 +30,7 @@
     {
       "key": "orbit",
       "name": "Toss into Orbit",
-      "when": {
-        "has": "this",
-        "match": {
-          "attuned": true
-        }
-      },
+      "when": "test:attuned",
       "cost": [
         {
           "resource": "action"

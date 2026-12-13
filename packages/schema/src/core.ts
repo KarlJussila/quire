@@ -162,6 +162,7 @@ const TriggerProps = {
 }
 
 const PredicateDecl = Type.Union([
+  IdOf('test'), // a named test, which the loader replaces with the test it names: "test:attuned"
   Obj({ all: Type.Array(Predicate, { minItems: 1 }) }),
   Obj({ any: Type.Array(Predicate, { minItems: 1 }) }),
   Obj({ not: Predicate }),

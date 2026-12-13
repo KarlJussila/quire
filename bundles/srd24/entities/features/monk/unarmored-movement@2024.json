@@ -33,12 +33,7 @@
       "when": {
         "not": {
           "any": [
-            {
-              "has": "group:armor",
-              "match": {
-                "worn": true
-              }
-            },
+            "test:wearing-armor",
             {
               "has": "group:shield",
               "match": {

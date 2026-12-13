@@ -33,12 +33,7 @@
               ]
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true
-            }
-          },
+          "test:attuned",
           {
             "has": "this"
           }

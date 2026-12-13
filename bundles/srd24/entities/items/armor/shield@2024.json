@@ -22,12 +22,7 @@
           "$add": 2
         }
       },
-      "when": {
-        "has": "this",
-        "match": {
-          "held": true
-        }
-      }
+      "when": "test:held"
     }
   ]
 }

@@ -18,12 +18,7 @@
       "range": 60,
       "when": {
         "all": [
-          {
-            "has": "this",
-            "match": {
-              "worn": true
-            }
-          },
+          "test:worn",
           {
             "not": {
               "match": {

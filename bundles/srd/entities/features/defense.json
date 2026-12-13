@@ -23,12 +23,7 @@
           "$add": 1
         }
       },
-      "when": {
-        "has": "group:armor",
-        "match": {
-          "worn": true
-        }
-      }
+      "when": "test:wearing-armor"
     }
   ]
 }

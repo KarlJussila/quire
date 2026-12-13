@@ -1,0 +1,16 @@
+{
+  "id": "test:attuned",
+  "name": "Attuned",
+  "source": {
+    "book": "core"
+  },
+  "text": {
+    "plain": "The character is attuned to this item."
+  },
+  "test": {
+    "has": "this",
+    "match": {
+      "attuned": true
+    }
+  }
+}

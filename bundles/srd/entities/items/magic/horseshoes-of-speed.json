@@ -26,18 +26,8 @@
       },
       "when": {
         "any": [
-          {
-            "has": "this",
-            "match": {
-              "worn": true
-            }
-          },
-          {
-            "has": "this",
-            "match": {
-              "held": true
-            }
-          }
+          "test:worn",
+          "test:held"
         ]
       }
     }

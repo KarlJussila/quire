@@ -24,11 +24,10 @@
         }
       },
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "worn": true
-        }
+        "all": [
+          "test:attuned",
+          "test:worn"
+        ]
       }
     }
   ]

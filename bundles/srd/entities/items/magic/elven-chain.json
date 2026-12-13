@@ -20,12 +20,7 @@
           "$add": 1
         }
       },
-      "when": {
-        "has": "this",
-        "match": {
-          "worn": true
-        }
-      }
+      "when": "test:worn"
     },
     {
       "type": "proficiency",
@@ -33,12 +28,7 @@
         "item:chain-shirt"
       ],
       "level": "proficient",
-      "when": {
-        "has": "this",
-        "match": {
-          "worn": true
-        }
-      }
+      "when": "test:worn"
     }
   ]
 }

@@ -24,24 +24,14 @@
           "$base": "this.armor.ac"
         }
       },
-      "when": {
-        "has": "this",
-        "match": {
-          "worn": true
-        }
-      }
+      "when": "test:worn"
     },
     {
       "type": "roll-mod",
       "mode": "disadvantage",
       "when": {
         "all": [
-          {
-            "has": "this",
-            "match": {
-              "worn": true
-            }
-          },
+          "test:worn",
           {
             "compare": "this.armor.stealthDisadvantage",
             "equals": true
@@ -70,12 +60,7 @@
       },
       "when": {
         "all": [
-          {
-            "has": "this",
-            "match": {
-              "worn": true
-            }
-          },
+          "test:worn",
           {
             "compare": "this.armor.strength",
             "greaterThan": "abilities.ability:str"

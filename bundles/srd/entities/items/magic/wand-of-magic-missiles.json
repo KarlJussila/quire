@@ -30,12 +30,7 @@
   "activities": [
     {
       "key": "charge-1",
-      "when": {
-        "has": "this",
-        "match": {
-          "held": true
-        }
-      },
+      "when": "test:held",
       "cost": [
         {
           "resource": "action"
@@ -84,12 +79,7 @@
     },
     {
       "key": "charge-2",
-      "when": {
-        "has": "this",
-        "match": {
-          "held": true
-        }
-      },
+      "when": "test:held",
       "cost": [
         {
           "resource": "action"
@@ -139,12 +129,7 @@
     },
     {
       "key": "charge-3",
-      "when": {
-        "has": "this",
-        "match": {
-          "held": true
-        }
-      },
+      "when": "test:held",
       "cost": [
         {
           "resource": "action"
@@ -194,12 +179,7 @@
     },
     {
       "key": "charge-4",
-      "when": {
-        "has": "this",
-        "match": {
-          "held": true
-        }
-      },
+      "when": "test:held",
       "cost": [
         {
           "resource": "action"
@@ -249,12 +229,7 @@
     },
     {
       "key": "charge-5",
-      "when": {
-        "has": "this",
-        "match": {
-          "held": true
-        }
-      },
+      "when": "test:held",
       "cost": [
         {
           "resource": "action"
@@ -304,12 +279,7 @@
     },
     {
       "key": "charge-6",
-      "when": {
-        "has": "this",
-        "match": {
-          "held": true
-        }
-      },
+      "when": "test:held",
       "cost": [
         {
           "resource": "action"
@@ -359,12 +329,7 @@
     },
     {
       "key": "charge-7",
-      "when": {
-        "has": "this",
-        "match": {
-          "held": true
-        }
-      },
+      "when": "test:held",
       "cost": [
         {
           "resource": "action"

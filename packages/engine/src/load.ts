@@ -353,6 +353,24 @@ export function assemble(read: Bundle[], options: LoadOptions = {}, unread: Find
         entry.entity = patched
       }
 
+  // 6b. Named tests: wherever a test goes, a test's id is the test it names (design/model/predicates.md, "Named
+  // tests"), so nothing after this sees the shorthand. One naming itself, through others or directly, stays an id.
+  const named = new Map([...entries].filter(([id]) => kindOf(id) === 'test').map(([id, e]) => [id, e.entity.test]))
+  if (named.size) {
+    const TEST = /^test:[a-z0-9][a-z0-9/_+-]*$/
+    const expand = (v: unknown, within: string[]): unknown => {
+      if (typeof v === 'string' && TEST.test(v) && named.has(v) && !within.includes(v)) return expand(named.get(v), [...within, v])
+      if (Array.isArray(v)) return v.map((x) => expand(x, within))
+      if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, expand(x, within)]))
+      return v
+    }
+    for (const [id, e] of entries) {
+      const { id: own, ...rest } = e.entity
+      if (!JSON.stringify(rest).includes('"test:')) continue
+      e.entity = { id: own, ...expand(rest, kindOf(id) === 'test' ? [id] : []) as Record<string, unknown> } as Entity
+    }
+  }
+
   // 7. Optional rules' overrides
   for (const [id, e] of entries) {
     const overrides = e.entity.overrides as { target: string; set: Record<string, unknown> }[] | undefined

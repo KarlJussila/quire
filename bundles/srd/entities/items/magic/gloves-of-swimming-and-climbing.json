@@ -25,13 +25,8 @@
       },
       "when": {
         "all": [
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          },
+          "test:attuned",
+          "test:worn",
           {
             "not": {
               "match": {
@@ -55,13 +50,8 @@
       },
       "when": {
         "all": [
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          },
+          "test:attuned",
+          "test:worn",
           {
             "not": {
               "match": {
@@ -93,13 +83,8 @@
               "skill": "skill:athletics"
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          },
+          "test:attuned",
+          "test:worn",
           {
             "prose": {
               "text": "climbing or swimming check",

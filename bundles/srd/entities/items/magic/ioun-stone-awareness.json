@@ -21,12 +21,7 @@
       ],
       "when": {
         "all": [
-          {
-            "has": "this",
-            "match": {
-              "attuned": true
-            }
-          },
+          "test:attuned",
           {
             "has": "state:ioun-stone-awareness/orbiting"
           }
@@ -43,12 +38,7 @@
           "resource": "action"
         }
       ],
-      "when": {
-        "has": "this",
-        "match": {
-          "attuned": true
-        }
-      },
+      "when": "test:attuned",
       "outcomes": [
         {
           "applyState": {
@@ -68,12 +58,7 @@
       ],
       "when": {
         "all": [
-          {
-            "has": "this",
-            "match": {
-              "attuned": true
-            }
-          },
+          "test:attuned",
           {
             "has": "state:ioun-stone-awareness/orbiting"
           }

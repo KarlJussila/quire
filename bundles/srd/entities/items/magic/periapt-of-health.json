@@ -18,24 +18,14 @@
       "immune": [
         "source-type:disease"
       ],
-      "when": {
-        "has": "this",
-        "match": {
-          "worn": true
-        }
-      }
+      "when": "test:worn"
     },
     {
       "type": "suppress",
       "sourceType": [
         "source-type:disease"
       ],
-      "when": {
-        "has": "this",
-        "match": {
-          "worn": true
-        }
-      }
+      "when": "test:worn"
     }
   ]
 }

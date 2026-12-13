@@ -35,13 +35,8 @@
               }
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "held": true
-            }
-          }
+          "test:attuned",
+          "test:held"
         ]
       }
     }
@@ -67,11 +62,10 @@
         }
       },
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "held": true
-        }
+        "all": [
+          "test:attuned",
+          "test:held"
+        ]
       },
       "cost": [
         {

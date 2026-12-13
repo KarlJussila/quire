@@ -28,13 +28,8 @@
               "skill": "skill:perception"
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          },
+          "test:attuned",
+          "test:worn",
           {
             "prose": {
               "text": "sight dependent",

@@ -20,11 +20,10 @@
         "damage-type:force"
       ],
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "worn": true
-        }
+        "all": [
+          "test:attuned",
+          "test:worn"
+        ]
       }
     },
     {
@@ -33,11 +32,10 @@
         "spell:magic-missile"
       ],
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "worn": true
-        }
+        "all": [
+          "test:attuned",
+          "test:worn"
+        ]
       }
     }
   ]

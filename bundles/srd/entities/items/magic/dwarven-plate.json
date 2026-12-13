@@ -19,12 +19,7 @@
           "$add": 2
         }
       },
-      "when": {
-        "has": "this",
-        "match": {
-          "worn": true
-        }
-      }
+      "when": "test:worn"
     }
   ],
   "activities": [
@@ -63,12 +58,7 @@
           }
         }
       ],
-      "when": {
-        "has": "this",
-        "match": {
-          "worn": true
-        }
-      }
+      "when": "test:worn"
     }
   ],
   "gaps": [],

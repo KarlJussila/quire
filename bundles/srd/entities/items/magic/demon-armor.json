@@ -22,11 +22,10 @@
         }
       },
       "when": {
-        "has": "this",
-        "match": {
-          "worn": true,
-          "attuned": true
-        }
+        "all": [
+          "test:attuned",
+          "test:worn"
+        ]
       }
     },
     {
@@ -35,11 +34,10 @@
         "language:abyssal"
       ],
       "when": {
-        "has": "this",
-        "match": {
-          "worn": true,
-          "attuned": true
-        }
+        "all": [
+          "test:attuned",
+          "test:worn"
+        ]
       }
     },
     {
@@ -73,13 +71,8 @@
       },
       "when": {
         "all": [
-          {
-            "has": "this",
-            "match": {
-              "worn": true,
-              "attuned": true
-            }
-          },
+          "test:attuned",
+          "test:worn",
           {
             "prose": {
               "text": "the unarmed strike is made with your hands",
@@ -112,13 +105,8 @@
               }
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "worn": true,
-              "attuned": true
-            }
-          },
+          "test:attuned",
+          "test:worn",
           {
             "prose": {
               "text": "the unarmed strike is made with your hands",
@@ -151,13 +139,8 @@
               }
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "worn": true,
-              "attuned": true
-            }
-          },
+          "test:attuned",
+          "test:worn",
           {
             "prose": {
               "text": "the unarmed strike is made with your hands",
@@ -188,13 +171,8 @@
               }
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "worn": true,
-              "attuned": true
-            }
-          },
+          "test:attuned",
+          "test:worn",
           {
             "prose": {
               "text": "the unarmed strike is made with your hands",
@@ -212,12 +190,7 @@
       "mode": "disadvantage",
       "when": {
         "all": [
-          {
-            "has": "this",
-            "match": {
-              "worn": true
-            }
-          },
+          "test:worn",
           {
             "event": "event:roll-made",
             "by": "self",
@@ -241,12 +214,7 @@
       "mode": "disadvantage",
       "when": {
         "all": [
-          {
-            "has": "this",
-            "match": {
-              "worn": true
-            }
-          },
+          "test:worn",
           {
             "event": "event:roll-made",
             "by": "self",

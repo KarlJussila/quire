@@ -18,11 +18,10 @@
       "sense": "sense:darkvision",
       "range": 120,
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "worn": true
-        }
+        "all": [
+          "test:attuned",
+          "test:worn"
+        ]
       }
     },
     {
@@ -30,11 +29,10 @@
       "sense": "sense:truesight",
       "range": 120,
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "worn": true
-        }
+        "all": [
+          "test:attuned",
+          "test:worn"
+        ]
       }
     }
   ],

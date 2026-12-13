@@ -32,13 +32,8 @@
               }
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          }
+          "test:attuned",
+          "test:worn"
         ]
       }
     },
@@ -48,11 +43,10 @@
         "rule:extreme-cold"
       ],
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "worn": true
-        }
+        "all": [
+          "test:attuned",
+          "test:worn"
+        ]
       }
     }
   ],

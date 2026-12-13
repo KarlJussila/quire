@@ -21,12 +21,7 @@
       "when": {
         "all": [
           {
-            "not": {
-              "has": "group:armor",
-              "match": {
-                "worn": true
-              }
-            }
+            "not": "test:wearing-armor"
           },
           {
             "not": {
@@ -97,12 +92,7 @@
           {
             "all": [
               {
-                "not": {
-                  "has": "group:armor",
-                  "match": {
-                    "worn": true
-                  }
-                }
+                "not": "test:wearing-armor"
               },
               {
                 "not": {
@@ -162,12 +152,7 @@
           {
             "all": [
               {
-                "not": {
-                  "has": "group:armor",
-                  "match": {
-                    "worn": true
-                  }
-                }
+                "not": "test:wearing-armor"
               },
               {
                 "not": {
@@ -200,12 +185,7 @@
       "when": {
         "all": [
           {
-            "not": {
-              "has": "group:armor",
-              "match": {
-                "worn": true
-              }
-            }
+            "not": "test:wearing-armor"
           },
           {
             "not": {
@@ -277,12 +257,7 @@
       "when": {
         "all": [
           {
-            "not": {
-              "has": "group:armor",
-              "match": {
-                "worn": true
-              }
-            }
+            "not": "test:wearing-armor"
           },
           {
             "not": {

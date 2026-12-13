@@ -29,12 +29,7 @@
           "$add": 1
         }
       },
-      "when": {
-        "has": "this",
-        "match": {
-          "worn": true
-        }
-      }
+      "when": "test:worn"
     },
     {
       "type": "proficiency",
@@ -44,12 +39,7 @@
         }
       ],
       "level": "proficient",
-      "when": {
-        "has": "this",
-        "match": {
-          "worn": true
-        }
-      }
+      "when": "test:worn"
     }
   ]
 }

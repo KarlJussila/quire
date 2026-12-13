@@ -34,12 +34,7 @@
               }
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true
-            }
-          }
+          "test:attuned"
         ]
       }
     },
@@ -63,12 +58,7 @@
               }
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true
-            }
-          }
+          "test:attuned"
         ]
       }
     }
@@ -78,11 +68,10 @@
       "key": "speed-attack",
       "name": "Speed Attack",
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "held": true
-        }
+        "all": [
+          "test:attuned",
+          "test:held"
+        ]
       },
       "cost": [
         {

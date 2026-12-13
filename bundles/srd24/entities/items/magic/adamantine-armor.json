@@ -25,12 +25,7 @@
               "crit": true
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "worn": true
-            }
-          }
+          "test:worn"
         ]
       }
     }

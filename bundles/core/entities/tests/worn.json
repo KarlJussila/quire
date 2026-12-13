@@ -1,0 +1,16 @@
+{
+  "id": "test:worn",
+  "name": "Worn",
+  "source": {
+    "book": "core"
+  },
+  "text": {
+    "plain": "The character wears this item."
+  },
+  "test": {
+    "has": "this",
+    "match": {
+      "worn": true
+    }
+  }
+}

@@ -43,12 +43,7 @@
               }
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true
-            }
-          }
+          "test:attuned"
         ]
       }
     },
@@ -58,11 +53,10 @@
         "damage-type:fire"
       ],
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "held": true
-        }
+        "all": [
+          "test:attuned",
+          "test:held"
+        ]
       }
     },
     {
@@ -71,12 +65,7 @@
       "dim": 10,
       "when": {
         "all": [
-          {
-            "has": "this",
-            "match": {
-              "attuned": true
-            }
-          },
+          "test:attuned",
           {
             "prose": {
               "text": "in freezing temperatures",
@@ -95,11 +84,10 @@
       "key": "extinguish-flames",
       "name": "Extinguish Flames",
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "held": true
-        }
+        "all": [
+          "test:attuned",
+          "test:held"
+        ]
       },
       "trigger": {
         "event": "event:item-equipped",

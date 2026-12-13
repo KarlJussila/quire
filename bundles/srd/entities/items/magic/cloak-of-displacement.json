@@ -29,13 +29,8 @@
               "roll": "roll:attack"
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          },
+          "test:attuned",
+          "test:worn",
           {
             "not": {
               "has": "condition:incapacitated"

@@ -20,11 +20,10 @@
         "item:shortbow"
       ],
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "worn": true
-        }
+        "all": [
+          "test:attuned",
+          "test:worn"
+        ]
       }
     },
     {
@@ -47,13 +46,8 @@
               }
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          }
+          "test:attuned",
+          "test:worn"
         ]
       }
     },
@@ -77,13 +71,8 @@
               }
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          }
+          "test:attuned",
+          "test:worn"
         ]
       }
     }

@@ -42,12 +42,7 @@
       "becomes": {
         "not": {
           "any": [
-            {
-              "has": "this",
-              "match": {
-                "held": true
-              }
-            },
+            "test:held",
             {
               "has": "this"
             }

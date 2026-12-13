@@ -30,13 +30,8 @@
               "skill": "skill:perception"
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          }
+          "test:attuned",
+          "test:worn"
         ]
       }
     },
@@ -54,13 +49,8 @@
               "skill": "skill:stealth"
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          }
+          "test:attuned",
+          "test:worn"
         ]
       }
     }

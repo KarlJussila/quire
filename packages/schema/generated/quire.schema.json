@@ -9,7 +9,7 @@
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^(class|subclass|feature|feat|species|background|spell|state|condition|creature|item|vehicle|standing|rule|deity|table|ability|skill|size|damage-type|damage-qualifier|sense|movement-mode|currency|spell-school|hit-die|language|creature-type|creature-tag|alignment|group|weapon-property|weapon-mastery|tool|action|event|rest|restriction|roll|source-type|area-shape|environment|rarity|stat-block-section|plane):"
+      "pattern": "^(class|subclass|feature|feat|species|background|spell|state|condition|creature|item|vehicle|standing|rule|deity|table|test|ability|skill|size|damage-type|damage-qualifier|sense|movement-mode|currency|spell-school|hit-die|language|creature-type|creature-tag|alignment|group|weapon-property|weapon-mastery|tool|action|event|rest|restriction|roll|source-type|area-shape|environment|rarity|stat-block-section|plane):"
     }
   },
   "allOf": [
@@ -203,6 +203,18 @@
       },
       "then": {
         "$ref": "#/$defs/Table"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "id": {
+            "pattern": "^test:"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/Test"
       }
     },
     {
@@ -1366,6 +1378,9 @@
       "anyOf": [
         {
           "anyOf": [
+            {
+              "$ref": "#/$defs/Ids (test)"
+            },
             {
               "type": "object",
               "required": [
@@ -17740,6 +17755,217 @@
       "additionalProperties": false,
       "description": "A printed table: class progressions, spell slots, random tables"
     },
+    "Test": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "source",
+        "test"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(test):[a-z0-9][a-z0-9/_+-]*(@[0-9]{4})?$",
+          "description": "An id of kind test"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "book"
+              ],
+              "properties": {
+                "book": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                    },
+                    {
+                      "$ref": "#/$defs/StandIn"
+                    }
+                  ]
+                },
+                "page": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    {
+                      "$ref": "#/$defs/StandIn"
+                    }
+                  ]
+                },
+                "status": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "playtest",
+                        "legacy"
+                      ]
+                    },
+                    {
+                      "$ref": "#/$defs/StandIn"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "$ref": "#/$defs/StandIn"
+            }
+          ]
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "plain"
+              ],
+              "properties": {
+                "plain": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/$defs/StandIn"
+                    }
+                  ]
+                },
+                "formatted": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each"
+                    },
+                    {
+                      "$ref": "#/$defs/StandIn"
+                    }
+                  ]
+                },
+                "wording": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "upstream",
+                        "srd",
+                        "original"
+                      ]
+                    },
+                    {
+                      "$ref": "#/$defs/StandIn"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "$ref": "#/$defs/StandIn"
+            }
+          ]
+        },
+        "gaps": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "category",
+                      "name"
+                    ],
+                    "properties": {
+                      "when": {
+                        "$ref": "#/$defs/Predicate"
+                      },
+                      "key": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]*$",
+                        "description": "A key: lowercase letters, digits, and hyphens, such as \"second-wind\""
+                      },
+                      "category": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "$ref": "#/$defs/StandIn"
+                          }
+                        ]
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "description": "A rule the schema cannot express yet. The text still carries it."
+                  },
+                  {
+                    "$ref": "#/$defs/StandIn"
+                  }
+                ]
+              }
+            },
+            {
+              "$ref": "#/$defs/StandIn"
+            }
+          ]
+        },
+        "supersedes": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Id (any kind)"
+              }
+            },
+            {
+              "$ref": "#/$defs/StandIn"
+            }
+          ]
+        },
+        "group": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id (group)"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Id (group)"
+                  },
+                  "minItems": 1
+                }
+              ],
+              "description": "The named sets it belongs to, which choices, effects, and conditions can refer to: a longsword is a martial melee weapon, Agonizing Blast an eldritch invocation"
+            },
+            {
+              "$ref": "#/$defs/StandIn"
+            }
+          ]
+        },
+        "test": {
+          "$ref": "#/$defs/Predicate"
+        }
+      },
+      "additionalProperties": false,
+      "description": "A named test: wherever a test goes, its id stands for `test`, which the loader puts in its place. A shorthand for a test written often: \"test:attuned\" is {has: \"this\", match: {attuned: true}}"
+    },
     "Ability": {
       "type": "object",
       "required": [
@@ -26174,6 +26400,7 @@
             "rule",
             "deity",
             "table",
+            "test",
             "ability",
             "skill",
             "size",
@@ -26222,6 +26449,59 @@
         },
         {
           "$ref": "#/$defs/Filter (any kind)"
+        },
+        {
+          "$ref": "#/$defs/StandIn"
+        }
+      ]
+    },
+    "Filter (test)": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "description": "Every entity of this kind that matches `where`; what that means follows from where it stands",
+      "properties": {
+        "kind": {
+          "enum": [
+            "test"
+          ]
+        },
+        "where": {
+          "$ref": "#/$defs/Predicate"
+        }
+      }
+    },
+    "Ids (test)": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Id (test)"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Id (test)"
+          }
+        }
+      ]
+    },
+    "Id (test)": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(test):[a-z0-9][a-z0-9/_+-]*(@[0-9]{4})?$",
+          "description": "An id of kind test"
+        },
+        {
+          "$ref": "#/$defs/GroupId"
+        },
+        {
+          "$ref": "#/$defs/Pronoun"
+        },
+        {
+          "$ref": "#/$defs/Filter (test)"
         },
         {
           "$ref": "#/$defs/StandIn"

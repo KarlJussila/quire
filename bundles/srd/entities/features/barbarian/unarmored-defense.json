@@ -24,12 +24,7 @@
         }
       },
       "when": {
-        "not": {
-          "has": "group:armor",
-          "match": {
-            "worn": true
-          }
-        }
+        "not": "test:wearing-armor"
       }
     }
   ]

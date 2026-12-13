@@ -301,6 +301,10 @@ const TableDecl = entity('table', {
   })),
 }, 'A printed table: class progressions, spell slots, random tables')
 
+const TestDecl = entity('test', {
+  test: Predicate,
+}, 'A named test: wherever a test goes, its id stands for `test`, which the loader puts in its place. A shorthand for a test written often: "test:attuned" is {has: "this", match: {attuned: true}}')
+
 // Vocabulary terms ---------------------------------------------------------
 
 /** A vocabulary term: a game noun other content refers to by id. */
@@ -409,7 +413,7 @@ const PatchDecl = Obj({
 export const EntityKinds = {
   class: 'Class', subclass: 'Subclass', feature: 'Feature', feat: 'Feat', species: 'Species',
   background: 'Background', spell: 'Spell', state: 'State', condition: 'Condition', creature: 'Creature',
-  item: 'Item', vehicle: 'Vehicle', standing: 'Standing', rule: 'Rule', deity: 'Deity', table: 'Table',
+  item: 'Item', vehicle: 'Vehicle', standing: 'Standing', rule: 'Rule', deity: 'Deity', table: 'Table', test: 'Test',
   ability: 'Ability', skill: 'Skill', size: 'Size', 'damage-type': 'DamageType',
   'damage-qualifier': 'DamageQualifier', sense: 'Sense', 'movement-mode': 'MovementMode',
   currency: 'Currency', 'spell-school': 'SpellSchool', 'hit-die': 'HitDie', language: 'Language',
@@ -441,6 +445,7 @@ export const KindDecls = {
   Rule: RuleDecl,
   Deity: DeityDecl,
   Table: TableDecl,
+  Test: TestDecl,
   ...TermDecls,
   Manifest: ManifestDecl,
   PatchValue: PatchValueDecl,

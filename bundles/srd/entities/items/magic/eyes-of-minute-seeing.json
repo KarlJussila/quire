@@ -34,12 +34,7 @@
               "skill": "skill:investigation"
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "worn": true
-            }
-          },
+          "test:worn",
           {
             "prose": {
               "text": "sight dependent",

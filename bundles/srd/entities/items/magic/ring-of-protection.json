@@ -21,11 +21,10 @@
         }
       },
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "worn": true
-        }
+        "all": [
+          "test:attuned",
+          "test:worn"
+        ]
       }
     },
     {
@@ -45,13 +44,8 @@
               "roll": "roll:save"
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          }
+          "test:attuned",
+          "test:worn"
         ]
       }
     }

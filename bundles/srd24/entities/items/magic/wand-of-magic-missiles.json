@@ -30,12 +30,7 @@
     {
       "key": "charge-1",
       "action": "action:magic",
-      "when": {
-        "has": "this",
-        "match": {
-          "held": true
-        }
-      },
+      "when": "test:held",
       "cost": [
         {
           "resource": "action"
@@ -85,12 +80,7 @@
     {
       "key": "charge-2",
       "action": "action:magic",
-      "when": {
-        "has": "this",
-        "match": {
-          "held": true
-        }
-      },
+      "when": "test:held",
       "cost": [
         {
           "resource": "action"
@@ -141,12 +131,7 @@
     {
       "key": "charge-3",
       "action": "action:magic",
-      "when": {
-        "has": "this",
-        "match": {
-          "held": true
-        }
-      },
+      "when": "test:held",
       "cost": [
         {
           "resource": "action"

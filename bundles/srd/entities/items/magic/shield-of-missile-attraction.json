@@ -34,13 +34,8 @@
               }
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "held": true,
-              "attuned": true
-            }
-          }
+          "test:attuned",
+          "test:held"
         ]
       }
     },

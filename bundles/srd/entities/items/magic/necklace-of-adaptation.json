@@ -26,13 +26,8 @@
               "roll": "roll:save"
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          },
+          "test:attuned",
+          "test:worn",
           {
             "prose": {
               "text": "harmful gas or vapor",

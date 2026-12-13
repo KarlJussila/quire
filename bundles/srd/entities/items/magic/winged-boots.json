@@ -19,11 +19,10 @@
       "mode": "movement-mode:fly",
       "speed": "self.speeds.movement-mode:walk.speed",
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "worn": true
-        }
+        "all": [
+          "test:attuned",
+          "test:worn"
+        ]
       }
     }
   ]

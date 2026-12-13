@@ -15,12 +15,7 @@
   "effects": [
     {
       "type": "triggered",
-      "when": {
-        "has": "this",
-        "match": {
-          "attuned": true
-        }
-      },
+      "when": "test:attuned",
       "on": {
         "event": "event:roll-resolved",
         "by": "self",
@@ -102,11 +97,10 @@
       "bright": 20,
       "dim": 20,
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "held": true
-        }
+        "all": [
+          "test:attuned",
+          "test:held"
+        ]
       }
     }
   ],

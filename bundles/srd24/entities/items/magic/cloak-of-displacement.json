@@ -28,13 +28,8 @@
               "roll": "roll:attack"
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true,
-              "worn": true
-            }
-          },
+          "test:attuned",
+          "test:worn",
           {
             "match": {
               "speeds": {

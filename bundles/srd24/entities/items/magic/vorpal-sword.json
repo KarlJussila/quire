@@ -47,12 +47,7 @@
               }
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true
-            }
-          }
+          "test:attuned"
         ]
       }
     },
@@ -76,12 +71,7 @@
               }
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true
-            }
-          }
+          "test:attuned"
         ]
       }
     },
@@ -101,23 +91,13 @@
               }
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true
-            }
-          }
+          "test:attuned"
         ]
       }
     },
     {
       "type": "triggered",
-      "when": {
-        "has": "this",
-        "match": {
-          "attuned": true
-        }
-      },
+      "when": "test:attuned",
       "on": {
         "event": "event:roll-resolved",
         "by": "self",

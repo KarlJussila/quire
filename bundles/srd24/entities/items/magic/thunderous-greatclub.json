@@ -23,12 +23,7 @@
           }
         }
       },
-      "when": {
-        "has": "this",
-        "match": {
-          "attuned": true
-        }
-      }
+      "when": "test:attuned"
     },
     {
       "type": "damage-bonus",
@@ -46,12 +41,7 @@
               }
             }
           },
-          {
-            "has": "this",
-            "match": {
-              "attuned": true
-            }
-          },
+          "test:attuned",
           {
             "creature": "target",
             "where": {
@@ -68,11 +58,10 @@
       "name": "Clap of Thunder",
       "action": "action:magic",
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "held": true
-        }
+        "all": [
+          "test:attuned",
+          "test:held"
+        ]
       },
       "cost": [
         {
@@ -115,11 +104,10 @@
       "name": "Earthquake",
       "action": "action:magic",
       "when": {
-        "has": "this",
-        "match": {
-          "attuned": true,
-          "held": true
-        }
+        "all": [
+          "test:attuned",
+          "test:held"
+        ]
       },
       "cost": [
         {

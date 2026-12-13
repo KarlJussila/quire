@@ -96,7 +96,7 @@ includeSelf?: boolean
  * This interface was referenced by `Declarations`'s JSON-Schema
  * via the `definition` "Predicate".
  */
-export type Predicate = ({
+export type Predicate = (string | {
 /**
  * @minItems 1
  */
@@ -1653,6 +1653,7 @@ Standing?: Standing
 Rule?: Rule
 Deity?: Deity
 Table?: Table
+Test?: Test
 Ability?: Ability
 Skill?: Skill
 Size?: Size
@@ -4099,6 +4100,53 @@ cells: {
 }
 outcomes?: Outcome[]
 }[]
+}
+/**
+ * A named test: wherever a test goes, its id stands for `test`, which the loader puts in its place. A shorthand for a test written often: "test:attuned" is {has: "this", match: {attuned: true}}
+ * 
+ * This interface was referenced by `Declarations`'s JSON-Schema
+ * via the `definition` "Test".
+ */
+export interface Test {
+/**
+ * An id of kind test
+ */
+id: string
+name: string
+source: {
+book: string
+page?: number
+status?: ("playtest" | "legacy")
+}
+text?: {
+plain: string
+/**
+ * CommonMark presentation of the same text, with GitHub tables. As in MultiMarkdown, every row above the |---| line is a header row, and a cell followed straight by more pipes spans one more column for each
+ */
+formatted?: string
+wording?: ("upstream" | "srd" | "original")
+}
+/**
+ * Items: A rule the schema cannot express yet. The text still carries it.
+ */
+gaps?: {
+when?: Predicate
+/**
+ * A key: lowercase letters, digits, and hyphens, such as "second-wind"
+ */
+key?: string
+category: string
+name: string
+}[]
+/**
+ * Items: A flat id: kind:key
+ */
+supersedes?: string[]
+/**
+ * The named sets it belongs to, which choices, effects, and conditions can refer to: a longsword is a martial melee weapon, Agonizing Blast an eldritch invocation
+ */
+group?: (string | [string, ...(string)[]])
+test: Predicate
 }
 /**
  * This interface was referenced by `Declarations`'s JSON-Schema
