@@ -292,9 +292,8 @@ type CastOutcome = { cast: {
 What the book changes about the spell when it's cast this way is `set`, a
 patch on the spell in the grammar of `change` ([effects.md](effects.md)
 "Changing things"), applied to this casting only. A spell's casting is its
-`cast` activity, and its components are on the spell. The Crown of the Wrath
-Bringer's fear "has a duration of 1 minute and doesn't require
-concentration":
+`cast` activity, and its components are on the spell. An item whose Fear
+"has a duration of 1 minute and doesn't require concentration" is:
 `{"set": {"activities": {"cast": {"duration": {"$replace": {"amount": 1, "unit": "minute"}}, "concentration": {"$delete": true}}}}}`.
 No components is `{"components": {"$replace": {}}}`; only a verbal one is
 `{"components": {"$replace": {"verbal": true}}}`. `slot`, `castAt`, and

@@ -22,10 +22,9 @@ subject of an event.
 **A state on an item is written as the item's own rules are.** Its effects
 and activities join the item's while it lasts: `self` is whoever has the
 item, `this` is the item, and `source` is the creature that applied the
-state. So the item carries the change wherever it goes. Chromatic
-Infusion's weapon deals the extra damage whoever hits with it, and Enhanced
-Defense is Armor +1's effect with the artificer's level read through
-`source`:
+state. So the item carries the change wherever it goes. An infused
+weapon deals the extra damage whoever hits with it, and a ward on armor can be
+Armor +1's effect with its caster's level read through `source`:
 
 ```jsonc
 // A homebrew infusion: "the weapon deals an extra 1d4 damage of the chosen type when it hits"

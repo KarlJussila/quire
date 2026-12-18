@@ -181,8 +181,8 @@ The counterpart that changes stored fields, `change`, is in
 ## Source types
 
 Source types are about where an effect comes from, not what it does.
-"Advantage on saves against poison" covers anything a poison does. Carrion
-Crawler Mucus applies Paralyzed while Poisoned, Malice applies Blinded, and a
+"Advantage on saves against poison" covers anything a poison does. One
+creature's mucus applies Paralyzed while Poisoned, Malice applies Blinded, and a
 homebrew poison could do anything. So `source-type:` is vocabulary, and an
 activity declares its source types: every activity on a poison item carries
 `sourceTypes: ["source-type:poison"]`. Each source type's metadata also says
