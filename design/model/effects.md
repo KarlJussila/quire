@@ -183,21 +183,20 @@ and each of its activities gains the changed version beside the original:
 Empowered Strikes (2024) offers the Unarmed Strike's damage as Force.
 
 A change of an entity or of items can hold only at times, with a `when`,
-but only when that test reads what the saved character settles before
-anything is worked out: what it has (`has`, with an item's `match` on how it
-is carried, and `chosen`), its classes, and `not`, `all`, and `any` of those.
-The Energy Bow's damage is Force once attuned, and a feature that changes the
-jumping rules while raging changes them only then. A `when` that reads a
-worked-out value, such as a `compare` or a `match` on the character's own
-fields, is left out, and the engine lists it as not evaluated: entities are
-changed before any value is worked out, and the values are worked out from
-the changed entities.
+testing anything a rule can test: what the character has, its classes, or a
+worked-out value such as hit points, ability scores, speed, or AC. The Energy
+Bow's damage is Force once attuned, a feature that changes the jumping rules
+while raging changes them only then, and a weapon can change its damage type
+while its wielder is at half hit points or fewer. A change whose condition
+depends on a value it also changes holds only when that condition is already
+met without it, and one that contradicts itself (holding only when it would
+turn itself off) is left out and listed as not evaluated.
 
 Doing what a rule forbids anyway is different: the spell keeps its
 component, and you can provide it where the rule says you can't. That is
 `suppress` of the rule's effect, named by the effect's `key`. The components
-rule's three `forbid`s are keyed `verbal`, `somatic`, and `material`, so War
-Caster is `{"type": "suppress", "rule": ["rule:components"], "effects":
+rule's three `forbid`s are keyed `verbal`, `somatic`, and `material`, so a
+feat that lets you cast with your hands full is `{"type": "suppress", "rule": ["rule:components"], "effects":
 ["somatic"], "when": {"any": [{"has": "group:weapon", "match": {"held": true}}, {"has": "group:shield", "match": {"held": true}}]}}`, and Beast Spells suppresses `verbal` and `somatic`
 in Wild Shape. A state's effects are named the same way: Grappler's Fast
 Wrestler suppresses the Grappled condition's `extra-movement` on creatures

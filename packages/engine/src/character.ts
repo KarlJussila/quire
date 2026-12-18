@@ -9,7 +9,7 @@
 
 import { resolve, matches, editionOf, refTo, preferring, type Catalog, type Entity, type Edition } from './load.ts'
 import { vocabularyKinds, kindOf } from './refs.ts'
-import { fitsPattern, applyPatch, isBounds, within } from './patch.ts'
+import { fitsPattern, applyPatch, patchTouches, patchAt, isBounds, within } from './patch.ts'
 import { withRules } from './rules.ts'
 import { BOUNDS, PATH_ROOTS } from '@quire/schema'
 
@@ -286,6 +286,14 @@ export interface Equipment { id: string; items: ({ item: string; quantity: numbe
 /** Something the engine can't evaluate yet. Whatever needed it is left out and reported. */
 class Unknown extends Error {}
 
+/** Thrown when testing a change's `when` comes back to a value or a change still being worked out. Whoever started
+ *  the loop catches it and solves the changes in it together. */
+class RewriteCycle extends Error {
+  target: string
+  rewrites: string[]
+  constructor(target: string, rewrites: string[]) { super('rewrite cycle'); this.target = target; this.rewrites = rewrites }
+}
+
 interface Write {
   segs: string[]
   at?: string
@@ -300,6 +308,14 @@ interface Write {
   when: unknown
 }
 
+interface Rewrite {
+  id: number
+  h: Gained
+  effect: O
+  itemOnly: boolean
+  set: O
+}
+
 const DICE = /^\d*d\d+([+-]\d+)?$/
 const PATH = /^[a-z][A-Za-z]*(\.|$)/
 const untagged = (id: string) => id.replace(/@\d{4}$/, '')
@@ -307,16 +323,6 @@ const untagged = (id: string) => id.replace(/@\d{4}$/, '')
 const TIMES: Record<string, number> = { proficient: 1, expertise: 2, half: 0.5 }
 /** Whether a test turns on a roll or another event in play: "when you make a check related to your favored terrain". */
 const inPlay = (p: unknown): boolean => plain(p) && ('event' in p || [p.all, p.any].some((x) => Array.isArray(x) && x.some(inPlay)))
-/** Whether a test reads only what the character has gained and how its items are carried, which are settled before
- *  anything is worked out: a change to another entity with this `when` can be applied while its entities are gathered. */
-const settledEarly = (p: unknown): boolean => {
-  if (!plain(p)) return false
-  if (Array.isArray(p.all) || Array.isArray(p.any)) return list(p.all ?? p.any).every(settledEarly)
-  if ('not' in p) return settledEarly(p.not)
-  if (typeof p.class === 'string') return true
-  return 'has' in p && p.source === undefined && list(p.has).every((r) => typeof r === 'string' && !r.startsWith('spell:'))
-    && Object.keys(p).every((k) => ['has', 'match', 'chosen'].includes(k))
-}
 
 /** What working out reads from a catalog over and over, kept with the catalog: the loaded entities of each kind,
  *  one version of each (the edition in use where both are loaded), and every version of each content kind but items, which a
@@ -356,8 +362,40 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   const unevaluated: Note[] = []
   const picks: Note[] = []
   const gained: Gained[] = []
-  // The changes the character's entities make to other entities, filled in once everything is gained
+  // The changes the character's entities make to other entities, resolved lazily per field path.
+  const rewrites: Rewrite[] = []
   const entityChanges: { h: Gained; effect: O }[] = []
+  const carriedIds = new WeakMap<O, number>()
+  let nextCarriedId = 0
+  const carriedIdOf = (c: O | undefined): string => {
+    if (!c) return ''
+    let id = carriedIds.get(c)
+    if (id === undefined) carriedIds.set(c, id = nextCarriedId++)
+    return `@${id}`
+  }
+  const rawEntities = new WeakMap<Entity, Entity>()
+  const rawOf = (e: Entity): Entity => rawEntities.get(e) ?? e
+  const entityKey = (e: Entity, carried?: O) => `${rawOf(e).id}${carriedIdOf(carried)}`
+  const rawField = (e: Entity, segs: string[]): unknown => segs.reduce<unknown>((at, s) => (plain(at) ? at[s] : undefined), rawOf(e))
+  let memo = new Map<string, unknown>()
+  let reading = new Set<string>()
+  let fieldMemo = new Map<string, unknown>()
+  let readingFields = new Set<string>()
+  let rewriteMemo = new Map<string, boolean>()
+  let evaluatingRewrites = new Set<string>()
+  let rewriteOverride: Map<string, boolean> | undefined
+  const contradictoryRewrites = new Set<string>()
+  const rewriteByKey = new Map<string, { r: Rewrite; target: Entity; carried?: O }>()
+  /** Fast structural pre-filter: whether a rewrite could possibly target `(e, carried)` without evaluating `where` or `when`. */
+  const couldTarget = (r: Rewrite, e: Entity, carried?: O): boolean => {
+    const raw = rawOf(e)
+    if (r.itemOnly) return carried !== undefined && raw.id.startsWith('item:')
+    const of = r.effect.of
+    if (of === 'this') return raw.id === rawOf(r.h.entity).id && (r.h.carried === undefined || carried === r.h.carried)
+    if (typeof of === 'string') return matches(of, raw.id)
+    if (plain(of) && typeof of.kind === 'string' && of.kind !== 'activity' && of.kind !== 'item') return raw.id.startsWith(`${of.kind}:`)
+    return false
+  }
   const skip = (id: string, message: string) => {
     if (!unevaluated.some((n) => n.id === id && n.message === message)) unevaluated.push({ id, message })
   }
@@ -387,17 +425,22 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
 
   const known = lookups(catalog)
   /** The groups an entity is in, each with the groups that one is a kind of: light armor is armor. */
-  const groupsOf = (e: Entity): Set<string> => {
-    const cached = known.groups.get(e)
-    if (cached) return cached
+  const groupsOf = (e: Entity, carried?: O): Set<string> => {
+    const raw = rawOf(e)
+    const live = rawEntities.has(e) || rewrites.some((r) => couldTarget(r, raw, carried) && patchTouches(r.set, ['group']))
+    if (!live) {
+      const cached = known.groups.get(raw)
+      if (cached) return cached
+    }
     const out = new Set<string>()
     const add = (g: unknown) => {
       if (typeof g !== 'string' || out.has(g)) return
       out.add(g)
       list(resolve(catalog, g)?.entity.isA).forEach(add)
     }
-    list(e.group).forEach(add)
-    known.groups.set(e, out)
+    const group = rawEntities.has(e) ? e.group : live ? readField(raw, ['group'], carried) : raw.group
+    list(group).forEach(add)
+    if (!live) known.groups.set(raw, out)
     return out
   }
 
@@ -427,9 +470,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   }
   /** A spell with the lists the character's rules add it to: a spell a patron adds to the Warlock list is a Warlock spell for them. */
   let listing = false
-  // The rules that add spells to lists, collected once every entity is gained and changed.
-  let spellLists: { g: Gained; eff: O }[] | undefined
-  const spellListsNow = () => spellLists ?? gained.flatMap((g) => list(g.entity.effects)
+  // The rules that add spells to lists, read lazily so conditional rewrites of `effects` are seen.
+  const spellListsNow = () => gained.flatMap((g) => effectsOf(g)
     .filter((eff): eff is O => plain(eff) && eff.type === 'spell-list').map((eff) => ({ g, eff })))
   const listed = (e: Entity): Entity => {
     if (!e.id.startsWith('spell:') || listing) return e
@@ -459,15 +501,15 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   const lowers = (op: unknown): boolean => plain(op) && (op.$subtract !== undefined || op.$atMost !== undefined
     || (typeof op.$multiply === 'number' && op.$multiply < 1)
     || (typeof op.$add === 'number' && op.$add < 0) || (plain(op.$add) && typeof op.$add.times === 'number' && op.$add.times < 0))
-  const candidateFits = (e: Entity, where: unknown, holder?: Gained): boolean => {
+  const candidateFits = (e: Entity, where: unknown, holder?: Gained, carried?: O): boolean => {
     if (!plain(where)) throw new Unknown(`the filter ${JSON.stringify(where)}`)
-    if (Array.isArray(where.all)) return where.all.every((w) => candidateFits(e, w, holder))
-    if (Array.isArray(where.any)) return where.any.some((w) => candidateFits(e, w, holder))
-    if ('not' in where) return !candidateFits(e, where.not, holder)
+    if (Array.isArray(where.all)) return where.all.every((w) => candidateFits(e, w, holder, carried))
+    if (Array.isArray(where.any)) return where.any.some((w) => candidateFits(e, w, holder, carried))
+    if ('not' in where) return !candidateFits(e, where.not, holder, carried)
     // `for` a class or subclass: the group's options its `availableTo` names it in, or every one that names none.
     if ('group' in where) return list(where.group).some((g) => groupsOf(e).has(g as string))
       && (where.for === undefined || e.availableTo === undefined || list(e.availableTo).some((a) => typeof a === 'string' && list(where.for).some((f) => typeof f === 'string' && (matches(f, a) || matches(a, f)))))
-    if (plain(where.match)) return fitsPattern(listed(e), bounded(where.match, holder) as O)
+    if (plain(where.match)) return fitsEntity(e, bounded(where.match, holder) as O, carried)
     if ('is' in where && typeof where.is === 'string') return matches(where.is, e.id)
     // One of the picks of another choice: a Wizard prepares from the spells in the spellbook
     if (plain(where.is) && typeof where.is.chosen === 'string' && holder) {
@@ -481,13 +523,13 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         .some((id) => matches(id, e.id) || matches(e.id, id)))
     }
     // A state whose own changes lower one of these fields, and which general rules may end: a long rest's restoration.
-    if (Array.isArray(where.lowers)) return e.persists !== true && list(e.effects).some((eff) => plain(eff) && eff.type === 'change'
+    if (Array.isArray(where.lowers)) return e.persists !== true && list(readField(e, ['effects'], carried)).some((eff) => plain(eff) && eff.type === 'change'
       && eff.of === undefined && (where.lowers as unknown[]).some((path) => typeof path === 'string' && lowers(at(eff.set, path))))
     // What the candidate's own activities do: "a cantrip that deals damage", "one with an attack roll".
-    if ('dealsDamage' in where) return deals(e.activities, where.dealsDamage === true ? undefined : list(where.dealsDamage) as string[])
+    if ('dealsDamage' in where) return deals(readField(e, ['activities'], carried), where.dealsDamage === true ? undefined : list(where.dealsDamage) as string[])
     if (plain(where.activity) && where.activity.kind === 'activity') {
-      const self: Gained = { id: e.id, from: 'candidate', entity: e, picks: {} }
-      return list(e.activities).some((a) => plain(a) && activityFits(self, a, (where.activity as O).where, holder ?? self))
+      const self: Gained = { id: e.id, from: 'candidate', entity: e, picks: {}, ...carried && { carried } }
+      return list(readField(e, ['activities'], carried)).some((a) => plain(a) && activityFits(self, a, (where.activity as O).where, holder ?? self))
     }
     // "One you don't have yet" in a choice doesn't count what the choosing entity itself gave: a feat it was picked for.
     if (where.has === 'candidate' && holder && Object.keys(where).length === 1)
@@ -668,11 +710,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     for (const key of Object.keys(place?.chosen ?? {}))
       if (!used.get(place!)?.has(key)) picks.push({ id: key, message: 'has picks stored where the character never gained it' })
 
-  /** An entity's effects. Where it offers a choice among sets of effects, the sets that were picked. */
-  const sorted = new Map<Gained, O[]>()
-  const effectsOf = (g: Gained): O[] => {
-    const known = sorted.get(g)
-    if (known) return known
+  /** Expands an effects list: unwraps self-including zones and resolves chosen effect sets. */
+  const expandEffects = (g: Gained, raw: unknown, recordAsked = false): O[] => {
     const out: O[] = []
     const add = (effects: unknown) => {
       for (const e of list(effects)) {
@@ -688,80 +727,248 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         }
         if (e.type !== undefined || !plain(e.choose)) { out.push(e); continue }
         const answer = g.picks[e.choose.key as string]
-        asked.push({ g, choose: e.choose })
+        if (recordAsked) asked.push({ g, choose: e.choose })
         if (answer === undefined) continue
         for (const option of list(e.choose.from)) if (plain(option) && list(answer).includes(option.name as string)) add(option.of)
       }
     }
-    add(g.entity.effects)
-    sorted.set(g, out)
+    add(raw)
     return out
   }
+  const baseSorted = new Map<Gained, O[]>()
+  const baseEffectsOf = (g: Gained): O[] => {
+    const known = baseSorted.get(g)
+    if (known) return known
+    const out = expandEffects(g, rawOf(g.entity).effects, true)
+    baseSorted.set(g, out)
+    return out
+  }
+  /** An entity's effects, with any conditional rewrites of `effects` resolved lazily. */
+  const effectsOf = (g: Gained): O[] => {
+    const base = rawOf(g.entity).effects
+    const raw = readField(g.entity, ['effects'], g.carried)
+    return raw === base ? baseEffectsOf(g) : expandEffects(g, raw, false)
+  }
 
-  // A change to items is applied to each carried item it fits, for this character only: Medium Armor
-  // Master's armor loses its Stealth disadvantage. Its `when` can read only what is settled before anything is worked out.
+  // A change to an entity, by its id or a filter, or to items applies for this character only: Foe Slayer's die for
+  // Hunter's Mark, a feat's medium armor without its Stealth disadvantage. Its `when` is tested only when a
+  // field it changes is read, so it can test anything worked out. A spell is changed as it is cast (`castings`), and
+  // a change with a `variant` adds changed activities instead (`activities`).
   for (const h of [...gained])
-    for (const effect of list(h.entity.effects)) {
-      if (!plain(effect) || effect.type !== 'change' || effect.to !== undefined || !plain(effect.of) || effect.of.kind !== 'item') continue
-      if (effect.when !== undefined && !settledEarly(effect.when)) { skip(h.id, 'its change to items has a `when` that reads what is worked out'); continue }
-      if (effect.when !== undefined && !test(effect.when, h)) continue
-      for (const g of gained) {
-        if (g.from !== 'inventory' || !g.item) continue
-        try {
-          if (effect.of.where !== undefined && !candidateFits(g.item, effect.of.where, h)) continue
-          g.item = g.entity = applyPatch(g.item, effect.set as O) as Entity
-        } catch (e) {
-          if (!(e instanceof Unknown)) throw e
-          skip(h.id, `its change to items needs ${e.message}`)
-        }
-      }
+    for (const effect of list(rawOf(h.entity).effects)) {
+      if (!plain(effect) || effect.type !== 'change' || effect.to !== undefined || effect.of === undefined || effect.of === 'event') continue
+      if (plain(effect.of) && effect.of.kind === 'activity') continue
+      const itemOnly = plain(effect.of) && effect.of.kind === 'item'
+      if (!itemOnly) entityChanges.push({ h, effect })
+      if (effect.variant === undefined && plain(effect.set))
+        rewrites.push({ id: rewrites.length, h, effect, itemOnly, set: effect.set })
     }
-
-  // A change to an entity, by its id or a filter, is applied to the entity for this character only: Foe Slayer's
-  // die for Hunter's Mark, Deflect Energy widening Deflect Attacks. A spell is changed as it is cast (`castings`).
-  // A change with a `variant` adds changed activities instead (`activities`). Its `when`, as for items, can read only
-  // what is settled: the Energy Bow's damage once attuned.
-  const entityFits = (of: unknown, e: Entity, h: Gained): boolean => {
-    if (of === 'this') return e.id === h.entity.id
-    if (typeof of === 'string') return matches(of, e.id)
-    if (plain(of) && typeof of.kind === 'string' && of.kind !== 'activity' && of.kind !== 'item')
-      return e.id.startsWith(`${of.kind}:`) && (of.where === undefined || candidateFits(e, of.where, h))
+  // Every gathered entity and item reads its fields through the changes made to it: `g.entity.group` sees a change
+  // to `group`. Code that reads deeper with `readField` tests only the changes that reach that far, so reading a
+  // weapon's damage type doesn't test a change to its range.
+  const entityProxies = new Map<string, Entity>()
+  const liveEntity = (e: Entity, carried?: O): Entity => {
+    const raw = rawOf(e)
+    const key = entityKey(raw, carried)
+    const existing = entityProxies.get(key)
+    if (existing) return existing
+    const proxy = new Proxy(raw, {
+      get(target, prop, receiver) {
+        if (typeof prop !== 'string' || prop === 'id') return Reflect.get(target, prop, receiver)
+        return readField(target, [prop], carried)
+      },
+      has(target, prop) {
+        if (typeof prop !== 'string' || prop === 'id') return Reflect.has(target, prop)
+        return readField(target, [prop], carried) !== undefined
+      },
+      ownKeys(target) {
+        const keys = new Set<string | symbol>(Reflect.ownKeys(target))
+        for (const r of rewrites)
+          if (couldTarget(r, target, carried))
+            for (const k of Object.keys(r.set)) if (!k.startsWith('$')) keys.add(k)
+        return [...keys]
+      },
+      getOwnPropertyDescriptor(target, prop) {
+        if (typeof prop !== 'string' || prop === 'id') return Reflect.getOwnPropertyDescriptor(target, prop)
+        const val = readField(target, [prop], carried)
+        if (val === undefined && !(prop in target)) return undefined
+        return { configurable: true, enumerable: true, writable: true, value: val }
+      },
+    })
+    rawEntities.set(proxy, raw)
+    entityProxies.set(key, proxy)
+    return proxy
+  }
+  for (const g of gained) {
+    g.entity = liveEntity(g.entity, g.carried)
+    if (g.item) g.item = liveEntity(g.item, g.carried)
+  }
+  const entityFits = (of: unknown, e: Entity, h: Gained, carried?: O): boolean => {
+    const raw = rawOf(e)
+    if (of === 'this') return raw.id === rawOf(h.entity).id && (h.carried === undefined || carried === h.carried)
+    if (typeof of === 'string') return matches(of, raw.id)
+    if (plain(of) && typeof of.kind === 'string' && of.kind !== 'activity')
+      return raw.id.startsWith(`${of.kind}:`) && (of.where === undefined || candidateFits(raw, of.where, h, carried))
     return false
   }
-  for (const h of [...gained])
-    for (const effect of list(h.entity.effects)) {
-      if (!plain(effect) || effect.type !== 'change' || effect.to !== undefined || effect.of === undefined || effect.of === 'event') continue
-      if (plain(effect.of) && (effect.of.kind === 'activity' || effect.of.kind === 'item')) continue
-      if (effect.when !== undefined && effect.variant === undefined) {
-        if (!settledEarly(effect.when)) { skip(h.id, 'its change to an entity has a `when` that reads what is worked out'); continue }
-        if (!test(effect.when, h)) continue
+
+  /** Whether a change's filter and `when` hold for this target. */
+  const holds = (r: Rewrite, target: Entity, carried?: O): boolean =>
+    (!plain(r.effect.of) || r.effect.of.where === undefined || candidateFits(target, r.effect.of.where, r.h, carried))
+    && (r.effect.when === undefined || test(r.effect.when, r.h))
+
+  /** Changes whose conditions read what they change. Starting with all of them off, each is tested with the others as
+   *  last decided, until none changes: one that holds only once it applies stays off. If they never settle, each
+   *  contradicts itself and is left out. Values worked out along the way are thrown away. */
+  function solveRewriteCycle(initial: string[]): void {
+    const saved = { memo, reading, fieldMemo, readingFields, rewriteMemo, evaluatingRewrites, rewriteOverride }
+    const cycleSet = new Set(initial)
+    let assign = new Map<string, boolean>(initial.map((k) => [k, false]))
+    const seen = new Set<string>()
+    const sigOf = (m: Map<string, boolean>) => [...cycleSet].sort().map((k) => `${k}=${m.get(k) ? 1 : 0}`).join(',')
+    const MAX_STEPS = 32
+    try {
+      for (let step = 0; step < MAX_STEPS; step++) {
+        seen.add(sigOf(assign))
+        const next = new Map<string, boolean>()
+        let expanded = false
+        for (const k of [...cycleSet]) {
+          const entry = rewriteByKey.get(k)
+          if (!entry) { next.set(k, false); continue }
+          memo = new Map(); reading = new Set()
+          fieldMemo = new Map(); readingFields = new Set()
+          rewriteMemo = new Map(); evaluatingRewrites = new Set([k])
+          rewriteOverride = assign
+          try {
+            next.set(k, holds(entry.r, entry.target, entry.carried))
+          } catch (e) {
+            if (e instanceof RewriteCycle) {
+              let added = false
+              for (const nk of e.rewrites) if (!cycleSet.has(nk)) { cycleSet.add(nk); assign.set(nk, false); added = true }
+              if (added) { seen.clear(); expanded = true; break }
+              next.set(k, false)
+            } else if (e instanceof Unknown) {
+              next.set(k, false)
+            } else throw e
+          }
+        }
+        if (expanded) continue
+        if ([...cycleSet].every((k) => assign.get(k) === next.get(k))) {
+          for (const [k, v] of assign) saved.rewriteMemo.set(k, v)
+          return
+        }
+        if (seen.has(sigOf(next)) || step === MAX_STEPS - 1) {
+          for (const k of cycleSet) {
+            contradictoryRewrites.add(k)
+            const entry = rewriteByKey.get(k)
+            if (entry) skip(entry.r.h.id, 'its conditional change contradicts itself')
+          }
+          throw new Unknown('a conditional change that contradicts itself')
+        }
+        assign = next
       }
-      entityChanges.push({ h, effect })
+    } finally {
+      ({ memo, reading, fieldMemo, readingFields, rewriteMemo, evaluatingRewrites, rewriteOverride } = saved)
     }
-  /** An entity with every plain change the character's other entities make to it. */
-  function changed(e: Entity): Entity {
-    for (const { h, effect } of entityChanges) {
-      if (effect.variant !== undefined) continue
-      try { if (entityFits(effect.of, e, h)) e = applyPatch(e, effect.set as O) as Entity } catch (x) {
+  }
+
+  /** Whether rewrite `r` applies to `(target, carried)`, evaluated lazily with cycle detection. */
+  function rewriteApplies(r: Rewrite, target: Entity, carried?: O): boolean {
+    const raw = rawOf(target)
+    if (!couldTarget(r, raw, carried)) return false
+    const rKey = `${r.id}|${entityKey(raw, carried)}`
+    rewriteByKey.set(rKey, { r, target: raw, carried })
+    if (contradictoryRewrites.has(rKey)) throw new Unknown(`a contradictory change from ${r.h.id}`)
+    if (rewriteOverride?.has(rKey)) return rewriteOverride.get(rKey)!
+    if (rewriteMemo.has(rKey)) return rewriteMemo.get(rKey)!
+    if (evaluatingRewrites.has(rKey)) throw new RewriteCycle(rKey, [...evaluatingRewrites])
+    evaluatingRewrites.add(rKey)
+    try {
+      const ok = holds(r, raw, carried)
+      rewriteMemo.set(rKey, ok)
+      return ok
+    } catch (e) {
+      if (e instanceof RewriteCycle && e.target === rKey) {
+        evaluatingRewrites.delete(rKey)
+        solveRewriteCycle(e.rewrites)
+        return rewriteApplies(r, target, carried)
+      }
+      throw e
+    } finally {
+      evaluatingRewrites.delete(rKey)
+    }
+  }
+
+  /** Reads a single field path from `(e, carried)`, applying only rewrites whose `set` intersects `segs`. */
+  function readField(e: Entity, segs: string[], carried?: O): unknown {
+    const raw = rawOf(e)
+    const hits = rewrites.filter((r) => couldTarget(r, raw, carried) && patchTouches(r.set, segs))
+    if (!hits.length) return rawField(raw, segs)
+    const fKey = `${entityKey(raw, carried)}|${segs.join('.')}`
+    if (fieldMemo.has(fKey)) return fieldMemo.get(fKey)
+    if (readingFields.has(fKey)) {
+      if (evaluatingRewrites.size) throw new RewriteCycle(fKey, [...evaluatingRewrites])
+      throw new Unknown(`\`${raw.id}.${segs.join('.')}\`, which depends on itself`)
+    }
+    readingFields.add(fKey)
+    try {
+      let val = rawField(raw, segs)
+      for (const r of hits) {
+        const rKey = `${r.id}|${entityKey(raw, carried)}`
+        try {
+          if (rewriteApplies(r, raw, carried)) val = patchAt(val, r.set, segs)
+        } catch (x) {
+          if (!(x instanceof Unknown)) throw x
+          if (contradictoryRewrites.has(rKey)) throw x
+          skip(r.h.id, `its change to ${raw.id} needs ${x.message}`)
+        }
+      }
+      fieldMemo.set(fKey, val)
+      return val
+    } catch (x) {
+      if (x instanceof RewriteCycle && x.target === fKey) {
+        readingFields.delete(fKey)
+        solveRewriteCycle(x.rewrites)
+        return readField(raw, segs, carried)
+      }
+      throw x
+    } finally {
+      readingFields.delete(fKey)
+    }
+  }
+
+  /** Matches a `where.match` pattern against an entity by reading only the matched field paths lazily. */
+  function fitsEntity(e: Entity, pattern: O, carried?: O, prefix: string[] = []): boolean {
+    return Object.entries(pattern).every(([k, p]) => {
+      if (!prefix.length && k === 'lists' && e.id.startsWith('spell:')) return fitsPattern(listed(e).lists, p)
+      const path = [...prefix, k]
+      const raw = rawField(e, path)
+      if (plain(p) && !isBounds(p) && !Array.isArray(raw)) {
+        if (raw === undefined && !rewrites.some((r) => couldTarget(r, e, carried) && patchTouches(r.set, path))) return false
+        return fitsEntity(e, p, carried, path)
+      }
+      return fitsPattern(readField(e, path, carried), p)
+    })
+  }
+
+  /** An entity with every plain change the character's rules make to it, evaluated lazily. */
+  function changed(e: Entity, carried?: O): Entity {
+    const raw = rawOf(e)
+    const hits = rewrites.filter((r) => couldTarget(r, raw, carried))
+    if (!hits.length) return raw
+    let out = raw
+    for (const r of hits) {
+      try { if (rewriteApplies(r, raw, carried)) out = applyPatch(out, r.set) as Entity } catch (x) {
         if (!(x instanceof Unknown)) throw x
-        skip(h.id, `its change to ${e.id} needs ${x.message}`)
+        skip(r.h.id, `its change to ${raw.id} needs ${x.message}`)
       }
     }
-    return e
+    return out
   }
   function changedById(id: string): Entity | undefined {
     const e = resolve(catalog, id)?.entity
     return e && changed(e)
   }
-  for (const g of gained) {
-    const e = changed(g.entity)
-    if (g.item === g.entity) g.item = e
-    g.entity = e
-  }
-  // A rule for objects reads its item as changed: Mithral Armor has no Strength requirement.
-  for (const g of gained)
-    if (g.from.startsWith('rules, for ')) g.item = gained.find((x) => x.from === 'inventory' && x.carried === g.carried)?.item ?? g.item
-  spellLists = spellListsNow()
 
   // The changes those entities make to the character's own fields ------------------------
 
@@ -806,14 +1013,14 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     }
     return keysOf(entry, holder)?.map((k) => ({ key: untagged(k) }))
   }
-  const flatten = (set: unknown, segs: string[], holder: Gained, when: unknown, outer: { at?: string; where?: O } = {}) => {
-    if (!plain(set)) { writes.push({ segs, op: '$replace', operand: set, holder, when, ...outer }); return }
+  const flatten = (set: unknown, segs: string[], holder: Gained, when: unknown, outer: { at?: string; where?: O } = {}, into: Write[] = writes) => {
+    if (!plain(set)) { into.push({ segs, op: '$replace', operand: set, holder, when, ...outer }); return }
     let heres = [segs]
     const where = plain(set.$where) ? { where: set.$where } : {}
     if ('$where' in set) heres = [[...segs, '*']]
     if ('$at' in set) {
       const keys = keysOf(set.$at, holder)
-      if (plain(set.$at) && plain(set.$at.choose)) asked.push({ g: holder, choose: set.$at.choose })
+      if (into === writes && plain(set.$at) && plain(set.$at.choose)) asked.push({ g: holder, choose: set.$at.choose })
       if (!keys) return
       heres = keys.map((k) => [...segs, k])
     }
@@ -822,11 +1029,11 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       for (const [k, v] of Object.entries(set)) {
         if (k === '$where' || k === '$at') continue
         const key = { ...outer, ...(at ? { at: here[here.length - 1] } : {}), ...where }
-        if (k === '$subtract') writes.push({ segs: here, op: '$add', operand: v, negate: true, holder, when, ...key })
+        if (k === '$subtract') into.push({ segs: here, op: '$add', operand: v, negate: true, holder, when, ...key })
         else if (k === '$base' || k === '$add' || k === '$multiply' || k === '$atLeast' || k === '$atMost' || k === '$replace')
-          writes.push({ segs: here, op: k, operand: v, holder, when, ...key })
+          into.push({ segs: here, op: k, operand: v, holder, when, ...key })
         else if (k.startsWith('$')) skip(holder.id, `the operator ${k} on \`${here.join('.')}\``)
-        else flatten(v, [...here, k], holder, when, key)
+        else flatten(v, [...here, k], holder, when, key, into)
       }
   }
   /** The spellcasting ability a `spell-access` effect names, or the one picked for it. */
@@ -835,68 +1042,131 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     const pick = plain(ab) ? g.picks[(plain(ab.choose) ? ab.choose.key : ab.chosen) as string] : ab
     return typeof pick === 'string' ? pick : undefined
   }
-  for (const holder of gained)
-    for (const effect of effectsOf(holder)) {
-      if (!plain(effect) || effect.to !== undefined) continue
-      if (effect.type === 'change' && effect.of === undefined) flatten(effect.set, [], holder, effect.when)
-      // A pool: its maximum and whatever else it declares, under `pools` by its key. What is left of it is worked out
-      // from what the saved character has spent. An item's own pools (its charges) aren't worked out yet.
-      if (effect.type === 'resource' && typeof effect.key === 'string' && holder.from !== 'inventory') {
-        const at = ['pools', effect.key]
-        writes.push({ segs: [...at, 'max'], op: '$base', operand: effect.max ?? 'unlimited', holder, when: effect.when })
-        for (const f of ['die', 'dc', 'start']) if (effect[f] !== undefined) writes.push({ segs: [...at, f], op: '$base', operand: effect[f], holder, when: effect.when })
-        for (const [k, v] of Object.entries((effect.values as O | undefined) ?? {})) writes.push({ segs: [...at, 'values', k], op: '$base', operand: v, holder, when: effect.when })
+  const collectEffectWrites = (holder: Gained, effect: O, into: Write[] = writes) => {
+    if (!plain(effect) || effect.to !== undefined) return
+    if (effect.type === 'change' && effect.of === undefined) flatten(effect.set, [], holder, effect.when, {}, into)
+    // A pool: its maximum and whatever else it declares, under `pools` by its key. What is left of it is worked out
+    // from what the saved character has spent. An item's own pools (its charges) aren't worked out yet.
+    if (effect.type === 'resource' && typeof effect.key === 'string' && holder.from !== 'inventory') {
+      const at = ['pools', effect.key]
+      into.push({ segs: [...at, 'max'], op: '$base', operand: effect.max ?? 'unlimited', holder, when: effect.when })
+      for (const f of ['die', 'dc', 'start']) if (effect[f] !== undefined) into.push({ segs: [...at, f], op: '$base', operand: effect[f], holder, when: effect.when })
+      for (const [k, v] of Object.entries((effect.values as O | undefined) ?? {})) into.push({ segs: [...at, 'values', k], op: '$base', operand: v, holder, when: effect.when })
+    }
+    // Spells given with their own spellcasting ability are a source of spellcasting, under the entity giving them,
+    // so the spellcasting rules work out its save DC and attack bonus: Magic Initiate's, a species' innate spells.
+    if (effect.type === 'spell-access' && effect.ability !== undefined) {
+      const ability = abilityOf(effect, holder)
+      if (ability) into.push({ segs: ['spellcasting', untagged(holder.id), 'ability'], op: '$base', operand: ability, holder, when: effect.when })
+    }
+    // A speed or a sense an effect gives is a starting value for that field: the best one applies.
+    if (effect.type === 'speed' && typeof effect.mode === 'string')
+      into.push({ segs: ['speeds', effect.mode, 'speed'], op: '$base', operand: effect.speed, holder, when: effect.when })
+    if (effect.type === 'sense' && typeof effect.sense === 'string')
+      into.push({ segs: ['senses', effect.sense, 'range'], op: '$base', operand: effect.range, holder, when: effect.when })
+    // A spell given with its own uses has a pool named after the spell, as an activity's uses are named after
+    // its key. Two sources of the same free spell add up.
+    if (effect.type === 'spell-access' && plain(effect.uses) && effect.uses.max !== undefined)
+      for (const entry of list(effect.spells)) {
+        let ids: string[] | undefined
+        try { ids = keysOf(entry, holder) } catch (e) { if (!(e instanceof Unknown)) throw e }
+        for (const id of ids ?? []) if (id.startsWith('spell:'))
+          into.push({ segs: ['pools', id.slice('spell:'.length), 'max'], op: '$add', operand: effect.uses.max, holder, when: effect.when })
       }
-      // Spells given with their own spellcasting ability are a source of spellcasting, under the entity giving them,
-      // so the spellcasting rules work out its save DC and attack bonus: Magic Initiate's, a species' innate spells.
-      if (effect.type === 'spell-access' && effect.ability !== undefined) {
-        const ability = abilityOf(effect, holder)
-        if (ability) writes.push({ segs: ['spellcasting', untagged(holder.id), 'ability'], op: '$base', operand: ability, holder, when: effect.when })
-      }
-      // A speed or a sense an effect gives is a starting value for that field: the best one applies.
-      if (effect.type === 'speed' && typeof effect.mode === 'string')
-        writes.push({ segs: ['speeds', effect.mode, 'speed'], op: '$base', operand: effect.speed, holder, when: effect.when })
-      if (effect.type === 'sense' && typeof effect.sense === 'string')
-        writes.push({ segs: ['senses', effect.sense, 'range'], op: '$base', operand: effect.range, holder, when: effect.when })
-      // A spell given with its own uses has a pool named after the spell, as an activity's uses are named after
-      // its key. Two sources of the same free spell add up.
-      if (effect.type === 'spell-access' && plain(effect.uses) && effect.uses.max !== undefined)
-        for (const entry of list(effect.spells)) {
-          let ids: string[] | undefined
-          try { ids = keysOf(entry, holder) } catch (e) { if (!(e instanceof Unknown)) throw e }
-          for (const id of ids ?? []) if (id.startsWith('spell:'))
-            writes.push({ segs: ['pools', id.slice('spell:'.length), 'max'], op: '$add', operand: effect.uses.max, holder, when: effect.when })
-        }
-      // Proficiency is a number under `proficiencies`, by what it is in: how many times the proficiency
-      // bonus counts (half, once, or twice for expertise). The highest applies.
-      if (effect.type === 'proficiency') {
-        const times = TIMES[(effect.level as string | undefined) ?? 'proficient']
-        if (times === undefined) { skip(holder.id, `a proficiency at the level "${effect.level}"`); continue }
-        for (const entry of list(effect.in)) {
-          let keys: Proficient[] | undefined
-          try { keys = proficientIn(entry, holder) } catch (e) { if (!(e instanceof Unknown)) throw e; skip(holder.id, `its proficiency needs ${e.message}`); continue }
-          // "A tool you are proficient with" asks without this effect's own writes, but with the rest of the
-          // entity's: a feature that gives a tool's proficiency and expertise in tools you have doubles that tool,
-          // and a feat's expertise can go to the skill the feat gives.
-          const chosen = plain(entry) && plain(entry.choose)
-          const self = chosen || keys?.some((k) => k.when) ? { ...holder } : holder
-          if (chosen) asked.push({ g: holder, choose: (entry as O).choose as O, when: effect.when, self })
-          // A proficiency only on some rolls is the roll's to list, as advantage on them is.
-          if (!keys || inPlay(effect.when)) continue
-          for (const { key, when } of keys) {
-            const both = [effect.when, when].filter((t) => t !== undefined)
-            writes.push({ segs: ['proficiencies', key], op: '$atLeast', operand: times, holder: when || chosen ? self : holder, when: both.length > 1 ? { all: both } : both[0] })
-          }
+    // Proficiency is a number under `proficiencies`, by what it is in: how many times the proficiency
+    // bonus counts (half, once, or twice for expertise). The highest applies.
+    if (effect.type === 'proficiency') {
+      const times = TIMES[(effect.level as string | undefined) ?? 'proficient']
+      if (times === undefined) { skip(holder.id, `a proficiency at the level "${effect.level}"`); return }
+      for (const entry of list(effect.in)) {
+        let keys: Proficient[] | undefined
+        try { keys = proficientIn(entry, holder) } catch (e) { if (!(e instanceof Unknown)) throw e; skip(holder.id, `its proficiency needs ${e.message}`); continue }
+        // "A tool you are proficient with" asks without this effect's own writes, but with the rest of the
+        // entity's: a feature that gives a tool's proficiency and expertise in tools you have doubles that tool,
+        // and a feat's expertise can go to the skill the feat gives.
+        const chosen = plain(entry) && plain(entry.choose)
+        const self = chosen || keys?.some((k) => k.when) ? { ...holder } : holder
+        if (into === writes && chosen) asked.push({ g: holder, choose: (entry as O).choose as O, when: effect.when, self })
+        // A proficiency only on some rolls is the roll's to list, as advantage on them is.
+        if (!keys || inPlay(effect.when)) continue
+        for (const { key, when } of keys) {
+          const both = [effect.when, when].filter((t) => t !== undefined)
+          into.push({ segs: ['proficiencies', key], op: '$atLeast', operand: times, holder: when || chosen ? self : holder, when: both.length > 1 ? { all: both } : both[0] })
         }
       }
     }
+  }
+  // Which character paths an effect can write, without testing its `when`, so `read()` works out an entity's
+  // rewritten effects only for paths they can reach.
+  const setPaths = (set: unknown, segs: string[], holder: Gained, out: string[][]) => {
+    if (!plain(set)) { if (segs.length) out.push(segs); return }
+    let heres = [segs]
+    if ('$where' in set) heres = [[...segs, '*']]
+    if ('$at' in set) {
+      let keys: string[] | undefined
+      try { keys = keysOf(set.$at, holder) } catch { keys = undefined }
+      heres = keys?.length ? keys.map((k) => [...segs, k]) : [[...segs, '*']]
+    }
+    for (const here of heres)
+      for (const [k, v] of Object.entries(set)) {
+        if (k === '$where' || k === '$at') continue
+        if (k.startsWith('$')) { if (here.length) out.push(here) }
+        else setPaths(v, [...here, k], holder, out)
+      }
+  }
+  const effectPaths = (effect: O, holder: Gained, out: string[][]) => {
+    if (effect.to !== undefined) return
+    if (effect.type === 'change' && effect.of === undefined) setPaths(effect.set, [], holder, out)
+    if (effect.type === 'resource' && typeof effect.key === 'string' && holder.from !== 'inventory')
+      out.push(['pools', effect.key, '*'])
+    if (effect.type === 'spell-access') {
+      if (effect.ability !== undefined) out.push(['spellcasting', untagged(holder.id), 'ability'])
+      if (plain(effect.uses) && effect.uses.max !== undefined) out.push(['pools', '*', 'max'])
+    }
+    if (effect.type === 'speed') out.push(['speeds', typeof effect.mode === 'string' ? effect.mode : '*', 'speed'])
+    if (effect.type === 'sense') out.push(['senses', typeof effect.sense === 'string' ? effect.sense : '*', 'range'])
+    if (effect.type === 'proficiency') out.push(['proficiencies', '*'])
+  }
+  const patternMayWrite = (p: string[], segs: string[]): boolean => {
+    const n = Math.min(p.length, segs.length)
+    for (let i = 0; i < n; i++) if (p[i] !== '*' && p[i] !== segs[i]) return false
+    return p.length >= segs.length || p[p.length - 1] === '*'
+  }
+  // An entity whose `effects` a rule may rewrite makes its writes when `read()` asks for a path they can reach, from
+  // its effects as rewritten then, so rewrites compose and a read elsewhere never tests their conditions. The paths
+  // come from its effects as each rewrite alone would leave them and as all of them in turn would.
+  const dynamicEffects: { holder: Gained; patterns: string[][] }[] = []
+  for (const holder of gained) {
+    const base = baseEffectsOf(holder)
+    const effRewrites = rewrites.filter((r) => couldTarget(r, holder.entity, holder.carried) && patchTouches(r.set, ['effects']))
+    if (!effRewrites.length) {
+      for (const effect of base) collectEffectWrites(holder, effect)
+      continue
+    }
+    const raw = rawOf(holder.entity).effects
+    const versions = [base]
+    let all = raw
+    for (const r of effRewrites) {
+      versions.push(expandEffects(holder, patchAt(raw, r.set, ['effects'])))
+      versions.push(expandEffects(holder, all = patchAt(all, r.set, ['effects'])))
+    }
+    const patterns: string[][] = []
+    for (const effects of versions) for (const effect of effects) effectPaths(effect, holder, patterns)
+    if (patterns.length) dynamicEffects.push({ holder, patterns })
+  }
 
   // An activity with its own uses is a pool by the activity's key.
-  for (const holder of gained)
-    if (holder.from !== 'inventory')
-      for (const a of list(holder.entity.activities))
-        if (plain(a) && typeof a.key === 'string' && plain(a.uses))
-          writes.push({ segs: ['pools', a.key, 'max'], op: '$base', operand: a.uses.max, holder, when: undefined, option: a.when })
+  const dynamicActivities: Gained[] = []
+  for (const holder of gained) {
+    if (holder.from === 'inventory') continue
+    if (rewrites.some((r) => couldTarget(r, holder.entity, holder.carried) && patchTouches(r.set, ['activities']))) {
+      dynamicActivities.push(holder)
+      continue
+    }
+    for (const a of list(rawOf(holder.entity).activities))
+      if (plain(a) && typeof a.key === 'string' && plain(a.uses))
+        writes.push({ segs: ['pools', a.key, 'max'], op: '$base', operand: a.uses.max, holder, when: undefined, option: a.when })
+  }
 
   // Each class level gives a Hit Die of the class's size, and each size is its own pool: a fighter 3 / wizard 2 has
   // 3d10 and 2d6.
@@ -931,7 +1201,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       for (const s of segs) at = plain(at) ? at[s] : Array.isArray(at) ? at[Number(s)] : undefined
       // A species with several sizes offers a choice of one, answered under the species as `size`.
       if (segs.length === 1 && segs[0] === 'size' && Array.isArray(at)) {
-        const g = gained.find((x) => x.entity === from)
+        const g = gained.find((x) => rawOf(x.entity) === from)
         if (g && !asked.some((q) => q.g === g && q.choose.key === 'size')) asked.push({ g, choose: { key: 'size', name: 'Size', from: at } })
         const pick = g?.picks.size
         if (typeof pick === 'string' && at.some((x) => typeof x === 'string' && matches(x, pick))) return pick
@@ -940,9 +1210,6 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     }
     return undefined
   }
-
-  const memo = new Map<string, unknown>()
-  const reading = new Set<string>()
 
   /** A ranked id, such as a size, as a number: its rank. Anything else as it is. */
   const ranked = (x: unknown): unknown => {
@@ -977,7 +1244,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   /** The pools an item has of its own, by key: the most each holds, what this carried item has spent, and what is left. */
   const itemPools = (g: Gained): Record<string, ItemPool> => {
     const out: Record<string, ItemPool> = {}
-    for (const effect of list(g.item?.effects)) {
+    for (const effect of list(g.item ? readField(g.item, ['effects'], g.carried) : undefined)) {
       if (!plain(effect) || effect.type !== 'resource' || typeof effect.key !== 'string') continue
       const max = effect.max === undefined ? 'unlimited' : value(effect.max, g)
       const spent = spentOf(effect.key, max, effect.start === undefined ? undefined : value(effect.start, g), g.carried ?? {})
@@ -994,7 +1261,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     return own === undefined ? v : Math.max(typeof v === 'number' ? v : 0, own)
   }
   const thisField = (path: string, holder: Gained): unknown =>
-    path.split('.').slice(1).reduce<unknown>((at, s) => (plain(at) ? at[s] : undefined), holder.item ?? holder.entity)
+    readField(holder.item ?? holder.entity, path.split('.').slice(1), holder.carried)
   function value(v: unknown, holder: Gained): unknown {
     if (typeof v === 'number' || typeof v === 'boolean') return v
     if (typeof v === 'string' && v.startsWith('this.')) {
@@ -1084,7 +1351,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         if ('not' in w) return !fits(g, w.not)
         // "one you hold": the fields the saved character keeps on it
         if (w.creature === 'self' && plain(w.where) && w.where.has === 'candidate') return w.where.match === undefined || fitsPattern(carriedAs(g.carried), w.where.match)
-        return candidateFits(g.item!, w, holder)
+        return candidateFits(g.item!, w, holder, g.carried)
       }
       return gained.filter((g) => g.from === 'inventory' && g.item && fits(g, (v.count as O).where)).length
     }
@@ -1111,8 +1378,10 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     }
     // A named value of the entity the rule is on, or of another, as the character's rules change it: Hunter's Mark's die
     if (typeof v.value === 'string' && !('chosen' in v)) {
-      const of = typeof v.from === 'string' ? gained.find((g) => matches(v.from as string, g.id))?.entity ?? changedById(v.from) : holder.item ?? holder.entity
-      const x = (of?.values as O | undefined)?.[v.value]
+      const ofG = typeof v.from === 'string' ? gained.find((g) => matches(v.from as string, g.id)) : undefined
+      const of = typeof v.from === 'string' ? ofG?.entity ?? resolve(catalog, v.from)?.entity : holder.item ?? holder.entity
+      const ofCarried = typeof v.from === 'string' ? ofG?.carried : holder.carried
+      const x = of ? readField(of, ['values', v.value], ofCarried) : undefined
       if (x === undefined) throw new Unknown(`the value "${v.value}", which ${of?.id ?? v.from} doesn't have`)
       return typeof x === 'number' || typeof x === 'string' ? x : value(x, holder)
     }
@@ -1159,7 +1428,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       if (plain(p.has) && typeof p.has.kind === 'string') {
         const of = p.has
         if (of.kind === 'spell') return spells().some((h) => { const e = resolve(catalog, h.spell)?.entity; return !!e && (of.where === undefined || candidateFits(e, of.where, holder)) })
-        return gained.some((g) => g.entity.id.startsWith(`${of.kind}:`) && (of.where === undefined || candidateFits(g.entity, of.where, holder)))
+        return gained.some((g) => g.entity.id.startsWith(`${of.kind}:`) && (of.where === undefined || candidateFits(g.entity, of.where, holder, g.carried)))
       }
       const refs = list(p.has)
       if (refs.some((r) => typeof r !== 'string')) throw new Unknown('a test for something picked by a filter')
@@ -1170,7 +1439,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       // A spell is had when some effect gives it or lets the character pick it: Agonizing Blast's Eldritch Blast.
       if (p.match === undefined && p.chosen === undefined && refs.some((r) => (r as string).startsWith('spell:'))
         && spells().some((h) => refs.some((r) => matches(r as string, h.spell) || matches(h.spell, r as string)))) return true
-      return gained.some((g) => g.entity !== requiring && picked(g) && (p.match === undefined || (g.from === 'inventory' && fitsPattern(carriedAs(g.carried), p.match)))
+      return gained.some((g) => rawOf(g.entity) !== (requiring && rawOf(requiring)) && picked(g) && (p.match === undefined || (g.from === 'inventory' && fitsPattern(carriedAs(g.carried), p.match)))
         && refs.some((r) => r === 'this' ? (holder.carried ? g.carried === holder.carried && g.from === 'inventory' : g.entity === holder.entity && g.from === holder.from)
           : matches(r as string, g.id) || groupsOf(g.entity).has(r as string)))
     }
@@ -1255,7 +1524,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       if (want === true) return true
       if (want === 'this') return holder.carried !== undefined && it.carried === holder.carried
       if (typeof want === 'string') return (kinds.get(it.id) ?? [it.id]).some((id) => matches(want, id)) || groupsOf(it.entity).has(want)
-      if (plain(want) && want.kind === 'item') return want.where === undefined || candidateFits(it.entity, want.where)
+      if (plain(want) && want.kind === 'item') return want.where === undefined || candidateFits(it.entity, want.where, holder, it.carried)
     }
     throw new Unknown(`a fact about the attack the sheet doesn't have: \`${k}\``)
   })
@@ -1321,6 +1590,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     const mark = (without ? `${key}|${markOf(without)}` : key) + (choiceAt ? `@${choiceAt.cls}:${choiceAt.i}` : '')
     if (memo.has(mark)) return memo.get(mark)
     if (reading.has(mark)) {
+      if (evaluatingRewrites.size) throw new RewriteCycle(mark, [...evaluatingRewrites])
       const asker = settling.get(key)
       if (without || !asker) throw new Unknown(`\`${key}\`, which depends on itself`)
       return read(path, asker)
@@ -1328,17 +1598,31 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     reading.add(mark)
     try {
       const base = stored(segs)
+      const dyn: Write[] = []
+      for (const { holder, patterns } of dynamicEffects) {
+        if (holder === without || !patterns.some((p) => patternMayWrite(p, segs))) continue
+        for (const effect of effectsOf(holder)) collectEffectWrites(holder, effect, dyn)
+      }
+      if (dynamicActivities.length && patternMayWrite(['pools', '*', 'max'], segs)) {
+        for (const holder of dynamicActivities) {
+          if (holder === without) continue
+          for (const a of list(holder.entity.activities))
+            if (plain(a) && typeof a.key === 'string' && plain(a.uses))
+              dyn.push({ segs: ['pools', a.key, 'max'], op: '$base', operand: a.uses.max, holder, when: undefined, option: a.when })
+        }
+      }
+      const allWrites = dyn.length ? [...writes, ...dyn] : writes
       // A `$where: true` reaches every entry there is: one that is stored, or that a rule writes by name.
       const exists = (prefix: string[]) => stored(prefix) !== undefined
-        || writes.some((w) => w.segs.length >= prefix.length && prefix.every((s, i) => w.segs[i] === s))
+        || allWrites.some((w) => w.segs.length >= prefix.length && prefix.every((s, i) => w.segs[i] === s))
       // With a pattern, the entry's own fields have to fit it: {"slots": true} is every entry that has `slots`.
       const fits = (w: Write, i: number) => exists(segs.slice(0, i + 1)) && (!w.where
         || Object.entries(w.where).every(([k, pattern]) => fitsPattern(read([...segs.slice(0, i + 1), k].join('.')), pattern)))
       const later = (w: Write) => { const at = choiceAt && levelOf.get(w.holder.place); return !!at && at.cls === choiceAt!.cls && at.i > choiceAt!.i }
-      const hits = writes.filter((w) => w.holder !== without && !later(w) && w.segs.length === segs.length && w.segs.every((s, i) => s === segs[i] || s === '*')
+      const hits = allWrites.filter((w) => w.holder !== without && !later(w) && w.segs.length === segs.length && w.segs.every((s, i) => s === segs[i] || s === '*')
         && w.segs.every((s, i) => s !== '*' || fits(w, i)))
       const entryOf = (w: Write) => { const i = w.segs.indexOf('*'); return i < 0 ? undefined : segs.slice(0, i + 1).join('.') }
-      const below = new Set(writes.filter((w) => w.segs.length > segs.length && segs.every((s, i) => w.segs[i] === s || w.segs[i] === '*')).map((w) => w.segs[segs.length]))
+      const below = new Set(allWrites.filter((w) => w.segs.length > segs.length && segs.every((s, i) => w.segs[i] === s || w.segs[i] === '*')).map((w) => w.segs[segs.length]))
       let out: unknown
       if (plain(base) || (base === undefined && below.size)) {
         // A map: each entry it stores or a rule writes, read in turn.
@@ -1375,6 +1659,13 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       }
       memo.set(mark, out)
       return out
+    } catch (e) {
+      if (e instanceof RewriteCycle && e.target === mark) {
+        reading.delete(mark)
+        solveRewriteCycle(e.rewrites)
+        return read(path, without)
+      }
+      throw e
     } finally {
       reading.delete(mark)
     }
@@ -1554,7 +1845,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       return rules.map((r, i) => part(r.step, `zone${rules.length > 1 ? `-${i + 1}` : ''}`))
     })
     for (const g of [...gained, ...castings(slot)])
-      for (const a of list(g.entity.activities).flatMap((x) => [x, ...given(x)])) {
+      for (const a of list(readField(g.entity, ['activities'], g.carried)).flatMap((x) => [x, ...given(x)])) {
         if (!plain(a)) continue
         // The activity with every plain change, then one more form for each change that adds a variant of it.
         let base = a
@@ -1576,8 +1867,8 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
         for (const { h, effect } of entityChanges) {
           if (typeof effect.variant !== 'string') continue
           try {
-            if (!entityFits(effect.of, g.entity, h) || (effect.when !== undefined && !test(effect.when, h))) continue
-            const other = list((applyPatch(g.entity, effect.set as O) as Entity).activities).find((x) => plain(x) && x.key === a.key)
+            if (!entityFits(effect.of, g.entity, h, g.carried) || (effect.when !== undefined && !test(effect.when, h))) continue
+            const other = list((applyPatch(changed(g.entity, g.carried), effect.set as O) as Entity).activities).find((x) => plain(x) && x.key === a.key)
             if (plain(other) && JSON.stringify(other) !== JSON.stringify(a))
               forms.push({ variantOf: h.id, activity: { ...other, key: `${a.key}/${effect.variant}`, name: `${a.name ?? g.entity.name} (${h.entity.name})` } })
           } catch (e) {
@@ -1633,7 +1924,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
                 damage.push({ amount: value(effect.amount, { ...h, event }) as number | string, bonus: { total: 0, parts: [], advantage: [], disadvantage: [], dice: [], conditional: [] }, type: effect.damageType })
               } catch (e) { if (!(e instanceof Unknown)) throw e }
             }
-          const run = list(g.entity.activities).flatMap((x) => (plain(x) ? list(x.outcomes) : [])).flatMap((o) => (plain(o) ? list(o.runs) : []))
+          const run = list(readField(g.entity, ['activities'], g.carried)).flatMap((x) => (plain(x) ? list(x.outcomes) : [])).flatMap((o) => (plain(o) ? list(o.runs) : []))
             .find((r): r is O => plain(r) && r.activity === a.key && r.times !== undefined)
           const times = run ? number(run.times, g) : undefined
           const made: Attack = { id: g.id, key: a.key as string, ...item && { item: item.id }, name: [item?.entity.name, a.name ?? g.entity.name].filter(Boolean).join(': '),
@@ -1663,7 +1954,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   const damageOf = (a: O, g: Gained, fields: O, item?: Gained) => list(a.outcomes).filter((o): o is O => plain(o) && plain(o.damage)).map((o) => {
     const d = o.damage as O
     // A type that is a pick, or a value of one (a Draconic Ancestry's), is the type picked.
-    const typeOf = (t: unknown) => plain(t) && t.of === 'weapon' ? ((item?.entity.weapon as O | undefined)?.damage as O | undefined)?.type
+    const typeOf = (t: unknown) => plain(t) && t.of === 'weapon' ? (item ? readField(item.entity, ['weapon', 'damage', 'type'], item.carried) : undefined)
       : plain(t) && !('of' in t) ? keysOf(t, g)?.[0] ?? t : t
     // The same amount of another type when a test the sheet can't make fails: Spirit Guardians' necrotic for an evil caster, otherwise radiant.
     const instead = o.when !== undefined ? list(o.otherwise).filter((x): x is O => plain(x) && plain(x.damage)) : []
@@ -1803,7 +2094,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
             for (const id of ids ?? []) if (id.startsWith('spell:')) declare(id.slice('spell:'.length), g, effect.uses.recover)
           }
       }
-      for (const a of list(g.entity.activities)) if (plain(a) && typeof a.key === 'string' && plain(a.uses)) declare(a.key, g, a.uses.recover)
+      for (const a of list(readField(g.entity, ['activities'], g.carried))) if (plain(a) && typeof a.key === 'string' && plain(a.uses)) declare(a.key, g, a.uses.recover)
       if (g.from === 'classes') for (const key of Object.keys(all)) if (all[key].die !== undefined) declare(key, g, undefined)
     }
     return Object.entries(all).filter(([, p]) => p.max !== undefined && p.max !== 0).map(([key, p]) => {
@@ -1819,7 +2110,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
     const view = (g: Gained, index?: number): ReturnType<WorkedOut['items']>[number] => {
       let pools = {}
       try { pools = itemPools(g) } catch (e) { if (!(e instanceof Unknown)) throw e; skip(g.id, `its pools need ${e.message}`) }
-      return { id: g.id, ...index !== undefined && { index }, name: g.entity.name as string, carried: g.carried!, ...attunedTo.has(g.carried!) && { attuned: true as const }, pools }
+      return { id: g.id, ...index !== undefined && { index }, name: readField(g.entity, ['name'], g.carried) as string, carried: g.carried!, ...attunedTo.has(g.carried!) && { attuned: true as const }, pools }
     }
     return [
       ...inventory.flatMap((carried, index) => {
@@ -2074,7 +2365,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   const holding = () => {
     if (!held) {
       held = new Map()
-      for (const x of gained) held.set(x.entity, [...held.get(x.entity) ?? [], x])
+      for (const x of gained) { const raw = rawOf(x.entity); held.set(raw, [...held.get(raw) ?? [], x]) }
     }
     return held
   }
@@ -2082,7 +2373,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   const canPick = (choose: O, entity: Entity, g: Gained, self = g): boolean => {
     if (!meetsWhere(choose, entity, self)) return false
     // One the character has already, other than by this choice, unless it can be taken again. Carrying a thing isn't having it.
-    if (entity.repeatable !== true && (holding().get(entity) ?? []).some((x) => !x.carried && byPick.get(x) !== g)) return false
+    if (entity.repeatable !== true && (holding().get(rawOf(entity)) ?? []).some((x) => !x.carried && byPick.get(x) !== g)) return false
     const needs = entity.requires
     if (needs === undefined) return true
     try { return requires(needs, { id: entity.id, from: g.id, entity, picks: {} }) } catch (e) { if (!(e instanceof Unknown)) throw e; return true }
@@ -2129,7 +2420,7 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   }
 
   return {
-    levels, gained, unevaluated, picks, choices, roll, equipment: () => outfitters.flatMap((g) => outfit(g, false) ?? []), attacks, saves, activities: () => activities(), entity: (id) => gained.find((g) => matches(id, g.id))?.entity ?? changedById(id), defenses, sight, spells, items,
+    levels, gained, unevaluated, picks, choices, roll, equipment: () => outfitters.flatMap((g) => outfit(g, false) ?? []), attacks, saves, activities: () => activities(), entity: (id) => { const g = gained.find((x) => matches(id, x.id)); return g ? changed(g.entity, g.carried) : changedById(id) }, defenses, sight, spells, items,
     evaluate: (v, id, event) => {
       const g = holderIn(id, event)
       if (!g) return undefined
@@ -2141,10 +2432,11 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       try { return test(p, g) } catch (e) { if (!(e instanceof Unknown)) throw e; return undefined }
     },
     fits: (id, where, holder) => {
-      const e = gained.find((x) => matches(id, x.id))?.entity ?? changedById(id)
+      const hit = gained.find((x) => matches(id, x.id))
+      const e = hit?.entity ?? resolve(catalog, id)?.entity
       const g = gained.find((x) => x.id === holder || matches(holder, x.id))
       if (!e || !g) return undefined
-      try { return candidateFits(e, where, g) } catch (err) { if (!(err instanceof Unknown)) throw err; return undefined }
+      try { return candidateFits(e, where, g, hit?.carried) } catch (err) { if (!(err instanceof Unknown)) throw err; return undefined }
     },
     canAddLevel: (cls) => {
       const taken = Object.keys(character.classes)

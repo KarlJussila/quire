@@ -14,6 +14,7 @@ type O = Record<string, Json>
 
 const plain = (v: Json): v is O => !!v && typeof v === 'object' && !Array.isArray(v)
 const isOp = (v: Json, op: string): v is O => plain(v) && op in v
+const hasOp = (v: O): boolean => Object.keys(v).some((k) => k.startsWith('$'))
 
 export { isBounds }
 /** Whether a number is within bounds already worked out to numbers. */
@@ -96,6 +97,32 @@ export function applyPatch(target: O, body: O): O {
     else out[key] = edit(out[key], change)
   }
   return out
+}
+
+/** Whether a patch body structurally intersects a field path (touches a prefix, the path itself, or a descendant). */
+export function patchTouches(body: O, segs: string[]): boolean {
+  if (!segs.length) return Object.keys(body).length > 0
+  if (hasOp(body)) return true
+  const [head, ...rest] = segs
+  if (!(head in body)) return false
+  if (!rest.length) return true
+  const sub = body[head]
+  if (!plain(sub) || hasOp(sub)) return true
+  return patchTouches(sub, rest)
+}
+
+/** Applies only the slice of `body` affecting `segs` to the current value at `segs`. */
+export function patchAt(current: Json, body: O, segs: string[]): Json {
+  if (!segs.length) return applyPatch(plain(current) ? current : {}, body)
+  const [head, ...rest] = segs
+  if (!(head in body)) return current
+  const sub = body[head]
+  if (isOp(sub, '$delete')) return undefined
+  if (!rest.length) return edit(current, sub)
+  if (!plain(sub)) return undefined
+  if ('$replace' in sub) return rest.reduce<Json>((at, k) => (plain(at) ? at[k] : undefined), sub.$replace)
+  if (hasOp(sub)) return rest.reduce<Json>((at, k) => (plain(at) ? at[k] : undefined), edit(undefined, sub))
+  return patchAt(current, sub, rest)
 }
 
 /** The places where a patch body reaches nothing on `target`: a `$where` or

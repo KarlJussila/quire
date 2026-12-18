@@ -240,3 +240,264 @@ test('an item that changes itself once attuned changes when it is attuned', () =
   assert.equal(damage(c), 'damage-type:piercing')
   assert.equal(damage(attune(catalog, c, 0).character), 'damage-type:force')
 })
+
+
+test("a change to an item can hold at a worked-out value: a sword's damage turns radiant at half hit points", () => {
+  const bloodSword = state('item:test-blood-sword', 'Blood Sword', {
+    group: ['group:martial-melee-weapon', 'group:sword'],
+    weapon: { properties: [], damage: { amount: '1d8', type: 'damage-type:slashing' } },
+    effects: [{
+      type: 'change',
+      of: 'this',
+      when: { compare: 'hp.current', atMost: { times: 'hp.max', by: 0.5 } },
+      set: { weapon: { damage: { type: 'damage-type:radiant' } } },
+    }],
+  })
+  const cat = withEntity(catalog, 'srd24', bloodSword)
+  assert.deepEqual(cat.findings.filter((f) => f.id === 'item:test-blood-sword'), [])
+  const damage = (hpCurrent: number) =>
+    workOut(cat, { ...ilsa, hp: { current: hpCurrent }, inventory: [{ item: 'item:test-blood-sword', held: true }] })
+      .attacks().find((a) => a.name === 'Blood Sword: Attack')?.damage[0].type
+  assert.equal(damage(34), 'damage-type:slashing')
+  assert.equal(damage(17), 'damage-type:radiant')
+})
+
+test('a change\'s condition can read what another field of the same item works out', () => {
+  // Worn Armor reads armor.strength to compute walking speed; this armor conditionally clears
+  // armor.stealthDisadvantage based on walking speed. Different fields, so no cycle.
+  const quietMail = state('item:test-quiet-mail', 'Quiet Mail', {
+    group: 'group:heavy-armor',
+    armor: { ac: 16, strength: 13, stealthDisadvantage: true },
+    effects: [{
+      type: 'change',
+      of: 'this',
+      when: { compare: 'speeds.movement-mode:walk.speed', atLeast: 30 },
+      set: { armor: { stealthDisadvantage: false } },
+    }],
+  })
+  const cat = withEntity(catalog, 'srd24', quietMail)
+  assert.deepEqual(cat.findings.filter((f) => f.id === 'item:test-quiet-mail'), [])
+  const weak = workOut(cat, { ...ilsa, abilities: { ...ilsa.abilities, 'ability:str': 10 }, inventory: [{ item: 'item:test-quiet-mail', worn: true }] })
+  assert.equal(weak.read('speeds.movement-mode:walk.speed'), 20)
+  assert.equal((weak.entity('item:test-quiet-mail') as { armor?: { stealthDisadvantage?: boolean } })?.armor?.stealthDisadvantage, true)
+  assert.deepEqual(weak.unevaluated.filter((u) => u.id === 'item:test-quiet-mail'), [])
+
+  const strong = workOut(cat, { ...ilsa, abilities: { ...ilsa.abilities, 'ability:str': 14 }, inventory: [{ item: 'item:test-quiet-mail', worn: true }] })
+  assert.equal(strong.read('speeds.movement-mode:walk.speed'), 30)
+  assert.equal((strong.entity('item:test-quiet-mail') as { armor?: { stealthDisadvantage?: boolean } })?.armor?.stealthDisadvantage, false)
+  assert.deepEqual(strong.unevaluated.filter((u) => u.id === 'item:test-quiet-mail'), [])
+})
+
+test('a change can make an item fit another rule\'s filter', () => {
+  const blade = state('item:test-chain-blade', 'Chain Blade', {
+    group: ['group:martial-melee-weapon', 'group:sword'],
+    weapon: { properties: [], damage: { amount: '1d8', type: 'damage-type:slashing' } },
+    values: { lit: 0 },
+    effects: [{
+      type: 'change',
+      of: 'this',
+      when: { compare: 'hp.current', atMost: { times: 'hp.max', by: 0.5 } },
+      set: { values: { lit: 1 } },
+    }],
+  })
+  const flare = state('state:test-lit-flare', 'Lit Flare', {
+    effects: [{
+      type: 'change',
+      of: { kind: 'item', where: { match: { values: { lit: 1 } } } },
+      set: { weapon: { damage: { type: 'damage-type:fire' } } },
+    }],
+  })
+  const cat = withEntity(withEntity(catalog, 'srd24', blade), 'srd24', flare)
+  assert.deepEqual(cat.findings.filter((f) => f.id === 'item:test-chain-blade' || f.id === 'state:test-lit-flare'), [])
+  const damage = (hpCurrent: number) =>
+    workOut(cat, { ...ilsa, hp: { current: hpCurrent }, states: [{ state: 'state:test-lit-flare' }], inventory: [{ item: 'item:test-chain-blade', held: true }] })
+      .attacks().find((a) => a.name === 'Chain Blade: Attack')?.damage[0].type
+  assert.equal(damage(34), 'damage-type:slashing')
+  assert.equal(damage(10), 'damage-type:fire')
+})
+
+test('a change can give an item an effect only at times', () => {
+  // Rewriting effects to add walk speed while bloodied does not create a cycle with hp.max.
+  const rush = state('item:test-blood-boots', 'Blood Boots', {
+    effects: [{
+      type: 'change',
+      of: 'this',
+      when: { compare: 'hp.current', atMost: { times: 'hp.max', by: 0.5 } },
+      set: { effects: { $append: [{ type: 'change', set: { speeds: { 'movement-mode:walk': { speed: { $add: 10 } } } } }] } },
+    }],
+  })
+  const cat = withEntity(catalog, 'srd24', rush)
+  assert.deepEqual(cat.findings.filter((f) => f.id === 'item:test-blood-boots'), [])
+  const healthy = workOut(cat, { ...ilsa, hp: { current: 34 }, inventory: [{ item: 'item:test-blood-boots', worn: true }] })
+  assert.equal(healthy.read('speeds.movement-mode:walk.speed'), 30)
+  const bloodied = workOut(cat, { ...ilsa, hp: { current: 15 }, inventory: [{ item: 'item:test-blood-boots', worn: true }] })
+  assert.equal(bloodied.read('speeds.movement-mode:walk.speed'), 40)
+  assert.deepEqual(bloodied.unevaluated.filter((u) => u.id === 'item:test-blood-boots'), [])
+})
+
+test('a change whose condition only it would meet holds only when the condition is met without it', () => {
+  const belt = state('item:test-bootstrap-belt', 'Bootstrap Belt', {
+    values: { active: 0 },
+    effects: [{
+      type: 'change',
+      of: 'this',
+      when: { compare: 'abilities.ability:str', atLeast: 19 },
+      set: {
+        values: { active: 1 },
+        effects: { $append: [{ type: 'change', set: { abilities: { 'ability:str': { $atLeast: 19 } } } }] },
+      },
+    }],
+  })
+  const cat = withEntity(catalog, 'srd24', belt)
+  assert.deepEqual(cat.findings.filter((f) => f.id === 'item:test-bootstrap-belt'), [])
+  const low = workOut(cat, { ...ilsa, abilities: { ...ilsa.abilities, 'ability:str': 10 }, inventory: [{ item: 'item:test-bootstrap-belt', worn: true }] })
+  assert.equal(low.read('abilities.ability:str'), 10)
+  assert.equal((low.entity('item:test-bootstrap-belt') as { values?: { active?: number } })?.values?.active, 0)
+  assert.deepEqual(low.unevaluated, [])
+
+  const high = workOut(cat, { ...ilsa, abilities: { ...ilsa.abilities, 'ability:str': 20 }, inventory: [{ item: 'item:test-bootstrap-belt', worn: true }] })
+  assert.equal(high.read('abilities.ability:str'), 20)
+  assert.equal((high.entity('item:test-bootstrap-belt') as { values?: { active?: number } })?.values?.active, 1)
+  assert.deepEqual(high.unevaluated, [])
+})
+
+test('two changes that would each meet the other\'s condition stay off', () => {
+  const gauntletA = state('item:test-gauntlet-a', 'Gauntlet A', {
+    effects: [{
+      type: 'change',
+      of: 'this',
+      when: { compare: 'abilities.ability:str', atLeast: 19 },
+      set: { effects: { $append: [{ type: 'change', set: { abilities: { 'ability:str': { $atLeast: 19 } } } }] } },
+    }],
+  })
+  const gauntletB = state('item:test-gauntlet-b', 'Gauntlet B', {
+    effects: [{
+      type: 'change',
+      of: 'this',
+      when: { compare: 'abilities.ability:str', atLeast: 19 },
+      set: { effects: { $append: [{ type: 'change', set: { abilities: { 'ability:str': { $atLeast: 19 } } } }] } },
+    }],
+  })
+  const cat = withEntity(withEntity(catalog, 'srd24', gauntletA), 'srd24', gauntletB)
+  assert.deepEqual(cat.findings.filter((f) => f.id === 'item:test-gauntlet-a' || f.id === 'item:test-gauntlet-b'), [])
+  const low = workOut(cat, { ...ilsa, abilities: { ...ilsa.abilities, 'ability:str': 10 }, inventory: [{ item: 'item:test-gauntlet-a', worn: true }, { item: 'item:test-gauntlet-b', worn: true }] })
+  assert.equal(low.read('abilities.ability:str'), 10)
+  assert.deepEqual(low.unevaluated, [])
+})
+
+test('a change that still holds once applied stays on, and one that turns itself off is left out without breaking the rest', () => {
+  const steadyArmor = state('item:test-steady-armor', 'Steady Armor', {
+    group: 'group:heavy-armor',
+    armor: { ac: 14 },
+    effects: [{
+      type: 'change',
+      of: 'this',
+      when: { compare: 'ac', atMost: 15 },
+      set: { armor: { ac: 15 } },
+    }],
+  })
+  const paradoxArmor = state('item:test-paradox-armor', 'Paradox Armor', {
+    group: 'group:heavy-armor',
+    armor: { ac: 14 },
+    effects: [{
+      type: 'change',
+      of: 'this',
+      when: { compare: 'ac', atMost: 15 },
+      set: { armor: { ac: 16 } },
+    }],
+  })
+  const cat = withEntity(withEntity(catalog, 'srd24', steadyArmor), 'srd24', paradoxArmor)
+  assert.deepEqual(cat.findings.filter((f) => f.id === 'item:test-steady-armor' || f.id === 'item:test-paradox-armor'), [])
+
+  const steady = workOut(cat, { ...ilsa, inventory: [{ item: 'item:test-steady-armor', worn: true }] })
+  assert.equal(steady.read('ac'), 15)
+  assert.deepEqual(steady.unevaluated, [])
+
+  const paradox = workOut(cat, { ...ilsa, inventory: [{ item: 'item:test-paradox-armor', worn: true }] })
+  assert.equal(paradox.read('ac'), undefined)
+  assert.ok(paradox.unevaluated.some((u) => u.id === 'item:test-paradox-armor' && /contradicts/i.test(u.message)), JSON.stringify(paradox.unevaluated))
+  // Unrelated stats still work out normally.
+  assert.equal(paradox.read('hp.max'), 34)
+  assert.equal(paradox.read('speeds.movement-mode:walk.speed'), 30)
+})
+
+test('a change can turn the speed an effect gives into another kind of speed', () => {
+  const cloak = state('item:test-gliding-cloak', 'Gliding Cloak', {
+    effects: [
+      { key: 'grip', type: 'speed', mode: 'movement-mode:climb', speed: 40 },
+      { type: 'change', of: 'this', when: { compare: 'hp.current', atMost: { times: 'hp.max', by: 0.5 } },
+        set: { effects: { grip: { mode: { $replace: 'movement-mode:fly' } } } } },
+    ],
+  })
+  const cat = withEntity(catalog, 'srd24', cloak)
+  assert.deepEqual(cat.findings.filter((f) => f.id === 'item:test-gliding-cloak'), [])
+  const wearing = (current: number) => workOut(cat, { ...ilsa, hp: { current }, inventory: [{ item: 'item:test-gliding-cloak', worn: true }] })
+  assert.equal(wearing(34).read('speeds.movement-mode:climb.speed'), 40)
+  assert.equal(wearing(34).read('speeds.movement-mode:fly.speed'), undefined)
+  assert.equal(wearing(15).read('speeds.movement-mode:fly.speed'), 40)
+  assert.equal(wearing(15).read('speeds.movement-mode:climb.speed'), undefined)
+})
+
+test('two rules changing the same effect both apply', () => {
+  const charm = state('item:test-ward-charm', 'Ward Charm', {
+    effects: [{ key: 'ward', type: 'change', set: { speeds: { 'movement-mode:walk': { speed: { $add: 5 } } } } }],
+  })
+  const raiseAc = state('state:test-charm-ac', 'Charm AC', {
+    effects: [{
+      type: 'change',
+      of: 'item:test-ward-charm',
+      set: { effects: { ward: { set: { $replace: { ac: { $add: 1 } } } } } },
+    }],
+  })
+  const gateWard = state('state:test-charm-gate', 'Charm Gate', {
+    effects: [{
+      type: 'change',
+      of: 'item:test-ward-charm',
+      set: { effects: { ward: { when: { $replace: { compare: 'hp.current', atMost: { times: 'hp.max', by: 0.5 } } } } } },
+    }],
+  })
+  const cat = withEntity(withEntity(withEntity(catalog, 'srd24', charm), 'srd24', raiseAc), 'srd24', gateWard)
+  assert.deepEqual(cat.findings.filter((f) => f.id?.includes('test-ward-charm') || f.id?.includes('test-charm-')), [])
+  const states = [{ state: 'state:test-charm-ac' }, { state: 'state:test-charm-gate' }]
+  const healthy = workOut(cat, { ...ilsa, hp: { current: 34 }, states, inventory: [{ item: 'item:test-ward-charm', worn: true }] })
+  assert.equal(healthy.read('ac'), 12)
+  const bloodied = workOut(cat, { ...ilsa, hp: { current: 17 }, states, inventory: [{ item: 'item:test-ward-charm', worn: true }] })
+  assert.equal(bloodied.read('ac'), 13)
+})
+
+test('a change to an item\'s groups or an activity\'s uses can hold only at times', () => {
+  const token = state('item:test-shift-token', 'Shift Token', {
+    group: ['group:simple-melee-weapon'],
+    effects: [{
+      type: 'change',
+      of: 'this',
+      when: { compare: 'hp.current', atMost: { times: 'hp.max', by: 0.5 } },
+      set: { group: { $append: ['group:sword'] } },
+    }],
+  })
+  const swordBonus = state('state:test-sword-bonus', 'Sword Bonus', {
+    effects: [{
+      type: 'change',
+      when: { has: 'group:sword' },
+      set: { ac: { $add: 2 } },
+    }],
+  })
+  const spark = state('state:test-spark', 'Spark', {
+    activities: [{ key: 'spark-bolt', name: 'Spark Bolt', uses: { max: 1, recover: [{ on: { event: 'event:rest-finished', match: { rest: 'rest:long' } }, amount: 'all' }] } }],
+    effects: [{
+      type: 'change',
+      of: 'this',
+      when: { compare: 'hp.current', atMost: { times: 'hp.max', by: 0.5 } },
+      set: { activities: { 'spark-bolt': { uses: { max: 3 } } } },
+    }],
+  })
+  const cat = withEntity(withEntity(withEntity(catalog, 'srd24', token), 'srd24', swordBonus), 'srd24', spark)
+  assert.deepEqual(cat.findings.filter((f) => f.id?.includes('test-shift-token') || f.id?.includes('test-sword-bonus') || f.id?.includes('test-spark')), [])
+  const states = [{ state: 'state:test-sword-bonus' }, { state: 'state:test-spark' }]
+  const healthy = workOut(cat, { ...ilsa, hp: { current: 34 }, states, inventory: [{ item: 'item:test-shift-token', held: true }] })
+  assert.equal(healthy.read('ac'), 12)
+  assert.equal(healthy.read('pools.spark-bolt.max'), 1)
+  const bloodied = workOut(cat, { ...ilsa, hp: { current: 15 }, states, inventory: [{ item: 'item:test-shift-token', held: true }] })
+  assert.equal(bloodied.read('ac'), 14)
+  assert.equal(bloodied.read('pools.spark-bolt.max'), 3)
+})
