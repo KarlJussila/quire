@@ -1,49 +1,55 @@
 # Triggers and events
 
-## Triggers
+## Moments
 
-A trigger is an event plus optional filters. The event's field is `event`;
-the fields that hold a trigger keep their own names (a recovery's or a
-triggered rule's `on`, an activity's `trigger`, `ends`), so "3/Day"
-is `recover: [{on: {event: event:dawn}, amount: "all"}]`.
+A moment is a test: something happening. `{event: …}` is true while that
+event is handled, and `{becomes: …}` while the engine handles a test turning
+true. Whatever waits for something to happen holds a test with a moment in
+it: a triggered rule's `on`, a recovery's `on`, each of `ends`, and a
+repeated save's `on`. The loader reports one whose test has none. An
+activity with a moment in its `when` is one the character may use when that
+moment comes: a reaction, a "when you hit" rider. The rest of the test is
+the situation then, joined with `all`, so "when you hit with this weapon
+while raging" is `{all: [{event: "event:roll-resolved", by: "self", match:
+{roll: "roll:attack", success: true, attack: {item: "this"}}}, {has:
+"state:raging"}]}`, and "3/Day" is `recover: [{on: {event: "event:dawn"},
+amount: "all"}]`. An `any` of moments answers either.
 
 ```ts
-type Trigger = EventTrigger | Becomes;
-
-interface EventTrigger {
+interface EventTest {
   event: EventRef | EventRef[];         // event:roll-resolved, event:turn-start, event:dawn, …
   by?: Who;                             // the actor: "a creature you can see"; none means anyone
   subject?: Who;                        // who it happened to: whose turn, who was hit
   match?: { [field: string]: unknown }; // the event's own fields, as its vocabulary entry declares them
   next?: true;                          // the next occurrence only ("your next turn")
   every?: { amount: number; unit: TimeUnit };  // for event:time-elapsed: "each hour"
-  when?: Predicate;                     // situation filter, including Activity atoms
 }
 
 interface Becomes {                     // a test turning true
   becomes: Predicate;
   subject?: Who;                        // whose test; default self
   next?: true;
-  when?: Predicate;
 }
 
 interface TriggeredRule {               // a triggered effect, and each of a zone's rules
-  on: Trigger | Trigger[];
+  on: Predicate;                        // with a moment in it
   uses?: Uses;                          // "the first time on a turn" is a once-per-turn use
   step: Step;
 }
 ```
+
+`next` and `every` stay on the moment because they say which occurrence
+counts, which a test beside it can't.
 
 **Who is `by` and who is `subject`.** For turn events, the subject is the
 creature whose turn it is. A roll's `by` is the
 creature rolling and its `subject` the creature the roll is against, so an
 attack roll's `by` is the attacker and `subject` the target, and a saving
 throw's `by` is the creature saving and `subject` the creature that forced
-it. A trigger without `by` fires whoever acted: "when a creature within 5
+it. An event test without `by` answers whoever acted: "when a creature within 5
 feet of you is attacked" is `{event: "event:roll-made", subject: {pool:
 "any", where: {within: 5, of: "self"}}, match: {roll: "roll:attack"}}`, and
-"your attacks" says `by: "self"`. The same holds for the event test in a
-`when`. A reaction that deals force damage "to the creature that forced the
+"your attacks" says `by: "self"`. A reaction that deals force damage "to the creature that forced the
 saving throw" damages `subject`.
 
 `event:roll-made` is the die roll while it can still change (rerolls,
@@ -66,9 +72,10 @@ true}}, amount: "all"}]}`.
 
 **A test turning true.** Some rules don't care what happened, only that a
 number crossed a line: "if your fly speed is reduced to 0, you fall",
-Bloodied's "half your hit points or fewer". `{becomes: Predicate}` fires
-when its test goes from false to true for the creature in `subject`; the
-engine checks it whenever a number it reads changes. Bloodied 2024 is `{on:
+Bloodied's "half your hit points or fewer". `{becomes: Predicate}` is true
+while its test goes from false to true for the creature in `subject`. Play
+doesn't watch for one yet, so a rule or ending waiting for a test to turn
+true is the table's to apply. Bloodied 2024 is `{on:
 {becomes: {compare: "hp.current", atMost: {times: "hp.max", by:
 0.5}}, subject: "self"}}`, and the state ends on `{becomes: {not: …}}`.
 Watching hit points can't stand in for damage itself: rules that react to
@@ -80,8 +87,8 @@ taken by temporary hit points leaves hit points where they were.
 Each `event:` entity declares its payload, such as a roll's kind and die,
 or a use's spell and slot level. The `{event: field}` Value reads it, as in
 "you take damage equal to half the damage dealt" or "a spell of 3rd level or
-lower". A trigger's `match`, and the event test in a `when`, test it, read
-as a filter's `match` reads a candidate's fields:
+lower". An event test's `match` tests it, read as a filter's `match` reads a
+candidate's fields:
 
 | Event | Payload | Example |
 |---|---|---|
@@ -164,6 +171,20 @@ pools whose `recover` it answers refill and its `triggered` effects run
 comes back with it, so a sheet offers the Hit Dice after a short rest
 without knowing the rule.
 
+**What an event offers.** A test is true, false, or can't be told, and play
+offers by all three. An activity whose moment the event answers is offered
+when the rest of its `when` holds and the character can pay for it: a use
+left, the reaction not spent, the check `use` makes. It is offered with a
+note when part of its `when` can't be told in play, mostly something about
+another creature (its type, how far away it is, whether it can see you) or
+a test left in words. The note lists those parts for the sheet to word as
+it words a rule, and using the activity is the player saying they hold. It
+isn't offered when something play can tell is false: the wrong roll, a
+miss, another weapon, not attuned, no uses left. After a hit with a weapon
+whose rider works only on the living, the sheet offers the rider, noted
+"if the target isn't Undead or a Construct". A triggered rule that can't be
+told doesn't run, and play says so for the player to do by hand.
+
 Play runs these rules for what it applies to the character: an outcome's
 events at `applied` (a state put on makes `state-applied` happen, damage
 `damaged`) and an activity's at `started`. Play rolls no attack, save, or
@@ -190,7 +211,7 @@ event that nothing emits: no `emits` entry names it and it isn't marked
 ## Activity or triggered effect?
 
 If the creature *may* do it ("you can use your reaction", "you can choose to
-succeed instead"), or it has a cost, it's an activity with a `trigger`. If it
-simply happens, it's a `triggered` effect: Troll Regeneration, a damage aura at the start of each
+succeed instead"), or it has a cost, it's an activity with a moment in its
+`when`. If it simply happens, it's a `triggered` effect: Troll Regeneration, a damage aura at the start of each
 turn, a curse that strikes when you attune. Legendary Resistance is an
 activity, because the creature chooses.

@@ -15,24 +15,28 @@
     {
       "key": "transmuted-spell",
       "name": "Transmuted Spell",
-      "trigger": {
-        "event": "event:activity-used",
-        "by": "self",
-        "match": {
-          "spell": {
-            "kind": "spell"
+      "when": {
+        "all": [
+          {
+            "event": "event:activity-used",
+            "by": "self",
+            "match": {
+              "spell": {
+                "kind": "spell"
+              }
+            }
+          },
+          {
+            "dealsDamage": [
+              "damage-type:acid",
+              "damage-type:cold",
+              "damage-type:fire",
+              "damage-type:lightning",
+              "damage-type:poison",
+              "damage-type:thunder"
+            ]
           }
-        },
-        "when": {
-          "dealsDamage": [
-            "damage-type:acid",
-            "damage-type:cold",
-            "damage-type:fire",
-            "damage-type:lightning",
-            "damage-type:poison",
-            "damage-type:thunder"
-          ]
-        }
+        ]
       },
       "cost": [
         {

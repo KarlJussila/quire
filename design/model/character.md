@@ -379,7 +379,9 @@ value instead.
   rolled as it is spent, and `"event.spent.<pool>"` reads the number
   rolled: a Hit Die's roll in the short rest's healing. Each returns the new
   character, the activities the event made available (those whose `when`
-  is an event it answers: spending Hit Dice after a short rest), and what
+  has a moment it answers, each with the parts of its `when` play can't
+  tell: [triggers-and-events.md](triggers-and-events.md), "What an event
+  offers"), and what
   the rules say happens that play can't apply yet, for the player to do by
   hand. Outcomes for another creature are the table's to play. The engine
   reads a rule's value or test in play with `evaluate(v, id, event)`,

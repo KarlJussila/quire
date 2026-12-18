@@ -13,7 +13,7 @@
     {
       "key": "indomitable",
       "name": "Indomitable",
-      "trigger": {
+      "when": {
         "event": "event:roll-resolved",
         "by": "self",
         "match": {

@@ -13,27 +13,31 @@
     {
       "key": "stroke-of-luck",
       "name": "Stroke of Luck",
-      "trigger": {
-        "event": "event:roll-resolved",
-        "by": "self",
-        "when": {
-          "any": [
-            {
-              "event": "event:roll-resolved",
-              "match": {
-                "roll": "roll:attack",
-                "success": false
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": "self"
+          },
+          {
+            "any": [
+              {
+                "event": "event:roll-resolved",
+                "match": {
+                  "roll": "roll:attack",
+                  "success": false
+                }
+              },
+              {
+                "event": "event:roll-resolved",
+                "match": {
+                  "roll": "roll:check",
+                  "success": false
+                }
               }
-            },
-            {
-              "event": "event:roll-resolved",
-              "match": {
-                "roll": "roll:check",
-                "success": false
-              }
-            }
-          ]
-        }
+            ]
+          }
+        ]
       },
       "uses": {
         "max": 1,

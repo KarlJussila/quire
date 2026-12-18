@@ -54,7 +54,7 @@
     {
       "key": "familiar-attack",
       "name": "Familiar Attack",
-      "trigger": {
+      "when": {
         "event": "event:activity-used",
         "by": "self",
         "match": {

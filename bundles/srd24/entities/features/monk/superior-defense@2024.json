@@ -13,7 +13,7 @@
     {
       "key": "superior-defense",
       "name": "Superior Defense",
-      "trigger": {
+      "when": {
         "event": "event:turn-start",
         "subject": "self"
       },

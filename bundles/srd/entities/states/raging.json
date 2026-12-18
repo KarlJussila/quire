@@ -93,37 +93,41 @@
       }
     },
     {
-      "event": "event:turn-end",
-      "subject": "self",
-      "when": {
-        "not": {
-          "any": [
-            {
-              "happened": {
-                "event": "event:roll-made",
-                "by": "self",
-                "subject": {
-                  "pool": "any",
-                  "where": {
-                    "hostile": true
-                  }
-                },
-                "match": {
-                  "roll": "roll:attack"
-                },
-                "since": "last-turn"
+      "all": [
+        {
+          "event": "event:turn-end",
+          "subject": "self"
+        },
+        {
+          "not": {
+            "any": [
+              {
+                "happened": {
+                  "event": "event:roll-made",
+                  "by": "self",
+                  "subject": {
+                    "pool": "any",
+                    "where": {
+                      "hostile": true
+                    }
+                  },
+                  "match": {
+                    "roll": "roll:attack"
+                  },
+                  "since": "last-turn"
+                }
+              },
+              {
+                "happened": {
+                  "event": "event:damaged",
+                  "subject": "self",
+                  "since": "last-turn"
+                }
               }
-            },
-            {
-              "happened": {
-                "event": "event:damaged",
-                "subject": "self",
-                "since": "last-turn"
-              }
-            }
-          ]
+            ]
+          }
         }
-      }
+      ]
     }
   ],
   "stacks": "no",

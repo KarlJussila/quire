@@ -18,16 +18,14 @@
   "effects": [
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:time-elapsed",
-          "subject": "self",
-          "every": {
-            "amount": "1d4",
-            "unit": "hour"
-          }
+      "on": {
+        "event": "event:time-elapsed",
+        "subject": "self",
+        "every": {
+          "amount": "1d4",
+          "unit": "hour"
         }
-      ],
+      },
       "step": {
         "outcomes": [
           {

@@ -13,19 +13,23 @@
     {
       "key": "relentless-rage",
       "name": "Relentless Rage",
-      "trigger": {
-        "event": "event:damaged",
-        "subject": "self",
-        "match": {
-          "remaining": 0
-        },
-        "when": {
-          "compare": "event.excess",
-          "lessThan": "hp.max"
-        }
-      },
       "when": {
-        "has": "state:raging"
+        "all": [
+          {
+            "event": "event:damaged",
+            "subject": "self",
+            "match": {
+              "remaining": 0
+            }
+          },
+          {
+            "compare": "event.excess",
+            "lessThan": "hp.max"
+          },
+          {
+            "has": "state:raging"
+          }
+        ]
       },
       "uses": {
         "max": "unlimited",

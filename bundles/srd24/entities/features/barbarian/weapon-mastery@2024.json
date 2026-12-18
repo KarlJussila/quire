@@ -60,7 +60,7 @@
     {
       "key": "replace-mastery",
       "name": "Change a Mastered Weapon",
-      "trigger": {
+      "when": {
         "event": "event:rest-finished",
         "match": {
           "rest": "rest:long"

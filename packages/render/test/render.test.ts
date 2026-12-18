@@ -47,7 +47,7 @@ test('a form taken says what is kept', () => {
 test('a choice stands where its pick goes and reads in place', () => {
   assert.deepEqual(r.entity({ features: [{ choose: { key: 'maneuvers', name: 'Maneuvers', count: { byLevel: { 3: 3, 7: 5 }, of: 'class:fighter' },
     from: [{ kind: 'feature', where: { group: 'group:maneuver@2024' } }] } }],
-  activities: [{ key: 'replace-maneuvers', name: 'Replace Maneuvers', trigger: { event: 'event:level-gained', match: { gives: { picks: 'maneuvers' } } }, outcomes: [{ replace: { choice: 'maneuvers' } }] }] }),
+  activities: [{ key: 'replace-maneuvers', name: 'Replace Maneuvers', when: { event: 'event:level-gained', match: { gives: { picks: 'maneuvers' } } }, outcomes: [{ replace: { choice: 'maneuvers' } }] }] }),
   ['Replace Maneuvers. When you gain a level that gives you more Maneuvers choices, you can choose to replace one of your Maneuvers choices with another.',
     'Maneuvers: Choose (3 at class:fighter level 3 and 5 at 7) Maneuvers.'])
   assert.equal(r.effect({ type: 'proficiency', in: [{ choose: { key: 'gaming-set', name: 'Gaming Set', from: [{ kind: 'item', where: { group: 'group:gaming-set' } }] } }] }),
@@ -84,7 +84,7 @@ test('a recorded pick drives no rule but shows', () => {
 })
 
 
-test('a trigger on a test turning true, a value that depends on a test, and the events a rule sets off', () => {
+test('an ending at the moment a test turns true, a value that depends on a test, and the events a rule sets off', () => {
   const half = { compare: 'hp.current', atMost: { times: 'hp.max', by: 0.5 } }
   assert.equal(r.entity({ ends: [{ becomes: { not: half }, subject: 'self' }] })[0],
     'It ends as soon as it is no longer true that you have half of your hit points or fewer.')
@@ -109,7 +109,7 @@ test('an item shows its stats, a class its spellcasting, and a spellbook the spe
   assert.equal(n.effect({ type: 'spell-access', how: 'known', spells: [{ choose: { key: 'cantrips', name: 'Cantrips', count: 'spellcasting.class:wizard.cantrips',
     from: [{ kind: 'spell', where: { match: { level: 0, lists: 'class:wizard' } } }] } }] }),
   'You know cantrips of your choice from the Wizard spell list, as many as your number of Wizard cantrips known.')
-  assert.equal(n.activity({ key: 'add', name: 'Add Spells', trigger: { event: 'event:level-gained', subject: 'self', match: { class: 'class:wizard' } },
+  assert.equal(n.activity({ key: 'add', name: 'Add Spells', when: { event: 'event:level-gained', subject: 'self', match: { class: 'class:wizard' } },
     target: { count: 1, who: { pool: 'object', where: { is: 'item:spellbook' } } },
     outcomes: [{ pool: { resource: 'spellbook', add: 2, store: { choose: { key: 'new', name: 'New', count: 2, from: [{ kind: 'spell', where: { match: { lists: 'class:wizard' } } }] } } }, to: 'target' }] }),
   'When you gain a Wizard level, you can choose a Spellbook. Two of the spells from the Wizard spell list of your choice are added to the target\'s spellbook.')

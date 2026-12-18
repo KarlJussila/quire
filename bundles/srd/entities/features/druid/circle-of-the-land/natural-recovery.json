@@ -14,15 +14,19 @@
       "key": "natural-recovery",
       "name": "Natural Recovery",
       "when": {
-        "compare": "levels.class:druid",
-        "atLeast": 2
-      },
-      "trigger": {
-        "event": "event:rest-finished",
-        "match": {
-          "rest": "rest:short"
-        },
-        "subject": "self"
+        "all": [
+          {
+            "event": "event:rest-finished",
+            "match": {
+              "rest": "rest:short"
+            },
+            "subject": "self"
+          },
+          {
+            "compare": "levels.class:druid",
+            "atLeast": 2
+          }
+        ]
       },
       "uses": {
         "max": 1,

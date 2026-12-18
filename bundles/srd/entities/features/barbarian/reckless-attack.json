@@ -14,27 +14,34 @@
     {
       "key": "reckless-attack",
       "name": "Reckless Attack",
-      "trigger": {
-        "event": "event:roll-made",
-        "by": "self",
-        "subject": {
-          "pool": "any"
-        },
-        "match": {
-          "roll": "roll:attack"
-        },
-        "when": {
-          "not": {
-            "happened": {
-              "event": "event:roll-made",
-              "by": "self",
-              "match": {
-                "roll": "roll:attack"
-              },
-              "since": "turn-start"
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-made",
+            "by": "self",
+            "subject": {
+              "pool": "any"
+            },
+            "match": {
+              "roll": "roll:attack"
             }
+          },
+          {
+            "not": {
+              "happened": {
+                "event": "event:roll-made",
+                "by": "self",
+                "match": {
+                  "roll": "roll:attack"
+                },
+                "since": "turn-start"
+              }
+            }
+          },
+          {
+            "turn": "self"
           }
-        }
+        ]
       },
       "outcomes": [
         {
@@ -111,10 +118,7 @@
           },
           "to": "self"
         }
-      ],
-      "when": {
-        "turn": "self"
-      }
+      ]
     }
   ],
   "gaps": []

@@ -22,15 +22,13 @@
     },
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:state-applied",
-          "match": {
-            "state": "state:raging"
-          },
-          "subject": "self"
-        }
-      ],
+      "on": {
+        "event": "event:state-applied",
+        "match": {
+          "state": "state:raging"
+        },
+        "subject": "self"
+      },
       "step": {
         "outcomes": [
           {

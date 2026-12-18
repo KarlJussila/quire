@@ -13,7 +13,7 @@
     {
       "key": "stroke-of-luck",
       "name": "Stroke of Luck",
-      "trigger": {
+      "when": {
         "event": "event:roll-resolved",
         "by": "self",
         "match": {

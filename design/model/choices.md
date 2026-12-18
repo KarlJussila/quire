@@ -123,16 +123,16 @@ language is a proficiency. `level: "proficiency-or-expertise"` is
 
 ## Replacing a pick later
 
-Replacing a pick later is an activity with a trigger and a `replace` outcome. Activities are things
+Replacing a pick later is an activity with a moment in its `when` and a `replace` outcome. Activities are things
 you choose to do, so the trade is always optional (a `triggered` effect is
 the one that happens on its own). The 2024 Sorcerer's "whenever you gain a
 Sorcerer level that grants new Metamagic options, you can replace one
 Metamagic option you know" is `{key: "replace-metamagic", name: "Replace
-Metamagic", trigger: {event: "event:level-gained", match: {gives: {picks:
+Metamagic", when: {event: "event:level-gained", match: {gives: {picks:
 "metamagic"}}}, outcomes: [{replace: {choice: "metamagic"}}]}`. A trade that
 isn't of a pick uses `what` and `with`: a feature's fixed spells are `what: {kind: "spell",
 where: {grantedBy: "this"}}`, with `same: ["level"]` for "another spell of
-the same level". A level-gained trigger's `gives` is what the level gives: a
+the same level". A level-gained event's `gives` is what the level gives: a
 feature (`"feature:ability-score-improvement"`) or new picks in a choice
 (`{picks: key}`).
 
@@ -218,7 +218,7 @@ stores picks in a pool of an item the character carries (a Wizard writing
 spells in the spellbook) is a choice too: `{pool: {resource: "spellbook",
 add: …, store: {choose: …}}, to: "target"}`, with a target that `is` the
 item. The levels' picks are one list, kept in what the item's pool stores, so the
-engine sums the choice's `count` over each level of the trigger's class,
+engine sums the choice's `count` over each level of the event's class,
 read with `"event.level"` (six at the first Wizard level, two at each
 after). A book that holds fewer is reported, and one that holds more is
 fine (spells copied into it), so long as each is one of the choice's

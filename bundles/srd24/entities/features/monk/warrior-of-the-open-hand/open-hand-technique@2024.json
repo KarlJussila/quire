@@ -13,22 +13,26 @@
     {
       "key": "open-hand-addle",
       "name": "Open Hand Technique: Addle",
-      "trigger": {
-        "event": "event:roll-resolved",
-        "by": "self",
-        "subject": {
-          "pool": "any"
-        },
-        "match": {
-          "roll": "roll:attack",
-          "success": true,
-          "attack": {
-            "via": "unarmed"
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": "self",
+            "subject": {
+              "pool": "any"
+            },
+            "match": {
+              "roll": "roll:attack",
+              "success": true,
+              "attack": {
+                "via": "unarmed"
+              }
+            }
+          },
+          {
+            "activity": "flurry-of-blows"
           }
-        },
-        "when": {
-          "activity": "flurry-of-blows"
-        }
+        ]
       },
       "outcomes": [
         {
@@ -58,22 +62,26 @@
     {
       "key": "open-hand-push",
       "name": "Open Hand Technique: Push",
-      "trigger": {
-        "event": "event:roll-resolved",
-        "by": "self",
-        "subject": {
-          "pool": "any"
-        },
-        "match": {
-          "roll": "roll:attack",
-          "success": true,
-          "attack": {
-            "via": "unarmed"
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": "self",
+            "subject": {
+              "pool": "any"
+            },
+            "match": {
+              "roll": "roll:attack",
+              "success": true,
+              "attack": {
+                "via": "unarmed"
+              }
+            }
+          },
+          {
+            "activity": "flurry-of-blows"
           }
-        },
-        "when": {
-          "activity": "flurry-of-blows"
-        }
+        ]
       },
       "delivery": {
         "save": {
@@ -103,22 +111,26 @@
     {
       "key": "open-hand-topple",
       "name": "Open Hand Technique: Topple",
-      "trigger": {
-        "event": "event:roll-resolved",
-        "by": "self",
-        "subject": {
-          "pool": "any"
-        },
-        "match": {
-          "roll": "roll:attack",
-          "success": true,
-          "attack": {
-            "via": "unarmed"
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": "self",
+            "subject": {
+              "pool": "any"
+            },
+            "match": {
+              "roll": "roll:attack",
+              "success": true,
+              "attack": {
+                "via": "unarmed"
+              }
+            }
+          },
+          {
+            "activity": "flurry-of-blows"
           }
-        },
-        "when": {
-          "activity": "flurry-of-blows"
-        }
+        ]
       },
       "delivery": {
         "save": {

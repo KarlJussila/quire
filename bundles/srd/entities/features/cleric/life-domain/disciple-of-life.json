@@ -12,14 +12,16 @@
   "effects": [
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:healed",
-          "by": "self",
-          "subject": {
-            "pool": "any"
+      "on": {
+        "all": [
+          {
+            "event": "event:healed",
+            "by": "self",
+            "subject": {
+              "pool": "any"
+            }
           },
-          "when": {
+          {
             "spell": {
               "kind": "spell",
               "where": {
@@ -31,8 +33,8 @@
               }
             }
           }
-        }
-      ],
+        ]
+      },
       "step": {
         "outcomes": [
           {

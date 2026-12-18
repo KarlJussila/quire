@@ -13,7 +13,7 @@
     {
       "key": "perfect-focus",
       "name": "Perfect Focus",
-      "trigger": {
+      "when": {
         "event": "event:roll-made",
         "by": "self",
         "match": {

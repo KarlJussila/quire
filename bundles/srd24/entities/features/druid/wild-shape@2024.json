@@ -37,7 +37,7 @@
     {
       "key": "replace-form",
       "name": "Replace a Known Form",
-      "trigger": {
+      "when": {
         "event": "event:rest-finished",
         "match": {
           "rest": "rest:long"

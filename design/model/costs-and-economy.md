@@ -12,7 +12,7 @@ type Cost =
 
 type Uses = { max: Value; recover: Recovery[]; start?: Value;   // "begins with 1d4 levels"
               held?: true }   // a budget that returns when the use ends: ten tentacles, one grapple each
-type Recovery = ({ on: Trigger } | { after: TimeSpan })   // after: a set time after a use spends the pool
+type Recovery = ({ on: Predicate } | { after: TimeSpan })   // on: a moment; after: a set time after a use spends the pool
                & { amount: "all" | Value; roll?: { die: number; min: number } }
 ```
 
@@ -61,7 +61,7 @@ type Duration =
   | { amount: Value; unit: TimeUnit; upTo?: true }
 ```
 
-Event-based endings are `ends` triggers, on the state or on the `applyState`
+Event-based endings are `ends` moments, on the state or on the `applyState`
 outcome, never a Duration.
 
 ## Action economy is pools
@@ -96,7 +96,7 @@ actions aren't a pool. They're activities triggered at initiative count 20,
 losing ties.
 
 Some things take no part in the economy:
-- A rider has a `trigger` and no economy cost, whether or not there's a choice
+- A rider has a moment in its `when` and no economy cost, whether or not there's a choice
   to make. An example is Divine Smite in 2014.
 - A death burst has no economy cost either.
 - A free action, like speaking a few words, costs nothing.

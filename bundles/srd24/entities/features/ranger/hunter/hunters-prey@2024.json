@@ -14,7 +14,7 @@
     {
       "key": "replace-hunters-prey",
       "name": "Replace Hunter’s Prey",
-      "trigger": {
+      "when": {
         "event": "event:rest-finished",
         "subject": "self",
         "match": {

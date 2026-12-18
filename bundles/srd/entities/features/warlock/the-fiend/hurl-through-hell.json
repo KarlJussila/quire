@@ -13,7 +13,7 @@
     {
       "key": "hurl-through-hell",
       "name": "Hurl Through Hell",
-      "trigger": {
+      "when": {
         "event": "event:roll-resolved",
         "by": "self",
         "match": {

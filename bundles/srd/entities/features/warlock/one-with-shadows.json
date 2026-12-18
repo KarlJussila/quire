@@ -40,25 +40,29 @@
                 "subject": "self"
               },
               {
-                "event": "event:activity-used",
-                "by": "self",
-                "when": {
-                  "any": [
-                    {
-                      "event": "event:activity-used",
-                      "match": {
-                        "spent": "action"
+                "all": [
+                  {
+                    "event": "event:activity-used",
+                    "by": "self",
+                    "next": true
+                  },
+                  {
+                    "any": [
+                      {
+                        "event": "event:activity-used",
+                        "match": {
+                          "spent": "action"
+                        }
+                      },
+                      {
+                        "event": "event:activity-used",
+                        "match": {
+                          "spent": "reaction"
+                        }
                       }
-                    },
-                    {
-                      "event": "event:activity-used",
-                      "match": {
-                        "spent": "reaction"
-                      }
-                    }
-                  ]
-                },
-                "next": true
+                    ]
+                  }
+                ]
               }
             ]
           },

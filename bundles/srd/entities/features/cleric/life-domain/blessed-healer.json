@@ -13,39 +13,39 @@
     {
       "type": "triggered",
       "on": {
-        "event": "event:healed",
-        "by": "self",
-        "subject": {
-          "pool": "any",
-          "where": {
-            "not": {
-              "is": "self"
+        "all": [
+          {
+            "event": "event:healed",
+            "by": "self",
+            "subject": {
+              "pool": "any",
+              "where": {
+                "not": {
+                  "is": "self"
+                }
+              }
             }
-          }
-        },
-        "when": {
-          "all": [
-            {
-              "spell": {
-                "kind": "spell",
-                "where": {
-                  "match": {
-                    "level": {
-                      "atLeast": 1
-                    }
+          },
+          {
+            "spell": {
+              "kind": "spell",
+              "where": {
+                "match": {
+                  "level": {
+                    "atLeast": 1
                   }
                 }
               }
-            },
-            {
-              "event": "event:activity-used",
-              "by": "self",
-              "match": {
-                "spell": true
-              }
             }
-          ]
-        }
+          },
+          {
+            "event": "event:activity-used",
+            "by": "self",
+            "match": {
+              "spell": true
+            }
+          }
+        ]
       },
       "step": {
         "outcomes": [

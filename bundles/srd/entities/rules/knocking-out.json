@@ -16,7 +16,7 @@
   "activities": [
     {
       "key": "knock-out",
-      "trigger": {
+      "when": {
         "event": "event:damaged",
         "by": "self",
         "match": {

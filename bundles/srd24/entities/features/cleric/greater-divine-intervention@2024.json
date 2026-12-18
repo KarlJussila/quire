@@ -21,15 +21,19 @@
     {
       "type": "triggered",
       "on": {
-        "event": "event:rest-finished",
-        "subject": "self",
-        "match": {
-          "rest": "rest:long"
-        },
-        "when": {
-          "compare": "pools.divine-intervention-rests.current",
-          "atLeast": 1
-        }
+        "all": [
+          {
+            "event": "event:rest-finished",
+            "subject": "self",
+            "match": {
+              "rest": "rest:long"
+            }
+          },
+          {
+            "compare": "pools.divine-intervention-rests.current",
+            "atLeast": 1
+          }
+        ]
       },
       "step": {
         "outcomes": [

@@ -16,15 +16,13 @@
   "effects": [
     {
       "type": "triggered",
-      "on": [
-        {
-          "becomes": {
-            "compare": "hp.current",
-            "atMost": 0
-          },
-          "subject": "self"
-        }
-      ],
+      "on": {
+        "becomes": {
+          "compare": "hp.current",
+          "atMost": 0
+        },
+        "subject": "self"
+      },
       "step": {
         "outcomes": [
           {

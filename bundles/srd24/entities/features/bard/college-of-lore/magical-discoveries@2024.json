@@ -42,7 +42,7 @@
     {
       "key": "replace-magical-discoveries",
       "name": "Replace Magical Discoveries",
-      "trigger": {
+      "when": {
         "event": "event:level-gained",
         "subject": "self",
         "match": {

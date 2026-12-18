@@ -42,7 +42,7 @@
     {
       "key": "peerless-aim",
       "name": "Peerless Aim",
-      "trigger": {
+      "when": {
         "event": "event:roll-resolved",
         "by": "self",
         "match": {

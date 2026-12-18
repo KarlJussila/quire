@@ -17,11 +17,11 @@ const worn: Character = { ...ilsa, hp: { current: 3 }, pools: { 'second-wind': {
   states: [{ state: 'condition:exhaustion@2024', level: 2 }, { state: 'state:wasting' }, { state: 'state:withering' }] }
 const pool = (c: Character, key: string) => workOut(catalog, c).pools().find((p) => p.key === key)?.current
 
-test('a short rest recovers what recovers on one and offers its Hit Dice', () => {
+test('a short rest recovers what recovers on one and offers its Hit Dice and Arcane Recovery', () => {
   const rest = use(catalog, worn, { from: 'rule:short-rest@2024', activity: 'take' })
   assert.equal(pool(rest.character, 'second-wind'), 1)
   assert.equal(pool(rest.character, 'spell-slot-1'), 1)
-  assert.deepEqual(rest.offered.map((o) => o.activity), ['spend-hit-die'])
+  assert.deepEqual(rest.offered.map((o) => o.activity), ['arcane-recovery', 'spend-hit-die'])
   assert.deepEqual(rest.left, [])
 })
 
@@ -157,7 +157,7 @@ test('a state that stacks gains a level each time, up to its most', () => {
 let charmed = withEntity(catalog, 'srd24', state('state:marked', 'Marked', { stacks: 'separate',
   ends: [{ event: 'event:item-unequipped', subject: 'self', match: { item: 'item:test-charm' } }] }))
 charmed = withEntity(charmed, 'srd24', { id: 'item:test-charm', name: 'Test Charm', source: { book: 'srd24' }, rarity: 'rarity:common',
-  effects: [{ type: 'triggered', on: [{ event: 'event:item-equipped', subject: 'self', match: { item: 'this' } }],
+  effects: [{ type: 'triggered', on: { event: 'event:item-equipped', subject: 'self', match: { item: 'this' } },
     step: { outcomes: [{ to: 'self', applyState: { state: 'state:marked' } }] } }] })
 
 test('putting an item on makes its equipped rules happen for that copy only, and putting it away ends what ends with it', () => {
@@ -174,22 +174,51 @@ test('putting an item on makes its equipped rules happen for that copy only, and
 
 test('what someone else did to the character answers only the rules that say so', () => {
   const healer = withEntity(catalog, 'srd24', state('state:spiteful', 'Spiteful', { effects: [{ type: 'triggered',
-    on: [{ event: 'event:damaged', by: 'self' }], step: { outcomes: [{ to: 'self', heal: { amount: 1 } }] } }] }))
+    on: { event: 'event:damaged', by: 'self' }, step: { outcomes: [{ to: 'self', heal: { amount: 1 } }] } }] }))
   const c = { ...ilsa, hp: { current: 20 }, states: [{ state: 'state:spiteful' }] }
   assert.deepEqual(applyOutcome(healer, c, { damage: { amount: 5 } }).character.hp, { current: 16 })
   assert.deepEqual(applyOutcome(healer, c, { damage: { amount: 5 } }, undefined, undefined, 'other').character.hp, { current: 15 })
 })
 
+// What an event offers: an activity waiting for it, when the rest of its test holds and the character can pay, noted
+// with the parts play can't tell. Play doesn't say which creature an attack hit.
+const living = { pool: 'any', where: { not: { match: { creatureType: ['creature-type:undead', 'creature-type:construct'] } } } }
+const riders = withEntity(catalog, 'srd24', state('state:riding', 'Riding', { activities: [
+  { key: 'sear', name: 'Sear', when: { event: 'event:roll-resolved', by: 'self', subject: living, match: { roll: 'roll:attack', success: true } } },
+  { key: 'press', name: 'Press', uses: { max: 1, recover: [{ on: { event: 'event:rest-finished', subject: 'self', match: { rest: 'rest:long' } }, amount: 'all' }] },
+    when: { all: [{ event: 'event:roll-resolved', by: 'self', subject: { pool: 'any' }, match: { roll: 'roll:attack', success: true } }, { has: 'state:riding' }] } }],
+  effects: [{ type: 'triggered', on: { event: 'event:roll-resolved', by: { pool: 'enemy' }, subject: 'self', match: { roll: 'roll:attack' } },
+    step: { outcomes: [{ to: 'self', tempHp: { amount: 2 } }] } }] }))
+const riding = { ...ilsa, states: [{ state: 'state:riding' }] }
+const hit = { event: 'event:roll-resolved', subject: 'other' as const, roll: 'roll:attack', success: true }
+
+test('a hit offers what waits for one, noting what play can\'t tell about the creature hit', () => {
+  const { offered } = happen(riders, riding, hit)
+  assert.deepEqual(offered.map((o) => [o.activity, o.note?.length ?? 0]), [['sear', 1], ['press', 0]])
+  assert.deepEqual(happen(riders, riding, { ...hit, success: false }).offered, [])
+})
+
+test('an activity the character can\'t pay for isn\'t offered', () => {
+  const spent = { ...riding, pools: { press: { spent: 1 } } }
+  assert.deepEqual(happen(riders, spent, hit).offered.map((o) => o.activity), ['sear'])
+})
+
+test('a triggered rule play can\'t tell runs by hand', () => {
+  const out = happen(riders, riding, { event: 'event:roll-resolved', by: 'other', roll: 'roll:attack' })
+  assert.deepEqual(out.character.hp, ilsa.hp)
+  assert.deepEqual(out.left, ["Riding: whether it applies, which play can't tell"])
+})
+
 test('rules that keep causing each other stop, and say so', () => {
   const loop = withEntity(catalog, 'srd24', state('state:echo', 'Echo', { stacks: 'separate', effects: [{ type: 'triggered',
-    on: [{ event: 'event:state-applied', subject: 'self', match: { state: 'state:echo' } }], step: { outcomes: [{ to: 'self', applyState: { state: 'state:echo' } }] } }] }))
+    on: { event: 'event:state-applied', subject: 'self', match: { state: 'state:echo' } }, step: { outcomes: [{ to: 'self', applyState: { state: 'state:echo' } }] } }] }))
   const out = applyOutcome(loop, ilsa, { applyState: { state: 'state:echo' } })
   assert.ok(out.left.some((l) => /kept causing more/.test(l)), out.left.join('\n'))
 })
 
 test('using an activity makes the rules\' activity-used happen', () => {
   const eager = withEntity(catalog, 'srd24', state('state:eager', 'Eager', { effects: [{ type: 'triggered',
-    on: [{ event: 'event:activity-used', by: 'self', match: { spell: true } }], step: { outcomes: [{ to: 'self', tempHp: { amount: 3 } }] } }] }))
+    on: { event: 'event:activity-used', by: 'self', match: { spell: true } }, step: { outcomes: [{ to: 'self', tempHp: { amount: 3 } }] } }] }))
   const c = { ...ilsa, states: [{ state: 'state:eager' }] }
   assert.equal((use(eager, c, { from: 'spell:magic-missile@2024', activity: 'cast' }).character.hp as { temp?: number }).temp, 3)
 })
@@ -197,7 +226,7 @@ test('using an activity makes the rules\' activity-used happen', () => {
 // Attunement is a pool of items: attuning stores the item, the first copy carried is the one attuned, and the pool's
 // maximum is the most at once.
 let bonded = withEntity(charmed, 'srd24', { id: 'item:test-bond', name: 'Test Bond', source: { book: 'srd24' }, rarity: 'rarity:rare', attunement: true,
-  effects: [{ type: 'triggered', on: [{ event: 'event:attuned', subject: 'self', match: { item: 'this' } }],
+  effects: [{ type: 'triggered', on: { event: 'event:attuned', subject: 'self', match: { item: 'this' } },
     step: { outcomes: [{ to: 'self', applyState: { state: 'state:marked' } }] } },
   { type: 'forbid', restriction: ['restriction:end-attunement'], when: { has: 'this', match: { attuned: true } } }] })
 const carrying = { ...ilsa, inventory: ['amulet-of-health', 'amulet-of-health', 'ring-of-protection', 'cloak-of-protection', 'bracers-of-defense', 'holy-avenger']

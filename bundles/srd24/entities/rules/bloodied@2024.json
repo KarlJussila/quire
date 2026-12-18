@@ -19,18 +19,16 @@
   "effects": [
     {
       "type": "triggered",
-      "on": [
-        {
-          "becomes": {
-            "compare": "hp.current",
-            "atMost": {
-              "times": "hp.max",
-              "by": 0.5
-            }
-          },
-          "subject": "self"
-        }
-      ],
+      "on": {
+        "becomes": {
+          "compare": "hp.current",
+          "atMost": {
+            "times": "hp.max",
+            "by": 0.5
+          }
+        },
+        "subject": "self"
+      },
       "step": {
         "outcomes": [
           {

@@ -1,5 +1,5 @@
 // The core mechanics grammar: Values, Predicates, Effects, States, Activities,
-// Outcomes, and Triggers. See design/model/ for the reasoning.
+// Outcomes, and what waits for a moment. See design/model/ for the reasoning.
 //
 // These declarations refer to each other by name (Ref('Value')), so they are
 // assembled into one TypeBox Module in index.ts.
@@ -18,7 +18,6 @@ import {
 const Value = Ref('Value')
 const Predicate = Ref('Predicate')
 const Who = Ref('Who')
-const Trigger = Ref('Trigger')
 const Outcome = Ref('Outcome')
 const Step = Ref('Step')
 const Effect = Ref('Effect')
@@ -150,7 +149,8 @@ const WhoDecl = Type.Union([
 
 // Predicates ---------------------------------------------------------------
 
-const TriggerProps = {
+// A moment: the event being handled, with which occurrence counts.
+const EventTestProps = {
   event: OneOrMany(EventRef),
   by: Opt(Who),
   subject: Opt(Who),
@@ -158,7 +158,6 @@ const TriggerProps = {
     description: 'The event\'s own fields, which its vocabulary entry declares in `payload`, read as in a filter\'s `match`: {"roll": "roll:attack", "natural": 20, "attack": {"item": "this"}} on event:roll-resolved, {"rest": "rest:long"} on event:rest-finished, {"state": "condition:prone"} on event:state-applied, {"class": "class:fighter"} or {"gives": {"picks": "maneuvers"}} on event:level-gained, {"item": "this"} on an item event, {"count": 20} on event:initiative-count. An id matches either edition and anything that isA it, a group matches its members, and `this` is the entity the rule is on' })),
   next: Opt(Type.Literal(true)),
   every: Opt(TimeSpan),
-  when: Opt(Predicate),
 }
 
 const PredicateDecl = Type.Union([
@@ -192,8 +191,10 @@ const PredicateDecl = Type.Union([
   Obj({ compare: Value, ...Compare, equals: Opt(Type.Union([Type.String(), Type.Number(), Type.Boolean()])) }, 'What a Value reads equals this (a field that holds a flag or an id: "a weapon you have mastered" is {compare: "masteries.{attack.item}", equals: true}), or a number it reads is at least, at most, greater than, or less than another: "Cleric level 3 or higher" is {compare: "levels.class:cleric", atLeast: 3}; "Strength 13 or higher" is {compare: "abilities.ability:str", atLeast: 13}; "while the item has at least 1 charge" is {compare: "this.pools.charges.current", atLeast: 1}; "half its hit points or fewer" is {compare: "hp.current", atMost: {times: "hp.max", by: 0.5}}; "more advantage than disadvantage" is {compare: "event.advantage", greaterThan: "event.disadvantage"}. A path with no role reads the creature the test is about'),
 
   // What is happening in play
-  Obj({ event: OneOrMany(EventRef), by: Opt(Who), subject: Opt(Who), match: TriggerProps.match },
-    'This event is being handled, or something that happens because of it, with these fields: "an attack roll with this weapon" is {event: "event:roll-made", by: "self", match: {roll: "roll:attack", attack: {item: "this"}}}. The same shape as a trigger; no `by` means anyone'),
+  Obj(EventTestProps,
+    'This event is being handled, or something that happens because of it, with these fields: "an attack roll with this weapon" is {event: "event:roll-made", by: "self", match: {roll: "roll:attack", attack: {item: "this"}}}. No `by` means anyone. `next`: the next occurrence only ("your next turn"); `every`: for event:time-elapsed, "each hour". A reaction or a rider is an activity with this in its `when`'),
+  Obj({ becomes: Predicate, subject: Opt(Who), next: Opt(Type.Literal(true)) },
+    'This test is turning true for the creature in `subject` (self if omitted), as a number crosses a line: "when you drop to 0 hit points" is {becomes: {compare: "hp.current", atMost: 0}}'),
 
   // A creature or object
   Obj({ kind: OneOf('creature', 'object') }),
@@ -225,22 +226,18 @@ const PredicateDecl = Type.Union([
 
   // History and world
   Obj({ happened: Obj({
-    ...TriggerProps,
+    ...EventTestProps,
+    when: Opt(Predicate), // what was true as it happened
     since: Type.Union([OneOf('turn-start', 'last-turn', 'rest'), TimeSpan]), // turn-start: the current turn, whoever's it is
   }) }),
   Obj({ environment: EnvironmentRef }),
 ])
 
-// Triggers -----------------------------------------------------------------
-
-const TriggerDecl = Type.Union([
-  Obj(TriggerProps),
-  Obj({ becomes: Predicate, subject: Opt(Who), next: Opt(Type.Literal(true)), when: Opt(Predicate) },
-    'Fires when its test turns true for the creature in `subject` (self if omitted), as a number crosses a line: "when you drop to 0 hit points" is {becomes: {compare: {hp: "current"}, atMost: 0}}'),
-])
+// What waits for a moment ---------------------------------------------------
+// Each `on` and each of `ends` is a test with an event test or a `becomes` in it, which the loader checks (links.ts).
 
 const TriggeredRule = {
-  on: OneOrMany(Trigger),
+  on: Predicate,
   uses: Opt(Uses),
   step: Step,
 }
@@ -250,7 +247,7 @@ const RecoveryAmount = {
   roll: Opt(Obj({ die: Type.Integer(), min: Type.Integer() })),
 }
 const RecoveryDecl = Type.Union([
-  Obj({ on: Trigger, ...RecoveryAmount }),
+  Obj({ on: Predicate, ...RecoveryAmount }),
   Obj({ after: TimeSpan, ...RecoveryAmount },
     'A set time after a use spends the pool: "can\'t be used again until 3 days have passed" is {after: {amount: 3, unit: "day"}, amount: "all"}'),
 ])
@@ -382,14 +379,14 @@ export const StateBody = {
   when: Opt(Predicate),
   implies: Opt(Type.Array(StateRef)),
   duration: Opt(Duration),
-  ends: Opt(Type.Array(Trigger)),
+  ends: Opt(Type.Array(Predicate)),
   concentration: Opt(Type.Literal(true)),
   stacks: Opt(OneOf('no', 'levels', 'separate')), // separate: several at once, each on its own
   maxLevel: Opt(Type.Integer({ minimum: 1 })), // the most levels, or for a separate state the most copies at once
 }
 
 const RepeatSaveDecl = Obj({
-  on: Opt(Trigger),
+  on: Opt(Predicate),
   ability: Opt(AbilityRef),
   dc: Opt(Value),
   mode: Opt(OneOf('advantage', 'disadvantage')),
@@ -486,7 +483,6 @@ const ActivityDecl = Obj({
   action: Opt(ActionRef),
   standalone: Opt(Type.Literal(false)), // only run by another activity: a grapple, a weapon attack, run by the Attack action
   time: Opt(TimeSpan), // a minute or longer; the Longer Casting Times rule says what that costs each turn
-  trigger: Opt(Trigger),
   when: Opt(Predicate),
   cost: Opt(Type.Array(Type.Union([Cost, Obj({ oneOf: Type.Array(Type.Array(Cost), { minItems: 2 }) }, 'Alternatives: a use or a spell slot')]))),
   uses: Opt(Uses),
@@ -522,7 +518,7 @@ const Summon = Obj({
   initiative: Opt(OneOf('shared', 'own', 'after-self')),
   unlessCommanded: Opt(Key),
   state: Opt(StateRef),
-  ends: Opt(Type.Array(Trigger, { description: '"disappears when it drops to 0 hit points"' })),
+  ends: Opt(Type.Array(Predicate, { description: '"disappears when it drops to 0 hit points"' })),
 })
 
 const InlineState = Obj(StateBody, 'A one-off state with no id')
@@ -555,7 +551,7 @@ const OutcomeDecl = Type.Union([
   outcome('applyState', Obj({
     state: Type.Union([StateRef, InlineState]), // {chosen}: a state picked earlier in one of this entity's choices
     duration: Opt(Duration),
-    ends: Opt(Type.Array(Trigger)),
+    ends: Opt(Type.Array(Predicate)),
     repeatSave: Opt(Ref('RepeatSave')),
     escape: Opt(Obj({ dc: Opt(Value), check: Opt(CheckSpec) })), // a spell's has no dc: the casting's
     while: Opt(Key),
@@ -596,7 +592,7 @@ const OutcomeDecl = Type.Union([
     }, 'An inline object that acts: a spectral blade. Inside it, self is the object and source its creator.')),
     quantity: Opt(Value),
     duration: Opt(Duration),
-    ends: Opt(Type.Array(Trigger)),
+    ends: Opt(Type.Array(Predicate)),
   })),
   outcome('pool', Obj({
     resource: Key, add: Opt(Value), spend: Opt(Value), // the pool, by its key, as a cost names it
@@ -661,7 +657,6 @@ export const CoreDecls = {
   Path: PathDecl,
   Who: WhoDecl,
   Predicate: PredicateDecl,
-  Trigger: TriggerDecl,
   Recovery: RecoveryDecl,
   Uses: UsesDecl,
   Duration: DurationDecl,

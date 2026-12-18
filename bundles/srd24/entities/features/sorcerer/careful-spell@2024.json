@@ -15,26 +15,30 @@
     {
       "key": "careful-spell",
       "name": "Careful Spell",
-      "trigger": {
-        "event": "event:activity-used",
-        "by": "self",
-        "match": {
-          "spell": {
-            "kind": "spell"
-          }
-        },
-        "when": {
-          "activity": {
-            "kind": "activity",
-            "where": {
-              "match": {
-                "delivery": {
-                  "save": true
+      "when": {
+        "all": [
+          {
+            "event": "event:activity-used",
+            "by": "self",
+            "match": {
+              "spell": {
+                "kind": "spell"
+              }
+            }
+          },
+          {
+            "activity": {
+              "kind": "activity",
+              "where": {
+                "match": {
+                  "delivery": {
+                    "save": true
+                  }
                 }
               }
             }
           }
-        }
+        ]
       },
       "cost": [
         {

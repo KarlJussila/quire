@@ -57,46 +57,46 @@
               {
                 "type": "triggered",
                 "on": {
-                  "event": "event:roll-resolved",
-                  "by": "self",
-                  "subject": {
-                    "pool": "any",
-                    "where": {
-                      "kind": "creature"
-                    }
-                  },
-                  "match": {
-                    "roll": "roll:attack",
-                    "success": true
-                  },
-                  "when": {
-                    "all": [
-                      {
-                        "turn": "self"
+                  "all": [
+                    {
+                      "event": "event:roll-resolved",
+                      "by": "self",
+                      "subject": {
+                        "pool": "any",
+                        "where": {
+                          "kind": "creature"
+                        }
                       },
-                      {
-                        "any": [
-                          {
-                            "event": "event:roll-resolved",
-                            "match": {
-                              "attack": {
-                                "via": "weapon"
-                              }
-                            }
-                          },
-                          {
-                            "prose": {
-                              "text": "beast form attack",
-                              "gap": {
-                                "category": "test",
-                                "name": "beast-form-attack"
-                              }
+                      "match": {
+                        "roll": "roll:attack",
+                        "success": true
+                      }
+                    },
+                    {
+                      "turn": "self"
+                    },
+                    {
+                      "any": [
+                        {
+                          "event": "event:roll-resolved",
+                          "match": {
+                            "attack": {
+                              "via": "weapon"
                             }
                           }
-                        ]
-                      }
-                    ]
-                  }
+                        },
+                        {
+                          "prose": {
+                            "text": "beast form attack",
+                            "gap": {
+                              "category": "test",
+                              "name": "beast-form-attack"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 },
                 "uses": {
                   "max": 1,

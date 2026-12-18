@@ -13,7 +13,7 @@
     {
       "key": "deflect-missiles",
       "name": "Deflect Missiles",
-      "trigger": {
+      "when": {
         "event": "event:taking-damage",
         "subject": "self",
         "match": {

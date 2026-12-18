@@ -33,26 +33,26 @@
     {
       "key": "elemental-affinity",
       "name": "Elemental Affinity",
-      "trigger": {
-        "event": "event:roll-made",
-        "by": "self",
-        "match": {
-          "roll": "roll:damage"
-        },
-        "when": {
-          "all": [
-            {
-              "spell": {
-                "kind": "spell"
-              }
-            },
-            {
-              "dealsDamage": {
-                "chosen": "damage-type"
-              }
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-made",
+            "by": "self",
+            "match": {
+              "roll": "roll:damage"
             }
-          ]
-        }
+          },
+          {
+            "spell": {
+              "kind": "spell"
+            }
+          },
+          {
+            "dealsDamage": {
+              "chosen": "damage-type"
+            }
+          }
+        ]
       },
       "uses": {
         "max": 1,

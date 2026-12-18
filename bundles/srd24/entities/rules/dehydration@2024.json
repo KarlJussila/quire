@@ -16,11 +16,13 @@
   "effects": [
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:day-ended",
-          "subject": "self",
-          "when": {
+      "on": {
+        "all": [
+          {
+            "event": "event:day-ended",
+            "subject": "self"
+          },
+          {
             "prose": {
               "text": "drank less than half water",
               "gap": {
@@ -29,8 +31,8 @@
               }
             }
           }
-        }
-      ],
+        ]
+      },
       "step": {
         "outcomes": [
           {

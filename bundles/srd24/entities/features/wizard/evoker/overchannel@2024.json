@@ -13,27 +13,31 @@
     {
       "key": "overchannel",
       "name": "Overchannel",
-      "trigger": {
-        "event": "event:activity-used",
-        "by": "self",
-        "match": {
-          "spell": {
-            "kind": "spell",
-            "where": {
-              "match": {
-                "level": {
-                  "atLeast": 1,
-                  "atMost": 5
-                },
-                "lists": "class:wizard"
-              }
+      "when": {
+        "all": [
+          {
+            "event": "event:activity-used",
+            "by": "self",
+            "match": {
+              "spell": {
+                "kind": "spell",
+                "where": {
+                  "match": {
+                    "level": {
+                      "atLeast": 1,
+                      "atMost": 5
+                    },
+                    "lists": "class:wizard"
+                  }
+                }
+              },
+              "spent": "spell-slots"
             }
           },
-          "spent": "spell-slots"
-        },
-        "when": {
-          "dealsDamage": true
-        }
+          {
+            "dealsDamage": true
+          }
+        ]
       },
       "effects": [
         {

@@ -13,16 +13,20 @@
     {
       "key": "relentless-endurance",
       "name": "Relentless Endurance",
-      "trigger": {
-        "event": "event:taking-damage",
-        "subject": "self",
-        "match": {
-          "remaining": 0
-        },
-        "when": {
-          "compare": "event.excess",
-          "lessThan": "hp.max"
-        }
+      "when": {
+        "all": [
+          {
+            "event": "event:taking-damage",
+            "subject": "self",
+            "match": {
+              "remaining": 0
+            }
+          },
+          {
+            "compare": "event.excess",
+            "lessThan": "hp.max"
+          }
+        ]
       },
       "uses": {
         "max": 1,

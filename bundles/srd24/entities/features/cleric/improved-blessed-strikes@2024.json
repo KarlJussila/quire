@@ -14,39 +14,49 @@
     {
       "key": "potent-spellcasting-vitality",
       "name": "Potent Spellcasting Vitality",
-      "trigger": {
-        "event": "event:damaged",
-        "by": "self",
-        "match": {
-          "spell": {
-            "kind": "spell",
-            "where": {
-              "all": [
-                {
-                  "match": {
-                    "level": 0
-                  }
-                },
-                {
-                  "grantedBy": "class:cleric"
+      "when": {
+        "all": [
+          {
+            "event": "event:damaged",
+            "by": "self",
+            "match": {
+              "spell": {
+                "kind": "spell",
+                "where": {
+                  "all": [
+                    {
+                      "match": {
+                        "level": 0
+                      }
+                    },
+                    {
+                      "grantedBy": "class:cleric"
+                    }
+                  ]
                 }
-              ]
+              }
+            },
+            "subject": {
+              "pool": "any",
+              "where": {
+                "kind": "creature"
+              }
+            }
+          },
+          {
+            "event": "event:activity-used",
+            "by": "self",
+            "match": {
+              "spell": true
+            }
+          },
+          {
+            "has": "feature:cleric/blessed-strikes",
+            "chosen": {
+              "blessed-strikes": "Potent Spellcasting"
             }
           }
-        },
-        "subject": {
-          "pool": "any",
-          "where": {
-            "kind": "creature"
-          }
-        },
-        "when": {
-          "event": "event:activity-used",
-          "by": "self",
-          "match": {
-            "spell": true
-          }
-        }
+        ]
       },
       "target": {
         "count": 1,
@@ -84,12 +94,6 @@
             "amount": "all"
           }
         ]
-      },
-      "when": {
-        "has": "feature:cleric/blessed-strikes",
-        "chosen": {
-          "blessed-strikes": "Potent Spellcasting"
-        }
       }
     }
   ],

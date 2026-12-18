@@ -101,7 +101,7 @@
     {
       "key": "add-spells",
       "name": "Add Spells to the Book",
-      "trigger": {
+      "when": {
         "event": "event:level-gained",
         "subject": "self",
         "match": {

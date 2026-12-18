@@ -16,12 +16,10 @@
   "effects": [
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:fell",
-          "subject": "self"
-        }
-      ],
+      "on": {
+        "event": "event:fell",
+        "subject": "self"
+      },
       "step": {
         "outcomes": [
           {
@@ -68,12 +66,16 @@
           "resource": "reaction"
         }
       ],
-      "trigger": {
-        "event": "event:fell",
-        "subject": "self",
-        "when": {
-          "environment": "environment:water"
-        }
+      "when": {
+        "all": [
+          {
+            "event": "event:fell",
+            "subject": "self"
+          },
+          {
+            "environment": "environment:water"
+          }
+        ]
       },
       "delivery": {
         "check": {

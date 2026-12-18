@@ -13,62 +13,66 @@
     {
       "key": "stunning-strike",
       "name": "Stunning Strike",
-      "trigger": {
-        "event": "event:roll-resolved",
-        "by": "self",
-        "match": {
-          "roll": "roll:attack",
-          "success": true
-        },
-        "when": {
-          "any": [
-            {
-              "event": "event:roll-resolved",
-              "match": {
-                "attack": {
-                  "range": "melee",
-                  "via": "unarmed"
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": "self",
+            "match": {
+              "roll": "roll:attack",
+              "success": true
+            }
+          },
+          {
+            "any": [
+              {
+                "event": "event:roll-resolved",
+                "match": {
+                  "attack": {
+                    "range": "melee",
+                    "via": "unarmed"
+                  }
                 }
-              }
-            },
-            {
-              "event": "event:roll-resolved",
-              "match": {
-                "attack": {
-                  "range": "melee",
-                  "via": "weapon",
-                  "item": "group:simple-melee-weapon"
+              },
+              {
+                "event": "event:roll-resolved",
+                "match": {
+                  "attack": {
+                    "range": "melee",
+                    "via": "weapon",
+                    "item": "group:simple-melee-weapon"
+                  }
                 }
-              }
-            },
-            {
-              "event": "event:roll-resolved",
-              "match": {
-                "attack": {
-                  "range": "melee",
-                  "via": "weapon",
-                  "item": {
-                    "kind": "item",
-                    "where": {
-                      "all": [
-                        {
-                          "group": "group:martial-melee-weapon"
-                        },
-                        {
-                          "match": {
-                            "weapon": {
-                              "properties": "weapon-property:light"
+              },
+              {
+                "event": "event:roll-resolved",
+                "match": {
+                  "attack": {
+                    "range": "melee",
+                    "via": "weapon",
+                    "item": {
+                      "kind": "item",
+                      "where": {
+                        "all": [
+                          {
+                            "group": "group:martial-melee-weapon"
+                          },
+                          {
+                            "match": {
+                              "weapon": {
+                                "properties": "weapon-property:light"
+                              }
                             }
                           }
-                        }
-                      ]
+                        ]
+                      }
                     }
                   }
                 }
               }
-            }
-          ]
-        }
+            ]
+          }
+        ]
       },
       "cost": [
         {

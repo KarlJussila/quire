@@ -16,29 +16,31 @@
   "effects": [
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:state-applied",
-          "match": {
-            "state": "condition:prone"
+      "on": {
+        "any": [
+          {
+            "event": "event:state-applied",
+            "match": {
+              "state": "condition:prone"
+            },
+            "subject": "self"
           },
-          "subject": "self"
-        },
-        {
-          "event": "event:state-applied",
-          "match": {
-            "state": "condition:incapacitated"
+          {
+            "event": "event:state-applied",
+            "match": {
+              "state": "condition:incapacitated"
+            },
+            "subject": "self"
           },
-          "subject": "self"
-        },
-        {
-          "becomes": {
-            "compare": "speeds.movement-mode:fly.speed",
-            "atMost": 0
-          },
-          "subject": "self"
-        }
-      ],
+          {
+            "becomes": {
+              "compare": "speeds.movement-mode:fly.speed",
+              "atMost": 0
+            },
+            "subject": "self"
+          }
+        ]
+      },
       "when": {
         "all": [
           {

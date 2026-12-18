@@ -203,6 +203,15 @@ match?: {
  */
 [k: string]: unknown | undefined
 }
+next?: true
+every?: {
+amount: Value
+unit: ("round" | "minute" | "hour" | "day" | "week" | "month" | "year")
+}
+} | {
+becomes: Predicate
+subject?: Who
+next?: true
 } | {
 kind: ("creature" | "object")
 } | {
@@ -368,44 +377,6 @@ round: ("down" | "up")
 })
 /**
  * This interface was referenced by `Declarations`'s JSON-Schema
- * via the `definition` "Trigger".
- */
-export type Trigger = ({
-when?: Predicate
-/**
- * A key: lowercase letters, digits, and hyphens, such as "second-wind"
- */
-key?: string
-event: (string | [string, ...(string)[]])
-by?: Who
-subject?: Who
-/**
- * The event's own fields, which its vocabulary entry declares in `payload`, read as in a filter's `match`: {"roll": "roll:attack", "natural": 20, "attack": {"item": "this"}} on event:roll-resolved, {"rest": "rest:long"} on event:rest-finished, {"state": "condition:prone"} on event:state-applied, {"class": "class:fighter"} or {"gives": {"picks": "maneuvers"}} on event:level-gained, {"item": "this"} on an item event, {"count": 20} on event:initiative-count. An id matches either edition and anything that isA it, a group matches its members, and `this` is the entity the rule is on
- */
-match?: {
-/**
- * This interface was referenced by `undefined`'s JSON-Schema definition
- * via the `patternProperty` "^.*$".
- */
-[k: string]: unknown | undefined
-}
-next?: true
-every?: {
-amount: Value
-unit: ("round" | "minute" | "hour" | "day" | "week" | "month" | "year")
-}
-} | {
-when?: Predicate
-/**
- * A key: lowercase letters, digits, and hyphens, such as "second-wind"
- */
-key?: string
-becomes: Predicate
-subject?: Who
-next?: true
-})
-/**
- * This interface was referenced by `Declarations`'s JSON-Schema
  * via the `definition` "Recovery".
  */
 export type Recovery = ({
@@ -414,7 +385,7 @@ when?: Predicate
  * A key: lowercase letters, digits, and hyphens, such as "second-wind"
  */
 key?: string
-on: Trigger
+on: Predicate
 amount: ("all" | Value)
 roll?: {
 die: (number | Computed)
@@ -839,7 +810,7 @@ when?: Predicate
 key?: string
 type: "triggered"
 to?: Who
-on: (Trigger | [Trigger, ...(Trigger)[]])
+on: Predicate
 uses?: Uses
 step: Step
 })
@@ -1045,13 +1016,13 @@ when?: Predicate
  */
 implies?: string[]
 duration?: Duration
-ends?: Trigger[]
+ends?: Predicate[]
 concentration?: true
 stacks?: ("no" | "levels" | "separate")
 maxLevel?: (number | Computed)
 })
 duration?: Duration
-ends?: Trigger[]
+ends?: Predicate[]
 repeatSave?: RepeatSave
 escape?: {
 dc?: Value
@@ -1291,7 +1262,7 @@ activities?: Activity[]
 }
 quantity?: Value
 duration?: Duration
-ends?: Trigger[]
+ends?: Predicate[]
 }
 /**
  * What happens instead when `when` is false
@@ -1395,7 +1366,7 @@ state?: string
 /**
  * "disappears when it drops to 0 hit points"
  */
-ends?: Trigger[]
+ends?: Predicate[]
 }
 /**
  * What happens instead when `when` is false
@@ -1621,7 +1592,6 @@ Value?: Value
 Path?: Path
 Who?: Who
 Predicate?: Predicate
-Trigger?: Trigger
 Recovery?: Recovery
 Uses?: Uses
 Duration?: Duration
@@ -1804,7 +1774,7 @@ when?: Predicate
  * A key: lowercase letters, digits, and hyphens, such as "second-wind"
  */
 key?: string
-on: (Trigger | [Trigger, ...(Trigger)[]])
+on: Predicate
 uses?: Uses
 step: Step
 }[]
@@ -1993,7 +1963,6 @@ time?: {
 amount: Value
 unit: ("round" | "minute" | "hour" | "day" | "week" | "month" | "year")
 }
-trigger?: Trigger
 cost?: (({
 when?: Predicate
 /**
@@ -2335,7 +2304,7 @@ fields?: {
  * via the `definition` "RepeatSave".
  */
 export interface RepeatSave {
-on?: Trigger
+on?: Predicate
 /**
  * An id of kind ability
  */
@@ -3153,7 +3122,7 @@ when?: Predicate
  */
 implies?: string[]
 duration?: Duration
-ends?: Trigger[]
+ends?: Predicate[]
 concentration?: true
 stacks?: ("no" | "levels" | "separate")
 maxLevel?: number
@@ -3240,7 +3209,7 @@ when?: Predicate
  */
 implies?: string[]
 duration?: Duration
-ends?: Trigger[]
+ends?: Predicate[]
 concentration?: true
 stacks?: ("no" | "levels" | "separate")
 maxLevel?: number
@@ -5156,7 +5125,7 @@ group?: (string | [string, ...(string)[]])
  */
 isA?: string
 /**
- * The fields the event carries, which a trigger's or an event test's `match` and the {event: field} Value read
+ * The fields the event carries, which an event test's `match` and the {event: field} Value read
  */
 payload?: string[]
 /**

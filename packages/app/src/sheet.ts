@@ -2,7 +2,7 @@
 // reports: every number, every list, and every name comes from the engine or the loaded content.
 // Nothing here knows a rule, a class, or a piece of content.
 
-import { resolve, refTo, type Catalog, type Character, type WorkedOut, type Roll, type Pool, type Entity } from '@quire/engine'
+import { resolve, refTo, splitMoment, type Catalog, type Character, type WorkedOut, type Roll, type Pool, type Entity } from '@quire/engine'
 
 type O = Record<string, unknown>
 const plain = (v: unknown): v is O => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -590,8 +590,11 @@ export function sheetOf(catalog: Catalog, character: Character, out: WorkedOut):
   // The attunement pool is the inventory's count of items attuned, not a row of pips.
   const ruled = allPools.filter((p) => p.from.every((f) => f.startsWith('rule:') || kindOf(f) === 'class') && !turnKeys.includes(p.key) && p.group !== 'spell-slots' && p.key !== 'attunement')
   const spentByUse = new Set(activities.flatMap(({ activity }) => costKeys(activity)))
-  const appliesNow = (p: Pool) => p.from.some((f) => list(entity(f)?.effects).some((eff) => plain(eff) && eff.type === 'triggered'
-    && list(eff.on).some((t) => plain(t) && t.when !== undefined && out.holds(t.when, f) === true)))
+  // A pool a triggered rule uses applies now while the rest of the rule's test, besides its moment, holds: while raging.
+  const appliesNow = (p: Pool) => p.from.some((f) => list(entity(f)?.effects).some((eff) => {
+    const rest = plain(eff) && eff.type === 'triggered' ? splitMoment(eff.on).rest : []
+    return rest.length > 0 && rest.every((t) => out.holds(t, f) === true)
+  }))
   const restRules = new Set(rests.map((r) => r.id))
   const spentByRest = new Set(activities.filter(({ from }) => restRules.has(from.id)).flatMap(({ activity }) => costKeys(activity)))
   const ruledView = (p: Pool): PoolView => ({ ...poolView(p), shown: (typeof p.current === 'number' && p.current > 0 && p.start !== undefined) || spentByUse.has(p.key) || (p.group !== undefined && spentByUse.has(p.group)) || appliesNow(p), ...appliesNow(p) && { now: true }, ...(spentByRest.has(p.key) || (p.group !== undefined && spentByRest.has(p.group))) && { byRest: true } })

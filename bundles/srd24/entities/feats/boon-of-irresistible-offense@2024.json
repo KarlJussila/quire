@@ -49,7 +49,7 @@
     {
       "key": "overwhelming-strike",
       "name": "Overwhelming Strike",
-      "trigger": {
+      "when": {
         "event": "event:roll-resolved",
         "by": "self",
         "match": {

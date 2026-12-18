@@ -13,7 +13,7 @@
     {
       "key": "uncanny-dodge",
       "name": "Uncanny Dodge",
-      "trigger": {
+      "when": {
         "event": "event:taking-damage",
         "by": {
           "pool": "any",

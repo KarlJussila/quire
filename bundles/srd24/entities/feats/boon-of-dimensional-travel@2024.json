@@ -42,7 +42,7 @@
     {
       "key": "blink-steps",
       "name": "Blink Steps",
-      "trigger": {
+      "when": {
         "event": "event:activity-used",
         "by": "self",
         "match": {

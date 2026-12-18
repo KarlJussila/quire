@@ -20,23 +20,27 @@
       "key": "divine-smite",
       "name": "Divine Smite",
       "when": {
-        "compare": "levels.class:paladin",
-        "atLeast": 2
-      },
-      "trigger": {
-        "event": "event:roll-resolved",
-        "by": "self",
-        "match": {
-          "roll": "roll:attack",
-          "success": true,
-          "attack": {
-            "range": "melee",
-            "via": [
-              "weapon",
-              "unarmed"
-            ]
+        "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": "self",
+            "match": {
+              "roll": "roll:attack",
+              "success": true,
+              "attack": {
+                "range": "melee",
+                "via": [
+                  "weapon",
+                  "unarmed"
+                ]
+              }
+            }
+          },
+          {
+            "compare": "levels.class:paladin",
+            "atLeast": 2
           }
-        }
+        ]
       },
       "cost": [
         {

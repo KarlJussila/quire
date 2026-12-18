@@ -48,30 +48,34 @@
           {
             "type": "triggered",
             "on": {
-              "event": "event:healed",
-              "subject": "self",
-              "when": {
-                "activity": {
-                  "kind": "activity",
-                  "where": {
-                    "all": [
-                      {
-                        "activity": "rule:short-rest"
-                      },
-                      {
-                        "match": {
-                          "key": "spend-hit-die"
+              "all": [
+                {
+                  "event": "event:healed",
+                  "subject": "self",
+                  "match": {
+                    "amount": {
+                      "atLeast": 1
+                    }
+                  }
+                },
+                {
+                  "activity": {
+                    "kind": "activity",
+                    "where": {
+                      "all": [
+                        {
+                          "activity": "rule:short-rest"
+                        },
+                        {
+                          "match": {
+                            "key": "spend-hit-die"
+                          }
                         }
-                      }
-                    ]
+                      ]
+                    }
                   }
                 }
-              },
-              "match": {
-                "amount": {
-                  "atLeast": 1
-                }
-              }
+              ]
             },
             "uses": {
               "max": 1,

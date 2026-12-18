@@ -12,15 +12,13 @@
   "effects": [
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:roll-made",
-          "by": "self",
-          "match": {
-            "roll": "roll:initiative"
-          }
+      "on": {
+        "event": "event:roll-made",
+        "by": "self",
+        "match": {
+          "roll": "roll:initiative"
         }
-      ],
+      },
       "step": {
         "outcomes": [
           {

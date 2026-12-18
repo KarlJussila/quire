@@ -14,7 +14,7 @@
     {
       "key": "storms-thunder",
       "name": "Storm's Thunder",
-      "trigger": {
+      "when": {
         "event": "event:damaged",
         "by": {
           "pool": "any",

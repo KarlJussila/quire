@@ -13,7 +13,7 @@
     {
       "key": "uncanny-metabolism",
       "name": "Uncanny Metabolism",
-      "trigger": {
+      "when": {
         "event": "event:roll-made",
         "by": "self",
         "match": {

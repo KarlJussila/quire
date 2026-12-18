@@ -39,7 +39,7 @@
     {
       "key": "remarkable-athlete-movement",
       "name": "Remarkable Athlete",
-      "trigger": {
+      "when": {
         "event": "event:roll-resolved",
         "by": "self",
         "match": {

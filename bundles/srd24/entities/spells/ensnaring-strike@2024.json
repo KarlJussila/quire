@@ -34,7 +34,7 @@
         "upTo": true
       },
       "concentration": true,
-      "trigger": {
+      "when": {
         "event": "event:roll-resolved",
         "by": "self",
         "match": {

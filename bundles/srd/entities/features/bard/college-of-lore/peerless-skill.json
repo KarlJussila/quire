@@ -13,22 +13,26 @@
     {
       "key": "peerless-skill",
       "name": "Peerless Skill",
-      "trigger": {
-        "event": "event:roll-made",
-        "by": "self",
-        "match": {
-          "roll": "roll:check"
-        }
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-made",
+            "by": "self",
+            "match": {
+              "roll": "roll:check"
+            }
+          },
+          {
+            "compare": "levels.class:bard",
+            "atLeast": 14
+          }
+        ]
       },
       "cost": [
         {
           "resource": "bardic-inspiration"
         }
       ],
-      "when": {
-        "compare": "levels.class:bard",
-        "atLeast": 14
-      },
       "outcomes": [
         {
           "intercept": {

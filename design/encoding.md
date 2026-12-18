@@ -54,13 +54,14 @@ than a gap.
 - **Once per turn** recovers at the start of *every* turn
   (`subject: {pool: any}`); "once on each of your turns" is your own turn.
 - **Rests:** a recovery on `rest:short` also happens on a long rest; a
-  trigger on `rest:short` is a short rest only. "When you finish a short or
-  long rest" is a trigger with no `rest`.
+  moment on `rest:short` is a short rest only. "When you finish a short or
+  long rest" is an event test with no `rest`.
 - **Triggered damage or states** go to the creature hit: `"to": "subject"`.
-- **Triggers name their event with `event`, and test its fields with
+- **A moment names its event with `event`, and tests its fields with
   `match`:** "when you hit" is `{event: "event:roll-resolved", by: "self",
-  match: {roll: "roll:attack", success: true}}`. The same shape in a `when`
-  tests the event being handled: "your saving throws against poison" is
+  match: {roll: "roll:attack", success: true}}`. A reaction or a rider puts
+  it in the activity's `when`, beside the rest of what must hold, and the
+  same test in an effect's `when` tests the event being handled: "your saving throws against poison" is
   `{event: "event:roll-made", by: "self", match: {roll: "roll:save", against:
   {sourceType: "source-type:poison"}}}` (`design/model/predicates.md`
   and `design/model/triggers-and-events.md`). There are no separate roll, attack, result,
@@ -77,8 +78,7 @@ than a gap.
 - **Never list a category's members.** "Favor 10 with any guild" is the
   marker every standing grants (`{has: "feature:favor-10"}`), not one test
   per guild; "any sword" is a group.
-- **Who acts.** An event with no `by` means anyone acted, in a trigger and
-  in a `when` alike, so "your rolls" says `by: "self"`. A roll's `subject`
+- **Who acts.** An event test with no `by` means anyone acted, so "your rolls" says `by: "self"`. A roll's `subject`
   is the creature it's against: "attack rolls against you" is `{event:
   "event:roll-made", by: {pool: "any"}, subject: "self", match: {roll:
   "roll:attack"}}`, and a saving throw's `subject` is the creature that

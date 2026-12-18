@@ -83,30 +83,28 @@
     {
       "type": "triggered",
       "when": "test:attuned",
-      "on": [
-        {
-          "event": "event:roll-resolved",
-          "by": "self",
-          "subject": {
-            "pool": "any",
-            "where": {
-              "match": {
-                "creatureType": [
-                  "creature-type:fiend",
-                  "creature-type:undead"
-                ]
-              }
-            }
-          },
-          "match": {
-            "roll": "roll:attack",
-            "success": true,
-            "attack": {
-              "item": "this"
+      "on": {
+        "event": "event:roll-resolved",
+        "by": "self",
+        "subject": {
+          "pool": "any",
+          "where": {
+            "match": {
+              "creatureType": [
+                "creature-type:fiend",
+                "creature-type:undead"
+              ]
             }
           }
+        },
+        "match": {
+          "roll": "roll:attack",
+          "success": true,
+          "attack": {
+            "item": "this"
+          }
         }
-      ],
+      },
       "step": {
         "outcomes": [
           {

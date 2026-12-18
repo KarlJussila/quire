@@ -14,7 +14,7 @@
     {
       "key": "savage-attacker",
       "name": "Savage Attacker",
-      "trigger": {
+      "when": {
         "event": "event:roll-resolved",
         "by": "self",
         "match": {

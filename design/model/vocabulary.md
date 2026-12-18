@@ -58,7 +58,7 @@ What stays closed, and why:
   in a rule, not game content. See [roles-and-values.md](roles-and-values.md).
 - **Time and distance units:** `round`, `minute`, `hour`, `day`, `week`,
   `month`, `year`; feet and miles. These are measurement, not game content.
-  "Until the end of your next turn" is a trigger, not a unit.
+  "Until the end of your next turn" is a moment, not a unit.
 - **Small structural switches**, such as whether a state stacks
   (`no`/`levels`/`separate`), or which way a modifier combines.
 

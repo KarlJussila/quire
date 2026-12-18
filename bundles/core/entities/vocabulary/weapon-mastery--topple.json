@@ -13,28 +13,32 @@
     {
       "type": "triggered",
       "on": {
-        "event": "event:roll-resolved",
-        "by": "self",
-        "match": {
-          "roll": "roll:attack",
-          "success": true,
-          "attack": {
-            "item": {
-              "kind": "item",
-              "where": {
-                "match": {
-                  "weapon": {
-                    "mastery": "weapon-mastery:topple"
+        "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": "self",
+            "match": {
+              "roll": "roll:attack",
+              "success": true,
+              "attack": {
+                "item": {
+                  "kind": "item",
+                  "where": {
+                    "match": {
+                      "weapon": {
+                        "mastery": "weapon-mastery:topple"
+                      }
+                    }
                   }
                 }
               }
             }
+          },
+          {
+            "compare": "masteries.{attack.item}",
+            "equals": true
           }
-        },
-        "when": {
-          "compare": "masteries.{attack.item}",
-          "equals": true
-        }
+        ]
       },
       "step": {
         "outcomes": [

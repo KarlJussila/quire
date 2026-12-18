@@ -22,17 +22,21 @@
     {
       "key": "initiative-swap",
       "name": "Initiative Swap",
-      "trigger": {
-        "event": "event:roll-made",
-        "by": "self",
-        "match": {
-          "roll": "roll:initiative"
-        }
-      },
       "when": {
-        "not": {
-          "has": "condition:incapacitated"
-        }
+        "all": [
+          {
+            "event": "event:roll-made",
+            "by": "self",
+            "match": {
+              "roll": "roll:initiative"
+            }
+          },
+          {
+            "not": {
+              "has": "condition:incapacitated"
+            }
+          }
+        ]
       },
       "target": {
         "count": 1,

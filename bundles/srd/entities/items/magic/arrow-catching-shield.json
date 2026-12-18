@@ -45,24 +45,24 @@
     {
       "key": "redirect-attack",
       "name": "Arrow Catching",
-      "trigger": {
-        "event": "event:roll-made",
-        "subject": {
-          "pool": "any",
-          "where": {
-            "within": 5,
-            "of": "self"
-          }
-        },
-        "match": {
-          "roll": "roll:attack",
-          "attack": {
-            "range": "ranged"
-          }
-        }
-      },
       "when": {
         "all": [
+          {
+            "event": "event:roll-made",
+            "subject": {
+              "pool": "any",
+              "where": {
+                "within": 5,
+                "of": "self"
+              }
+            },
+            "match": {
+              "roll": "roll:attack",
+              "attack": {
+                "range": "ranged"
+              }
+            }
+          },
           "test:attuned",
           "test:held"
         ]

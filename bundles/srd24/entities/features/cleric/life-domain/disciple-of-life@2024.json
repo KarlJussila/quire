@@ -19,25 +19,29 @@
     {
       "type": "triggered",
       "on": {
-        "event": "event:healed",
-        "by": "self",
-        "match": {
-          "slot": {
-            "atLeast": 1
-          }
-        },
-        "subject": {
-          "pool": "any"
-        },
-        "when": {
-          "prose": {
-            "text": "This healing occurs on the turn you cast this spell.",
-            "gap": {
-              "category": "test",
-              "name": "Correlate this healing with the turn of its own casting."
+        "all": [
+          {
+            "event": "event:healed",
+            "by": "self",
+            "match": {
+              "slot": {
+                "atLeast": 1
+              }
+            },
+            "subject": {
+              "pool": "any"
+            }
+          },
+          {
+            "prose": {
+              "text": "This healing occurs on the turn you cast this spell.",
+              "gap": {
+                "category": "test",
+                "name": "Correlate this healing with the turn of its own casting."
+              }
             }
           }
-        }
+        ]
       },
       "step": {
         "outcomes": [

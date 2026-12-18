@@ -21,7 +21,7 @@
           "resource": "reaction"
         }
       ],
-      "trigger": {
+      "when": {
         "event": "event:leaves-reach",
         "by": {
           "pool": "any",

@@ -26,7 +26,7 @@
     {
       "key": "infuse-familiar",
       "name": "Infuse Familiar",
-      "trigger": {
+      "when": {
         "event": "event:activity-used",
         "by": "self",
         "match": {
@@ -133,7 +133,7 @@
     {
       "key": "familiar-resistance",
       "name": "Familiar Resistance",
-      "trigger": {
+      "when": {
         "event": "event:damaged",
         "subject": {
           "pool": "ally",

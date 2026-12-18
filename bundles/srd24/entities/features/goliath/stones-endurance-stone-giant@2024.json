@@ -13,7 +13,7 @@
     {
       "key": "stones-endurance",
       "name": "Stone's Endurance",
-      "trigger": {
+      "when": {
         "event": "event:damaged",
         "subject": "self"
       },

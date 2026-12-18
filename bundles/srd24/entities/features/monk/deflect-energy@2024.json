@@ -25,11 +25,17 @@
           "$where": {
             "key": "deflect-attacks"
           },
-          "trigger": {
-            "when": {
-              "$replace": {
-                "dealsDamage": true
-              }
+          "when": {
+            "$replace": {
+              "all": [
+                {
+                  "event": "event:taking-damage",
+                  "subject": "self"
+                },
+                {
+                  "dealsDamage": true
+                }
+              ]
             }
           }
         }

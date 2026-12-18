@@ -37,7 +37,7 @@
     {
       "key": "replace-fiendish-resilience",
       "name": "Replace Damage Type",
-      "trigger": {
+      "when": {
         "event": "event:rest-finished",
         "subject": "self"
       },

@@ -13,22 +13,26 @@
     {
       "key": "frosts-chill",
       "name": "Frost's Chill",
-      "trigger": {
-        "event": "event:roll-resolved",
-        "by": "self",
-        "subject": {
-          "pool": "any",
-          "where": {
-            "kind": "creature"
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": "self",
+            "subject": {
+              "pool": "any",
+              "where": {
+                "kind": "creature"
+              }
+            },
+            "match": {
+              "roll": "roll:attack",
+              "success": true
+            }
+          },
+          {
+            "dealsDamage": true
           }
-        },
-        "match": {
-          "roll": "roll:attack",
-          "success": true
-        },
-        "when": {
-          "dealsDamage": true
-        }
+        ]
       },
       "outcomes": [
         {

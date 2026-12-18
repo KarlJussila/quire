@@ -13,23 +13,23 @@
     {
       "type": "triggered",
       "on": {
-        "event": "event:turn-start",
-        "subject": "self",
-        "when": {
-          "all": [
-            {
-              "compare": "hp.current",
-              "atMost": {
-                "times": "hp.max",
-                "by": 0.5
-              }
-            },
-            {
-              "compare": "hp.current",
-              "atLeast": 1
+        "all": [
+          {
+            "event": "event:turn-start",
+            "subject": "self"
+          },
+          {
+            "compare": "hp.current",
+            "atMost": {
+              "times": "hp.max",
+              "by": 0.5
             }
-          ]
-        }
+          },
+          {
+            "compare": "hp.current",
+            "atLeast": 1
+          }
+        ]
       },
       "step": {
         "outcomes": [

@@ -116,20 +116,24 @@
                 "by": "self"
               },
               {
-                "event": "event:activity-used",
-                "by": "self",
-                "match": {
-                  "spell": true
-                },
-                "when": {
-                  "prose": {
-                    "text": "It affects an enemy.",
-                    "gap": {
-                      "category": "test",
-                      "name": "affects an enemy"
+                "all": [
+                  {
+                    "event": "event:activity-used",
+                    "by": "self",
+                    "match": {
+                      "spell": true
+                    }
+                  },
+                  {
+                    "prose": {
+                      "text": "It affects an enemy.",
+                      "gap": {
+                        "category": "test",
+                        "name": "affects an enemy"
+                      }
                     }
                   }
-                }
+                ]
               }
             ]
           }

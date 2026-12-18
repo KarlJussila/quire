@@ -13,23 +13,27 @@
     {
       "key": "empowered-evocation",
       "name": "Empowered Evocation",
-      "trigger": {
-        "event": "event:roll-made",
-        "by": "self",
-        "match": {
-          "roll": "roll:damage"
-        },
-        "when": {
-          "spell": {
-            "kind": "spell",
-            "where": {
-              "match": {
-                "school": "spell-school:evocation",
-                "lists": "class:wizard"
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-made",
+            "by": "self",
+            "match": {
+              "roll": "roll:damage"
+            }
+          },
+          {
+            "spell": {
+              "kind": "spell",
+              "where": {
+                "match": {
+                  "school": "spell-school:evocation",
+                  "lists": "class:wizard"
+                }
               }
             }
           }
-        }
+        ]
       },
       "uses": {
         "max": 1,

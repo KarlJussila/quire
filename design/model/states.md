@@ -11,7 +11,7 @@ interface State extends Entity {        // also the shape of Condition
   when?: Predicate;                     // effects apply only while this holds
   implies?: StateRef[];                 // paralyzed implies incapacitated
   duration?: Duration;                  // default when the applier doesn't say
-  ends?: Trigger[];                     // "ends early if you're knocked unconscious"
+  ends?: Predicate[];                   // each a moment: "ends early if you're knocked unconscious"
   concentration?: true;                 // ending concentration ends it
   stacks?: "no" | "levels" | "separate";  // exhaustion stacks levels; separate: several at once
   maxLevel?: number;                    // exhaustion's 6; for separate, the most copies at once
@@ -30,12 +30,12 @@ whatever tests for Incapacitated holds for it.
 Applying a state the creature already has refreshes its duration, unless the
 state `stacks`. That is the general "Combining Game Effects" rule.
 
-A state ends in one of three ways: its `duration` runs out, one of its `ends`
-triggers fires, or a repeat save succeeds. "Until the end of your next turn"
-has no duration, just an `ends` trigger with `next: true`. A state that comes
-and goes with a number ends on a `becomes` trigger: Bloodied ends on `{becomes:
-{not: …}}` ([triggers-and-events.md](triggers-and-events.md)). An `ends`
-trigger takes effect once the event it names has resolved, so the state still
+A state ends in one of three ways: its `duration` runs out, the moment one
+of its `ends` names comes, or a repeat save succeeds. "Until the end of your
+next turn" has no duration, just an `ends` event test with `next: true`. A
+state that comes and goes with a number ends on a `becomes`: Bloodied ends on
+`{becomes: {not: …}}` ([triggers-and-events.md](triggers-and-events.md)). An
+ending takes effect once the event it names has resolved, so the state still
 applies to that event: "disadvantage on the next saving throw it makes" ends
 on that save, after giving it disadvantage, and Invisibility's attack is still
 made unseen.

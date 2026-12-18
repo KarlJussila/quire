@@ -13,15 +13,15 @@
     {
       "key": "martial-arts-strike",
       "name": "Martial Arts",
-      "trigger": {
-        "event": "event:activity-used",
-        "by": "self",
-        "match": {
-          "action": "action:attack"
-        }
-      },
       "when": {
         "all": [
+          {
+            "event": "event:activity-used",
+            "by": "self",
+            "match": {
+              "action": "action:attack"
+            }
+          },
           {
             "not": "test:wearing-armor"
           },

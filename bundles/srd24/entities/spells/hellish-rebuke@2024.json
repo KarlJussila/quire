@@ -30,7 +30,7 @@
         "distance": 60
       },
       "duration": "instant",
-      "trigger": {
+      "when": {
         "event": "event:damaged",
         "by": {
           "pool": "any",

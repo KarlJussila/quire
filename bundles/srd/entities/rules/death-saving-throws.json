@@ -30,25 +30,23 @@
     },
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:turn-start",
-          "subject": "self",
-          "when": {
-            "all": [
-              {
-                "compare": "hp.current",
-                "atMost": 0
-              },
-              {
-                "not": {
-                  "has": "state:stable"
-                }
-              }
-            ]
+      "on": {
+        "all": [
+          {
+            "event": "event:turn-start",
+            "subject": "self"
+          },
+          {
+            "compare": "hp.current",
+            "atMost": 0
+          },
+          {
+            "not": {
+              "has": "state:stable"
+            }
           }
-        }
-      ],
+        ]
+      },
       "step": {
         "target": {
           "who": "self"
@@ -127,16 +125,18 @@
     },
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:damaged",
-          "subject": "self",
-          "when": {
+      "on": {
+        "all": [
+          {
+            "event": "event:damaged",
+            "subject": "self"
+          },
+          {
             "compare": "hp.current",
             "atMost": 0
           }
-        }
-      ],
+        ]
+      },
       "step": {
         "outcomes": [
           {
@@ -180,19 +180,21 @@
     },
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:healed",
-          "subject": "self"
-        },
-        {
-          "event": "event:state-applied",
-          "subject": "self",
-          "match": {
-            "state": "state:stable"
+      "on": {
+        "any": [
+          {
+            "event": "event:healed",
+            "subject": "self"
+          },
+          {
+            "event": "event:state-applied",
+            "subject": "self",
+            "match": {
+              "state": "state:stable"
+            }
           }
-        }
-      ],
+        ]
+      },
       "step": {
         "outcomes": [
           {

@@ -116,14 +116,18 @@
       "subject": "source"
     },
     {
-      "event": "event:moved",
-      "subject": "self",
-      "when": {
-        "not": {
-          "within": "source.reach",
-          "of": "source"
+      "all": [
+        {
+          "event": "event:moved",
+          "subject": "self"
+        },
+        {
+          "not": {
+            "within": "source.reach",
+            "of": "source"
+          }
         }
-      }
+      ]
     }
   ]
 }

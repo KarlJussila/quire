@@ -15,7 +15,7 @@
     {
       "key": "conjure-book-of-shadows",
       "name": "Conjure Book of Shadows",
-      "trigger": {
+      "when": {
         "event": "event:rest-finished",
         "subject": "self"
       },
@@ -122,12 +122,16 @@
             },
             "ends": [
               {
-                "event": "event:activity-used",
-                "by": "source",
-                "when": {
-                  "activity": "conjure-book-of-shadows"
-                },
-                "next": true
+                "all": [
+                  {
+                    "event": "event:activity-used",
+                    "by": "source",
+                    "next": true
+                  },
+                  {
+                    "activity": "conjure-book-of-shadows"
+                  }
+                ]
               },
               {
                 "event": "event:died",

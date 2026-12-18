@@ -53,14 +53,16 @@
             "obscured": "light",
             "on": [
               {
-                "on": [
-                  {
-                    "event": "event:moved"
-                  },
-                  {
-                    "event": "event:turn-start"
-                  }
-                ],
+                "on": {
+                  "any": [
+                    {
+                      "event": "event:moved"
+                    },
+                    {
+                      "event": "event:turn-start"
+                    }
+                  ]
+                },
                 "step": {
                   "delivery": {
                     "save": {

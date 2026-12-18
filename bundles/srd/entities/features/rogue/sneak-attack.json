@@ -13,97 +13,97 @@
     {
       "key": "sneak-attack",
       "name": "Sneak Attack",
-      "trigger": {
-        "event": "event:roll-resolved",
-        "by": "self",
-        "subject": {
-          "pool": "any"
-        },
-        "match": {
-          "roll": "roll:attack",
-          "success": true
-        },
-        "when": {
-          "all": [
-            {
-              "any": [
-                {
-                  "event": "event:roll-resolved",
-                  "match": {
-                    "mode": "advantage"
-                  }
-                },
-                {
-                  "all": [
-                    {
-                      "not": {
-                        "event": "event:roll-resolved",
-                        "match": {
-                          "mode": "disadvantage"
-                        }
-                      }
-                    },
-                    {
-                      "creature": "subject",
-                      "where": {
-                        "within": 5,
-                        "of": {
-                          "pool": "enemy",
-                          "of": "subject",
-                          "where": {
-                            "all": [
-                              {
-                                "not": {
-                                  "is": "self"
-                                }
-                              },
-                              {
-                                "not": {
-                                  "has": "condition:incapacitated"
-                                }
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-              ]
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": "self",
+            "subject": {
+              "pool": "any"
             },
-            {
-              "any": [
-                {
-                  "event": "event:roll-resolved",
-                  "match": {
-                    "attack": {
-                      "via": "weapon",
-                      "item": {
-                        "kind": "item",
+            "match": {
+              "roll": "roll:attack",
+              "success": true
+            }
+          },
+          {
+            "any": [
+              {
+                "event": "event:roll-resolved",
+                "match": {
+                  "mode": "advantage"
+                }
+              },
+              {
+                "all": [
+                  {
+                    "not": {
+                      "event": "event:roll-resolved",
+                      "match": {
+                        "mode": "disadvantage"
+                      }
+                    }
+                  },
+                  {
+                    "creature": "subject",
+                    "where": {
+                      "within": 5,
+                      "of": {
+                        "pool": "enemy",
+                        "of": "subject",
                         "where": {
-                          "match": {
-                            "weapon": {
-                              "properties": "weapon-property:finesse"
+                          "all": [
+                            {
+                              "not": {
+                                "is": "self"
+                              }
+                            },
+                            {
+                              "not": {
+                                "has": "condition:incapacitated"
+                              }
                             }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "any": [
+              {
+                "event": "event:roll-resolved",
+                "match": {
+                  "attack": {
+                    "via": "weapon",
+                    "item": {
+                      "kind": "item",
+                      "where": {
+                        "match": {
+                          "weapon": {
+                            "properties": "weapon-property:finesse"
                           }
                         }
                       }
                     }
                   }
-                },
-                {
-                  "event": "event:roll-resolved",
-                  "match": {
-                    "attack": {
-                      "via": "weapon",
-                      "range": "ranged"
-                    }
+                }
+              },
+              {
+                "event": "event:roll-resolved",
+                "match": {
+                  "attack": {
+                    "via": "weapon",
+                    "range": "ranged"
                   }
                 }
-              ]
-            }
-          ]
-        }
+              }
+            ]
+          }
+        ]
       },
       "uses": {
         "max": 1,

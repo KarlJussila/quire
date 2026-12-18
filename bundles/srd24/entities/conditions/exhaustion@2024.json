@@ -51,15 +51,13 @@
         "compare": "levels.condition:exhaustion",
         "atLeast": 6
       },
-      "on": [
-        {
-          "event": "event:state-applied",
-          "subject": "self",
-          "match": {
-            "state": "condition:exhaustion"
-          }
+      "on": {
+        "event": "event:state-applied",
+        "subject": "self",
+        "match": {
+          "state": "condition:exhaustion"
         }
-      ],
+      },
       "step": {
         "outcomes": [
           {
@@ -71,15 +69,13 @@
     },
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:rest-finished",
-          "subject": "self",
-          "match": {
-            "rest": "rest:long"
-          }
+      "on": {
+        "event": "event:rest-finished",
+        "subject": "self",
+        "match": {
+          "rest": "rest:long"
         }
-      ],
+      },
       "step": {
         "outcomes": [
           {

@@ -13,21 +13,28 @@
     {
       "key": "horde-breaker",
       "name": "Horde Breaker",
-      "trigger": {
-        "event": "event:roll-made",
-        "by": "self",
-        "subject": {
-          "pool": "any",
-          "where": {
-            "kind": "creature"
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-made",
+            "by": "self",
+            "subject": {
+              "pool": "any",
+              "where": {
+                "kind": "creature"
+              }
+            },
+            "match": {
+              "roll": "roll:attack",
+              "attack": {
+                "via": "weapon"
+              }
+            }
+          },
+          {
+            "turn": "self"
           }
-        },
-        "match": {
-          "roll": "roll:attack",
-          "attack": {
-            "via": "weapon"
-          }
-        }
+        ]
       },
       "uses": {
         "max": 1,
@@ -108,10 +115,7 @@
             }
           ]
         }
-      ],
-      "when": {
-        "turn": "self"
-      }
+      ]
     }
   ]
 }

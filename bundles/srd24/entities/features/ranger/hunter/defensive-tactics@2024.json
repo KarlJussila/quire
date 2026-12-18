@@ -13,7 +13,7 @@
     {
       "key": "replace-defensive-tactics",
       "name": "Replace Defensive Tactics",
-      "trigger": {
+      "when": {
         "event": "event:rest-finished",
         "subject": "self"
       },

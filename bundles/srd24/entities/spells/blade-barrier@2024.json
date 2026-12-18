@@ -51,14 +51,16 @@
             "cover": "three-quarters",
             "on": [
               {
-                "on": [
-                  {
-                    "event": "event:moved"
-                  },
-                  {
-                    "event": "event:turn-end"
-                  }
-                ],
+                "on": {
+                  "any": [
+                    {
+                      "event": "event:moved"
+                    },
+                    {
+                      "event": "event:turn-end"
+                    }
+                  ]
+                },
                 "step": {
                   "delivery": {
                     "save": {

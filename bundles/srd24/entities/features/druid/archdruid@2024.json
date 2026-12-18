@@ -14,19 +14,23 @@
       "key": "evergreen-wild-shape",
       "name": "Evergreen Wild Shape",
       "when": {
-        "compare": "levels.class:druid",
-        "atLeast": 20
-      },
-      "trigger": {
-        "event": "event:roll-made",
-        "by": "self",
-        "match": {
-          "roll": "roll:initiative"
-        },
-        "when": {
-          "compare": "pools.wild-shape.current",
-          "atMost": 0
-        }
+        "all": [
+          {
+            "event": "event:roll-made",
+            "by": "self",
+            "match": {
+              "roll": "roll:initiative"
+            }
+          },
+          {
+            "compare": "pools.wild-shape.current",
+            "atMost": 0
+          },
+          {
+            "compare": "levels.class:druid",
+            "atLeast": 20
+          }
+        ]
       },
       "outcomes": [
         {

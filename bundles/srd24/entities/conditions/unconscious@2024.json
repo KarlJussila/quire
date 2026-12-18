@@ -80,15 +80,13 @@
     },
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:state-applied",
-          "subject": "self",
-          "match": {
-            "state": "condition:unconscious"
-          }
+      "on": {
+        "event": "event:state-applied",
+        "subject": "self",
+        "match": {
+          "state": "condition:unconscious"
         }
-      ],
+      },
       "step": {
         "outcomes": [
           {

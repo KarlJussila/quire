@@ -13,40 +13,44 @@
     {
       "type": "triggered",
       "on": {
-        "event": "event:roll-resolved",
-        "by": {
-          "pool": "any",
-          "where": {
-            "all": [
-              {
-                "match": {
-                  "creatureType": "creature-type:undead"
-                }
-              },
-              {
-                "compare": "cr",
-                "atMost": {
-                  "byLevel": {
-                    "5": 0.5,
-                    "8": 1,
-                    "11": 2,
-                    "14": 3,
-                    "17": 4
+        "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": {
+              "pool": "any",
+              "where": {
+                "all": [
+                  {
+                    "match": {
+                      "creatureType": "creature-type:undead"
+                    }
                   },
-                  "of": "class:cleric"
-                }
+                  {
+                    "compare": "cr",
+                    "atMost": {
+                      "byLevel": {
+                        "5": 0.5,
+                        "8": 1,
+                        "11": 2,
+                        "14": 3,
+                        "17": 4
+                      },
+                      "of": "class:cleric"
+                    }
+                  }
+                ]
               }
-            ]
+            },
+            "subject": "self",
+            "match": {
+              "roll": "roll:save",
+              "success": false
+            }
+          },
+          {
+            "activity": "feature:cleric/channel-divinity-turn-undead"
           }
-        },
-        "subject": "self",
-        "match": {
-          "roll": "roll:save",
-          "success": false
-        },
-        "when": {
-          "activity": "feature:cleric/channel-divinity-turn-undead"
-        }
+        ]
       },
       "step": {
         "outcomes": [

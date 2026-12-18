@@ -13,7 +13,7 @@
     {
       "key": "frenzy",
       "name": "Frenzy",
-      "trigger": {
+      "when": {
         "event": "event:state-applied",
         "subject": "self",
         "match": {
@@ -69,15 +69,13 @@
               "effects": [
                 {
                   "type": "triggered",
-                  "on": [
-                    {
-                      "event": "event:state-ended",
-                      "subject": "self",
-                      "match": {
-                        "state": "state:raging"
-                      }
+                  "on": {
+                    "event": "event:state-ended",
+                    "subject": "self",
+                    "match": {
+                      "state": "state:raging"
                     }
-                  ],
+                  },
                   "step": {
                     "outcomes": [
                       {

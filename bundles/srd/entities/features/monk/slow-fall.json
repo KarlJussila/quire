@@ -13,7 +13,7 @@
     {
       "key": "slow-fall",
       "name": "Slow Fall",
-      "trigger": {
+      "when": {
         "event": "event:fell",
         "subject": "self"
       },

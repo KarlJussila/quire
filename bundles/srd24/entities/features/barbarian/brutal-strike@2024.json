@@ -14,41 +14,41 @@
     {
       "key": "brutal-strike",
       "name": "Brutal Strike",
-      "trigger": {
-        "event": "event:roll-made",
-        "by": "self",
-        "subject": {
-          "pool": "any"
-        },
-        "match": {
-          "roll": "roll:attack",
-          "ability": "ability:str"
-        },
-        "when": {
-          "all": [
-            {
-              "happened": {
-                "event": "event:activity-used",
-                "by": "self",
-                "match": {
-                  "activity": "reckless-attack"
-                },
-                "since": "turn-start"
-              }
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-made",
+            "by": "self",
+            "subject": {
+              "pool": "any"
             },
-            {
-              "not": {
-                "event": "event:roll-made",
-                "match": {
-                  "mode": "disadvantage"
-                }
+            "match": {
+              "roll": "roll:attack",
+              "ability": "ability:str"
+            }
+          },
+          {
+            "happened": {
+              "event": "event:activity-used",
+              "by": "self",
+              "match": {
+                "activity": "reckless-attack"
+              },
+              "since": "turn-start"
+            }
+          },
+          {
+            "not": {
+              "event": "event:roll-made",
+              "match": {
+                "mode": "disadvantage"
               }
             }
-          ]
-        }
-      },
-      "when": {
-        "turn": "self"
+          },
+          {
+            "turn": "self"
+          }
+        ]
       },
       "cost": [
         {
@@ -80,19 +80,23 @@
       "key": "brutal-strike-hit",
       "name": "Brutal Strike",
       "standalone": false,
-      "trigger": {
-        "event": "event:roll-resolved",
-        "by": "self",
-        "subject": {
-          "pool": "any"
-        },
-        "match": {
-          "roll": "roll:attack",
-          "success": true
-        }
-      },
       "when": {
-        "has": "state:barbarian/brutal-strike@2024"
+        "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": "self",
+            "subject": {
+              "pool": "any"
+            },
+            "match": {
+              "roll": "roll:attack",
+              "success": true
+            }
+          },
+          {
+            "has": "state:barbarian/brutal-strike@2024"
+          }
+        ]
       },
       "outcomes": [
         {

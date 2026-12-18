@@ -106,7 +106,7 @@
     {
       "key": "replace-cantrips",
       "name": "Replace Two Cantrips",
-      "trigger": {
+      "when": {
         "event": "event:level-gained",
         "subject": "self"
       },
@@ -121,7 +121,7 @@
     {
       "key": "replace-spell",
       "name": "Replace Level 1 Spell",
-      "trigger": {
+      "when": {
         "event": "event:level-gained",
         "subject": "self"
       },

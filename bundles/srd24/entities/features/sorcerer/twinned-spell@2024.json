@@ -15,7 +15,7 @@
     {
       "key": "twinned-spell",
       "name": "Twinned Spell",
-      "trigger": {
+      "when": {
         "event": "event:activity-used",
         "by": "self",
         "match": {

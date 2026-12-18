@@ -48,7 +48,7 @@
     {
       "key": "replace-metamagic",
       "name": "Replace Metamagic",
-      "trigger": {
+      "when": {
         "event": "event:level-gained",
         "subject": "self",
         "match": {

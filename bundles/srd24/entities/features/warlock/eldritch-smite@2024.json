@@ -26,7 +26,7 @@
     {
       "key": "eldritch-smite",
       "name": "Eldritch Smite",
-      "trigger": {
+      "when": {
         "event": "event:roll-resolved",
         "by": "self",
         "subject": {

@@ -13,28 +13,28 @@
     {
       "key": "elemental-affinity",
       "name": "Elemental Affinity",
-      "trigger": {
-        "event": "event:roll-made",
-        "by": "self",
-        "match": {
-          "roll": "roll:damage"
-        },
-        "when": {
-          "all": [
-            {
-              "spell": {
-                "kind": "spell"
-              }
-            },
-            {
-              "dealsDamage": {
-                "chosen": "ancestor",
-                "value": "damage-type",
-                "from": "feature:sorcerer/draconic-bloodline/dragon-ancestor"
-              }
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-made",
+            "by": "self",
+            "match": {
+              "roll": "roll:damage"
             }
-          ]
-        }
+          },
+          {
+            "spell": {
+              "kind": "spell"
+            }
+          },
+          {
+            "dealsDamage": {
+              "chosen": "ancestor",
+              "value": "damage-type",
+              "from": "feature:sorcerer/draconic-bloodline/dragon-ancestor"
+            }
+          }
+        ]
       },
       "uses": {
         "max": 1,

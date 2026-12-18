@@ -12,19 +12,21 @@
   "effects": [
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:roll-made",
-          "by": "self",
-          "match": {
-            "roll": "roll:initiative"
+      "on": {
+        "all": [
+          {
+            "event": "event:roll-made",
+            "by": "self",
+            "match": {
+              "roll": "roll:initiative"
+            }
           },
-          "when": {
+          {
             "compare": "pools.bardic-inspiration.current",
             "atMost": 0
           }
-        }
-      ],
+        ]
+      },
       "step": {
         "outcomes": [
           {

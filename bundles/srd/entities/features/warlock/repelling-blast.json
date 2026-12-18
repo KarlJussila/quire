@@ -15,16 +15,20 @@
     {
       "key": "repelling-blast",
       "name": "Repelling Blast",
-      "trigger": {
-        "event": "event:roll-resolved",
-        "by": "self",
-        "match": {
-          "roll": "roll:attack",
-          "success": true
-        },
-        "when": {
-          "spell": "spell:eldritch-blast"
-        }
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": "self",
+            "match": {
+              "roll": "roll:attack",
+              "success": true
+            }
+          },
+          {
+            "spell": "spell:eldritch-blast"
+          }
+        ]
       },
       "outcomes": [
         {

@@ -13,7 +13,7 @@
     {
       "key": "dark-ones-own-luck",
       "name": "Dark One's Own Luck",
-      "trigger": {
+      "when": {
         "event": "event:roll-made",
         "by": "self",
         "match": {

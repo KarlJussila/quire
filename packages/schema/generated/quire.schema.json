@@ -1902,10 +1902,86 @@
                       "$ref": "#/$defs/StandIn"
                     }
                   ]
+                },
+                "next": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "$ref": "#/$defs/StandIn"
+                    }
+                  ]
+                },
+                "every": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "amount",
+                        "unit"
+                      ],
+                      "properties": {
+                        "amount": {
+                          "$ref": "#/$defs/Value"
+                        },
+                        "unit": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "round",
+                                "minute",
+                                "hour",
+                                "day",
+                                "week",
+                                "month",
+                                "year"
+                              ]
+                            },
+                            {
+                              "$ref": "#/$defs/StandIn"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    {
+                      "$ref": "#/$defs/StandIn"
+                    }
+                  ]
                 }
               },
               "additionalProperties": false,
-              "description": "This event is being handled, or something that happens because of it, with these fields: \"an attack roll with this weapon\" is {event: \"event:roll-made\", by: \"self\", match: {roll: \"roll:attack\", attack: {item: \"this\"}}}. The same shape as a trigger; no `by` means anyone"
+              "description": "This event is being handled, or something that happens because of it, with these fields: \"an attack roll with this weapon\" is {event: \"event:roll-made\", by: \"self\", match: {roll: \"roll:attack\", attack: {item: \"this\"}}}. No `by` means anyone. `next`: the next occurrence only (\"your next turn\"); `every`: for event:time-elapsed, \"each hour\". A reaction or a rider is an activity with this in its `when`"
+            },
+            {
+              "type": "object",
+              "required": [
+                "becomes"
+              ],
+              "properties": {
+                "becomes": {
+                  "$ref": "#/$defs/Predicate"
+                },
+                "subject": {
+                  "$ref": "#/$defs/Who"
+                },
+                "next": {
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    {
+                      "$ref": "#/$defs/StandIn"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "description": "This test is turning true for the creature in `subject` (self if omitted), as a number crosses a line: \"when you drop to 0 hit points\" is {becomes: {compare: \"hp.current\", atMost: 0}}"
             },
             {
               "type": "object",
@@ -2634,167 +2710,6 @@
         }
       ]
     },
-    "Trigger": {
-      "anyOf": [
-        {
-          "anyOf": [
-            {
-              "type": "object",
-              "required": [
-                "event"
-              ],
-              "properties": {
-                "when": {
-                  "$ref": "#/$defs/Predicate"
-                },
-                "key": {
-                  "type": "string",
-                  "pattern": "^[a-z0-9][a-z0-9-]*$",
-                  "description": "A key: lowercase letters, digits, and hyphens, such as \"second-wind\""
-                },
-                "event": {
-                  "anyOf": [
-                    {
-                      "anyOf": [
-                        {
-                          "$ref": "#/$defs/Id (event)"
-                        },
-                        {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/$defs/Id (event)"
-                          },
-                          "minItems": 1
-                        }
-                      ]
-                    },
-                    {
-                      "$ref": "#/$defs/StandIn"
-                    }
-                  ]
-                },
-                "by": {
-                  "$ref": "#/$defs/Who"
-                },
-                "subject": {
-                  "$ref": "#/$defs/Who"
-                },
-                "match": {
-                  "anyOf": [
-                    {
-                      "type": "object",
-                      "patternProperties": {
-                        "^.*$": {
-                          "anyOf": [
-                            {},
-                            {
-                              "$ref": "#/$defs/StandIn"
-                            }
-                          ]
-                        }
-                      },
-                      "minProperties": 1,
-                      "description": "The event's own fields, which its vocabulary entry declares in `payload`, read as in a filter's `match`: {\"roll\": \"roll:attack\", \"natural\": 20, \"attack\": {\"item\": \"this\"}} on event:roll-resolved, {\"rest\": \"rest:long\"} on event:rest-finished, {\"state\": \"condition:prone\"} on event:state-applied, {\"class\": \"class:fighter\"} or {\"gives\": {\"picks\": \"maneuvers\"}} on event:level-gained, {\"item\": \"this\"} on an item event, {\"count\": 20} on event:initiative-count. An id matches either edition and anything that isA it, a group matches its members, and `this` is the entity the rule is on"
-                    },
-                    {
-                      "$ref": "#/$defs/StandIn"
-                    }
-                  ]
-                },
-                "next": {
-                  "anyOf": [
-                    {
-                      "type": "boolean",
-                      "const": true
-                    },
-                    {
-                      "$ref": "#/$defs/StandIn"
-                    }
-                  ]
-                },
-                "every": {
-                  "anyOf": [
-                    {
-                      "type": "object",
-                      "required": [
-                        "amount",
-                        "unit"
-                      ],
-                      "properties": {
-                        "amount": {
-                          "$ref": "#/$defs/Value"
-                        },
-                        "unit": {
-                          "anyOf": [
-                            {
-                              "enum": [
-                                "round",
-                                "minute",
-                                "hour",
-                                "day",
-                                "week",
-                                "month",
-                                "year"
-                              ]
-                            },
-                            {
-                              "$ref": "#/$defs/StandIn"
-                            }
-                          ]
-                        }
-                      },
-                      "additionalProperties": false
-                    },
-                    {
-                      "$ref": "#/$defs/StandIn"
-                    }
-                  ]
-                }
-              },
-              "additionalProperties": false
-            },
-            {
-              "type": "object",
-              "required": [
-                "becomes"
-              ],
-              "properties": {
-                "when": {
-                  "$ref": "#/$defs/Predicate"
-                },
-                "key": {
-                  "type": "string",
-                  "pattern": "^[a-z0-9][a-z0-9-]*$",
-                  "description": "A key: lowercase letters, digits, and hyphens, such as \"second-wind\""
-                },
-                "becomes": {
-                  "$ref": "#/$defs/Predicate"
-                },
-                "subject": {
-                  "$ref": "#/$defs/Who"
-                },
-                "next": {
-                  "anyOf": [
-                    {
-                      "type": "boolean",
-                      "const": true
-                    },
-                    {
-                      "$ref": "#/$defs/StandIn"
-                    }
-                  ]
-                }
-              },
-              "additionalProperties": false,
-              "description": "Fires when its test turns true for the creature in `subject` (self if omitted), as a number crosses a line: \"when you drop to 0 hit points\" is {becomes: {compare: {hp: \"current\"}, atMost: 0}}"
-            }
-          ]
-        },
-        {
-          "$ref": "#/$defs/StandIn"
-        }
-      ]
-    },
     "Recovery": {
       "anyOf": [
         {
@@ -2815,7 +2730,7 @@
                   "description": "A key: lowercase letters, digits, and hyphens, such as \"second-wind\""
                 },
                 "on": {
-                  "$ref": "#/$defs/Trigger"
+                  "$ref": "#/$defs/Predicate"
                 },
                 "amount": {
                   "anyOf": [
@@ -4830,25 +4745,7 @@
                   "$ref": "#/$defs/Who"
                 },
                 "on": {
-                  "anyOf": [
-                    {
-                      "anyOf": [
-                        {
-                          "$ref": "#/$defs/Trigger"
-                        },
-                        {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/$defs/Trigger"
-                          },
-                          "minItems": 1
-                        }
-                      ]
-                    },
-                    {
-                      "$ref": "#/$defs/StandIn"
-                    }
-                  ]
+                  "$ref": "#/$defs/Predicate"
                 },
                 "uses": {
                   "$ref": "#/$defs/Uses"
@@ -4872,7 +4769,7 @@
           "type": "object",
           "properties": {
             "on": {
-              "$ref": "#/$defs/Trigger"
+              "$ref": "#/$defs/Predicate"
             },
             "ability": {
               "$ref": "#/$defs/Id (ability)"
@@ -5881,9 +5778,6 @@
                   "$ref": "#/$defs/StandIn"
                 }
               ]
-            },
-            "trigger": {
-              "$ref": "#/$defs/Trigger"
             },
             "cost": {
               "anyOf": [
@@ -7271,7 +7165,7 @@
                                         {
                                           "type": "array",
                                           "items": {
-                                            "$ref": "#/$defs/Trigger"
+                                            "$ref": "#/$defs/Predicate"
                                           }
                                         },
                                         {
@@ -7341,7 +7235,7 @@
                             {
                               "type": "array",
                               "items": {
-                                "$ref": "#/$defs/Trigger"
+                                "$ref": "#/$defs/Predicate"
                               }
                             },
                             {
@@ -8338,7 +8232,7 @@
                             {
                               "type": "array",
                               "items": {
-                                "$ref": "#/$defs/Trigger"
+                                "$ref": "#/$defs/Predicate"
                               }
                             },
                             {
@@ -8719,7 +8613,7 @@
                             {
                               "type": "array",
                               "items": {
-                                "$ref": "#/$defs/Trigger"
+                                "$ref": "#/$defs/Predicate"
                               },
                               "description": "\"disappears when it drops to 0 hit points\""
                             },
@@ -9674,25 +9568,7 @@
                             "description": "A key: lowercase letters, digits, and hyphens, such as \"second-wind\""
                           },
                           "on": {
-                            "anyOf": [
-                              {
-                                "anyOf": [
-                                  {
-                                    "$ref": "#/$defs/Trigger"
-                                  },
-                                  {
-                                    "type": "array",
-                                    "items": {
-                                      "$ref": "#/$defs/Trigger"
-                                    },
-                                    "minItems": 1
-                                  }
-                                ]
-                              },
-                              {
-                                "$ref": "#/$defs/StandIn"
-                              }
-                            ]
+                            "$ref": "#/$defs/Predicate"
                           },
                           "uses": {
                             "$ref": "#/$defs/Uses"
@@ -13203,7 +13079,7 @@
             {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/Trigger"
+                "$ref": "#/$defs/Predicate"
               }
             },
             {
@@ -13618,7 +13494,7 @@
             {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/Trigger"
+                "$ref": "#/$defs/Predicate"
               }
             },
             {
@@ -22377,7 +22253,7 @@
                   }
                 ]
               },
-              "description": "The fields the event carries, which a trigger's or an event test's `match` and the {event: field} Value read"
+              "description": "The fields the event carries, which an event test's `match` and the {event: field} Value read"
             },
             {
               "$ref": "#/$defs/StandIn"

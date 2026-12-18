@@ -25,12 +25,10 @@
     },
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:turn-start",
-          "subject": "self"
-        }
-      ],
+      "on": {
+        "event": "event:turn-start",
+        "subject": "self"
+      },
       "step": {
         "outcomes": [
           {

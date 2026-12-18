@@ -3,12 +3,14 @@
 // value `{value, from}` must be one the entity stores in `values`, an
 // activity named by key must exist, a read of a value off a picked entity
 // `{chosen, value, from}` must be one every candidate stores, a `suppress` of a rule's or state's effects must
-// name keys those effects carry, and a trigger's `match` must read fields
-// its event declares, as must an `emits` entry's fields. Schema validation and reference
+// name keys those effects carry, and an event test's `match` must read fields
+// its event declares, as must an `emits` entry's fields. Each `on` and each of
+// `ends` must wait for a moment. Schema validation and reference
 // resolution can't see these: the id exists, but the activity key or value
 // name inside it doesn't.
 
 import { patchMisses } from './patch.ts'
+import { hasMoment } from './moments.ts'
 
 type O = Record<string, unknown>
 const plain = (v: unknown): v is O => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -63,7 +65,11 @@ export function linkProblems(entity: O, version: (ref: string) => O | undefined,
           out.push({ path: `${path}/set/${f}`, message: `${e.id} carries no field "${f}"` })
       }
     }
-    // A trigger's or event test's `match`, and an `emits` entry's `fields`, name fields its event declares in `payload`
+    // What waits for something to happen tests a moment. A patch replacing one is left alone.
+    const waits = (t: unknown) => plain(t) && !Object.keys(t).some((k) => k.startsWith('$')) && !hasMoment(t)
+    if (waits(node.on)) out.push({ path: `${path}/on`, message: 'waits for no moment: its test has no event test or `becomes`' })
+    if (Array.isArray(node.ends)) node.ends.forEach((t, i) => { if (waits(t)) out.push({ path: `${path}/ends/${i}`, message: 'waits for no moment: its test has no event test or `becomes`' }) })
+    // An event test's `match`, and an `emits` entry's `fields`, name fields its event declares in `payload`
     for (const k of ['match', 'fields'] as const)
       if (plain(node[k]) && (typeof node.event === 'string' || Array.isArray(node.event)))
         for (const ev of ([] as unknown[]).concat(node.event)) {

@@ -30,7 +30,7 @@
     {
       "key": "replace-fighting-style",
       "name": "Replace Fighting Style",
-      "trigger": {
+      "when": {
         "event": "event:level-gained",
         "subject": "self",
         "match": {

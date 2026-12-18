@@ -14,27 +14,31 @@
       "key": "superior-hunters-prey",
       "name": "Superior Hunter’s Prey",
       "when": {
-        "compare": "levels.class:ranger",
-        "atLeast": 11
-      },
-      "trigger": {
-        "event": "event:damaged",
-        "by": "self",
-        "subject": {
-          "pool": "any"
-        },
-        "when": {
-          "creature": "subject",
-          "where": {
-            "prose": {
-              "text": "marked by hunters mark",
-              "gap": {
-                "category": "test",
-                "name": "marked-by-hunters-mark"
+        "all": [
+          {
+            "event": "event:damaged",
+            "by": "self",
+            "subject": {
+              "pool": "any"
+            }
+          },
+          {
+            "creature": "subject",
+            "where": {
+              "prose": {
+                "text": "marked by hunters mark",
+                "gap": {
+                  "category": "test",
+                  "name": "marked-by-hunters-mark"
+                }
               }
             }
+          },
+          {
+            "compare": "levels.class:ranger",
+            "atLeast": 11
           }
-        }
+        ]
       },
       "uses": {
         "max": 1,

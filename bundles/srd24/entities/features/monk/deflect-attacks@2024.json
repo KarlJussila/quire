@@ -13,16 +13,20 @@
     {
       "key": "deflect-attacks",
       "name": "Deflect Attacks",
-      "trigger": {
-        "event": "event:taking-damage",
-        "subject": "self",
-        "when": {
-          "dealsDamage": [
-            "damage-type:bludgeoning",
-            "damage-type:piercing",
-            "damage-type:slashing"
-          ]
-        }
+      "when": {
+        "all": [
+          {
+            "event": "event:taking-damage",
+            "subject": "self"
+          },
+          {
+            "dealsDamage": [
+              "damage-type:bludgeoning",
+              "damage-type:piercing",
+              "damage-type:slashing"
+            ]
+          }
+        ]
       },
       "cost": [
         {

@@ -8,19 +8,21 @@
   "effects": [
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:forced-move",
-          "subject": "source"
-        },
-        {
-          "event": "event:state-applied",
-          "match": {
-            "state": "condition:prone"
+      "on": {
+        "any": [
+          {
+            "event": "event:forced-move",
+            "subject": "source"
           },
-          "subject": "self"
-        }
-      ],
+          {
+            "event": "event:state-applied",
+            "match": {
+              "state": "condition:prone"
+            },
+            "subject": "self"
+          }
+        ]
+      },
       "step": {
         "target": {
           "who": "self"
@@ -61,15 +63,13 @@
     },
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:state-applied",
-          "match": {
-            "state": "condition:prone"
-          },
-          "subject": "source"
-        }
-      ],
+      "on": {
+        "event": "event:state-applied",
+        "match": {
+          "state": "condition:prone"
+        },
+        "subject": "source"
+      },
       "step": {
         "outcomes": [
           {

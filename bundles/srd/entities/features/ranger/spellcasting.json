@@ -80,7 +80,7 @@
     {
       "key": "replace-spell",
       "name": "Replace Known Spell",
-      "trigger": {
+      "when": {
         "event": "event:level-gained",
         "subject": "self",
         "match": {

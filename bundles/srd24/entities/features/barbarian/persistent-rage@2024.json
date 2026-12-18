@@ -13,7 +13,7 @@
     {
       "key": "persistent-rage",
       "name": "Persistent Rage",
-      "trigger": {
+      "when": {
         "event": "event:roll-made",
         "by": "self",
         "match": {

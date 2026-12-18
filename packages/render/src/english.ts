@@ -7,7 +7,7 @@
 // the sentence editor (see design/authoring.md).
 
 import { BOUNDS, isBounds, PATH_ROOTS } from '@quire/schema'
-import { facesSaid } from '@quire/engine'
+import { facesSaid, hasMoment, isMoment, splitMoment } from '@quire/engine'
 
 type N = any
 
@@ -123,6 +123,14 @@ const boundsSaid = (b: N, say: (v: N) => string, fewer = 'less than'): string[] 
 const computed = (v: N) => (typeof v === 'object' && v !== null) || !!readOf(v)
 const conj = (xs: N[]): N => (xs.length === 1 ? xs[0] : { all: xs })
 const withWhen = (when: N, atoms: N[]): N => (!atoms.length ? when : when === undefined ? conj(atoms) : conj([...('all' in when ? when.all : [when]), ...atoms]))
+// A test that waits for a moment as the trigger the phrases read: the moment, with the rest of the test as its `when`.
+// An `any` of moments is a trigger for each.
+function asTrigger(t: N): N {
+  const { moment, rest } = splitMoment(t)
+  if (!moment) return t
+  const add = (m: N) => (rest.length ? { ...m, when: conj([...m.when ? [m.when] : [], ...rest]) } : m)
+  return Array.isArray(moment.any) ? moment.any.flatMap((m: N) => [asTrigger(m)].flat()).map(add) : add(moment)
+}
 function olderTrigger(t: N): N {
   if ('becomes' in t) {
     const b = t.becomes
@@ -236,6 +244,21 @@ function older(x: N, parent = ''): N {
       ? [(({ otherwise: _, ...a }) => a)(o), ...o.otherwise.map((b: N) => ({ ...b, when: { not: o.when } }))] : [o])
   }
   if (!plain(x)) return x
+  // What waits for a moment: a rule's `on`, a state's `ends`, and an activity's `when`, whose moment is its trigger.
+  // A change can replace one: an activity's whole `when` with a moment in it is its trigger.
+  if (TRIGGER_KEYS.includes(parent) && hasMoment(x) && !isMoment(x)) return older(asTrigger(x), parent)
+  if (plain(x.when) && plain(x.when.$replace) && hasMoment(x.when.$replace)) { const { when, ...rest } = x; x = { ...rest, trigger: when } }
+  if (hasMoment(x.on)) x = { ...x, on: asTrigger(x.on) }
+  if (Array.isArray(x.ends)) x = { ...x, ends: x.ends.flatMap((t: N) => [asTrigger(t)].flat()) }
+  // A part of the test that is about the event reads with the trigger, and the rest as the activity's condition. One of
+  // the attacks of an action reads its test as the attack's.
+  if (parent === 'activities' && x.standalone !== false && hasMoment(x.when)) {
+    const { when, ...a } = x
+    const { moment, rest } = splitMoment(when)
+    const about = rest.filter((p) => /"event[".]/.test(JSON.stringify(p)) || (plain(p) && ['activity', 'spell', 'prose'].some((k) => k in p)))
+    const cond = rest.filter((p) => !about.includes(p))
+    x = { ...a, trigger: about.length ? { ...moment, when: conj(about) } : moment, ...cond.length && { when: conj(cond) } }
+  }
   // An item test reads by how the item is carried: {has, match: {worn: true}} is "wearing"
   if ('has' in x && plain(x.match)) {
     const said = Object.keys(x.match).sort().map((k) => ({ [({ worn: 'wearing', held: 'holding', attuned: 'attuned' } as N)[k] ?? k]: x.has }))
@@ -282,7 +305,8 @@ function older(x: N, parent = ''): N {
     if (Object.keys(m).length === 1 && plain(m.activities) && m.activities.key === 'cast' && plain(m.activities.cost)) return { spends: m.activities.cost.resource }
   }
   const out: N = {}
-  for (const [k, v] of Object.entries(x)) out[k] = Array.isArray(v) && TRIGGER_KEYS.includes(k) ? v.map((t) => older(t, k)) : older(k === 'for' ? bothRolls(v) : v, k)
+  for (const [k, v] of Object.entries(x)) out[k] = Array.isArray(v) && TRIGGER_KEYS.includes(k) ? v.map((t) => older(t, k))
+    : older(k === 'for' ? bothRolls(v) : v, (k === '$replace' && TRIGGER_KEYS.includes(parent)) || (/^\$(append|prepend)$/.test(k) && parent === 'activities') ? parent : k)
   return out
 }
 // A weapon's ability substitute is for its attack and damage rolls, which the phrases take as said
@@ -531,7 +555,8 @@ export function renderer(nameOf: (id: string) => string) {
         // What a form can be: "its form is any creature where it is a Beast and …"
         else if (k === 'form' && plain(v) && plain(v.$replace)) out.push(`the form must be one where ${about(third('it'), () => clause(v.$replace))}`)
         else if (k === 'activities' && Array.isArray(added)) out.push(`it gains ${list(added.map((a: N) => `${a.name ?? cap(humanize(a.key))} (${uncap(activity(a)).replace(/\.$/, '')})`))}`)
-        else if (k === 'trigger' && plain(v) && Object.keys(v).length === 1 && plain(v.when?.$replace)) out.push(`it can be used only when ${say(v.when.$replace)}`)
+        else if (k === 'trigger' && plain(v) && plain(v.$replace)) out.push(`it can be used only ${trigger(v.$replace).when}`)
+        else if (k === 'on' && plain(v) && v.$replace) out.push(`it happens only ${list(asArray(v.$replace).map((t: N) => trigger(t).when), 'or')}`)
         else if (Array.isArray(replaced) && !replaced.length) out.push(`it has no ${path.join(' ')}`)
         else if (k === 'outcomes' && Array.isArray(replaced)) out.push(`instead it does this: ${list(replaced.map(piece))}`)
         else if (Array.isArray(replaced)) out.push(`${its} becomes ${list(replaced.map(piece))}`)
@@ -547,6 +572,8 @@ export function renderer(nameOf: (id: string) => string) {
         else if (k === 'effects' && added) out.push(`it also has this effect: ${list(added.map(piece))}`)
         else if (k === 'cost' && added) out.push(`it also costs ${list(added.map(piece))}`)
         else if (added) out.push(`${list(added.map(piece))} ${added.length === 1 ? 'is' : 'are'} added to ${its}`)
+        // An ending taken away: "it no longer ends at the end of your turn"
+        else if (k === 'ends' && plain(v.$remove) && 'event' in (plain(v.$remove.all) ? v.$remove.all : v.$remove)) out.push(`it no longer ends ${trigger(plain(v.$remove.all) ? v.$remove.all : v.$remove).when}`)
         else if ('$remove' in v) out.push(`${its} lose any ${matchText(v.$remove).replace(/^its /, '')}`)
         else fields(v, path)
       }
@@ -2228,7 +2255,7 @@ export function renderer(nameOf: (id: string) => string) {
     if (costs[0] === 'one of your attacks') lead = `When you take the Attack action, you can replace one of your attacks${costs.length > 1 ? ` and spend ${list(costs.slice(1))}` : ''}: `
     else if (a.standalone === false && ranBy) lead = cond ? `${cap(cond)}, ` : ''
     else if (a.standalone === false) lead = `As one of the attacks of an action that makes attacks, such as the Attack action${cond ? `, ${cond}` : ''}, `
-    else if (a.trigger) lead = `${cap(trigger(a.trigger).when)}${cond ? `, ${cond}` : ''}, you can ${costs.length ? `${/^a use of|^\d/.test(costs[0]) ? 'spend' : /^Advantage/.test(costs[0]) ? 'give up' : 'use'} ${list(costs)}${named} to ` : 'choose to '}`
+    else if (a.trigger) lead = `${cap(trigger(a.trigger).when)}${cond ? `, ${cond}` : ''}, you can ${costs.length ? `${/^a use of|^one of|^\d/.test(costs[0]) ? 'spend' : /^Advantage/.test(costs[0]) ? 'give up' : 'use'} ${list(costs)}${named} to ` : 'choose to '}`
     else if (costs.length && costs[0].startsWith('movement')) lead = `${cond ? `${cap(cond)}, you` : 'You'} can spend ${list(costs)} to `
     else if (costs.length && !['an action', 'a bonus action', 'your reaction'].includes(costs[0])) lead = `${cond ? `${cap(cond).replace(/^If you finish/, 'When you finish')}, you` : 'You'} can spend ${list(costs)} to `
     else if (costs.length) lead = `As ${costs[0] === 'your reaction' ? 'a reaction' : costs[0]}${named}${costs.length > 1 ? ` and ${list(costs.slice(1))}` : ''}${cond ? `, ${cond}` : ''}, `
@@ -2361,7 +2388,7 @@ export function renderer(nameOf: (id: string) => string) {
   return {
     entity: (e: N) => entity(phrases(older(e))), shown,
     effect: (e: N, ...rest: N[]) => (effect as N)(phrases(older(e)), ...rest),
-    activity: (a: N, ...rest: N[]) => (activity as N)(phrases(older(a)), ...rest),
+    activity: (a: N, ...rest: N[]) => (activity as N)(phrases(older(a, 'activities')), ...rest),
     value, clause: (p: N, ...rest: N[]) => (clause as N)(phrases(older(p, 'when')), ...rest), chooseLine,
   }
 }

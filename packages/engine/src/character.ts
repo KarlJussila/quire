@@ -11,6 +11,7 @@ import { resolve, matches, editionOf, refTo, preferring, type Catalog, type Enti
 import { vocabularyKinds, kindOf } from './refs.ts'
 import { fitsPattern, applyPatch, patchTouches, patchAt, isBounds, within } from './patch.ts'
 import { withRules } from './rules.ts'
+import { eventTests } from './moments.ts'
 import { BOUNDS, PATH_ROOTS } from '@quire/schema'
 
 type O = Record<string, unknown>
@@ -1465,11 +1466,19 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
       const event = holder.event
       if (!event) throw new Unknown('a test of what is happening in play')
       if (!list(p.event).some((e) => matches(e as string, event.event as string))) return false
-      if ((p.by !== undefined && p.by !== 'self') || (p.subject !== undefined && p.subject !== 'self')) return false
       // What happens in play says who did it and to whom when it wasn't the character: damage a player enters was dealt
-      // by someone else. Left out, it is the character's own.
-      if ((p.by === 'self' && event.by === 'other') || (p.subject === 'self' && event.subject === 'other')) return false
-      return Object.entries((p.match as O | undefined) ?? {}).every(([field, pattern]) => {
+      // by someone else. Left out, it is the character's own. Play doesn't say which other creature, so whether it is
+      // one a test names can't be told, unless the test takes any creature.
+      const party = (want: unknown, have: unknown): boolean | undefined => {
+        if (want === undefined) return true
+        if (want === 'self') return have !== 'other'
+        const pool = plain(want) && typeof want.pool === 'string' ? want : undefined
+        if (have !== 'other') return pool?.includeSelf === true ? (pool.where === undefined || undefined) : false
+        return pool?.pool === 'any' && pool.where === undefined ? true : undefined
+      }
+      const by = party(p.by, event.by), subject = party(p.subject, event.subject)
+      if (by === false || subject === false) return false
+      const fits = Object.entries((p.match as O | undefined) ?? {}).every(([field, pattern]) => {
         const have = event[field]
         // `this` is the entity the rule is on: for an item, the carried copy the event is about (`index` in the inventory).
         if (pattern === 'this') return typeof have === 'string' && (have === holder.entity.id || matches(have, holder.entity.id))
@@ -1479,13 +1488,17 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
           if (aboutRoll) return true
           throw new Unknown(`the roll's ${field}, which only play shows`)
         }
-        if (pattern === true) return have !== undefined
+        if (pattern === true) return have !== undefined && have !== false
         if (plain(pattern) && field === 'attack') return plain(have) && withAttack(have, pattern, holder)
         if (isBounds(pattern)) return typeof have === 'number' && within(have, Object.fromEntries(Object.entries(pattern).map(([b, x]) => [b, number(x, holder)])))
         if (plain(pattern)) return false // a part of the roll the sheet doesn't have
         return list(pattern).some((want) => typeof want === 'string' && typeof have === 'string' ? isA(have, want) : want === have)
       })
+      if (fits && (by === undefined || subject === undefined)) throw new Unknown(`which creature ${by === undefined ? 'acts' : 'it happens to'}, which play doesn't say`)
+      return fits
     }
+    // Play doesn't watch for a test turning true.
+    if ('becomes' in p) throw new Unknown('the moment a test turns true, which play doesn\'t watch for')
     // The spell a roll or an activity is about: on the sheet, a roll's `spell`, or the spell whose activity it is.
     if ('spell' in p && Object.keys(p).length === 1) {
       const id = holder.event ? holder.event.spell : holder.id.startsWith('spell:') ? holder.id : undefined
@@ -2292,8 +2305,9 @@ export function workOut(catalog: Catalog, character: Character): WorkedOut {
   // spellbook. Every level's picks are one list, kept in the item: it holds at least what the levels gave, and may
   // hold more (spells copied into the book), each one of the choice's options.
   for (const g of gained) for (const a of list(g.entity.activities)) {
-    if (!plain(a) || !plain(a.trigger) || a.trigger.event !== 'event:level-gained') continue
-    const cls = plain(a.trigger.match) && typeof a.trigger.match.class === 'string' ? a.trigger.match.class : undefined
+    const moment = plain(a) ? eventTests(a.when).find((t) => t.event === 'event:level-gained') : undefined
+    if (!plain(a) || !moment) continue
+    const cls = plain(moment.match) && typeof moment.match.class === 'string' ? moment.match.class : undefined
     const who = plain(a.target) && plain(a.target.who) ? a.target.who : undefined
     const itemId = who?.pool === 'object' && plain(who.where) && typeof who.where.is === 'string' ? who.where.is : undefined
     for (const o of list(a.outcomes)) {

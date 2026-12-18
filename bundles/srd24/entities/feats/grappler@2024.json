@@ -102,49 +102,35 @@
     {
       "key": "punch-and-grab",
       "name": "Punch and Grab",
-      "trigger": {
-        "event": "event:roll-resolved",
-        "by": "self",
-        "subject": {
-          "pool": "any",
-          "where": {
-            "kind": "creature"
-          }
-        },
-        "match": {
-          "roll": "roll:attack",
-          "success": true,
-          "attack": {
-            "via": "unarmed"
-          }
-        },
-        "when": {
-          "activity": {
-            "kind": "activity",
-            "where": {
-              "match": {
-                "action": "action:attack"
-              }
-            }
-          }
-        }
-      },
-      "uses": {
-        "max": 1,
-        "recover": [
-          {
-            "on": {
-              "event": "event:turn-start",
-              "subject": {
-                "pool": "any"
-              }
-            },
-            "amount": "all"
-          }
-        ]
-      },
       "when": {
         "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": "self",
+            "subject": {
+              "pool": "any",
+              "where": {
+                "kind": "creature"
+              }
+            },
+            "match": {
+              "roll": "roll:attack",
+              "success": true,
+              "attack": {
+                "via": "unarmed"
+              }
+            }
+          },
+          {
+            "activity": {
+              "kind": "activity",
+              "where": {
+                "match": {
+                  "action": "action:attack"
+                }
+              }
+            }
+          },
           {
             "prose": {
               "text": "free hand",
@@ -175,6 +161,20 @@
                 }
               ]
             }
+          }
+        ]
+      },
+      "uses": {
+        "max": 1,
+        "recover": [
+          {
+            "on": {
+              "event": "event:turn-start",
+              "subject": {
+                "pool": "any"
+              }
+            },
+            "amount": "all"
           }
         ]
       },

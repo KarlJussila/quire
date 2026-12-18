@@ -25,21 +25,25 @@
     {
       "type": "triggered",
       "on": {
-        "event": "event:taking-damage",
-        "subject": {
-          "pool": "any",
-          "where": {
-            "has": "state:warlock/gift-of-the-protectors-name",
-            "source": "self"
+        "all": [
+          {
+            "event": "event:taking-damage",
+            "subject": {
+              "pool": "any",
+              "where": {
+                "has": "state:warlock/gift-of-the-protectors-name",
+                "source": "self"
+              }
+            },
+            "match": {
+              "remaining": 0
+            }
+          },
+          {
+            "compare": "event.excess",
+            "lessThan": "subject.hp.max"
           }
-        },
-        "match": {
-          "remaining": 0
-        },
-        "when": {
-          "compare": "event.excess",
-          "lessThan": "subject.hp.max"
-        }
+        ]
       },
       "uses": {
         "max": 1,

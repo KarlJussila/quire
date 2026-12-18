@@ -19,25 +19,25 @@
     {
       "key": "foe-slayer",
       "name": "Foe Slayer",
-      "trigger": {
-        "event": "event:roll-made",
-        "by": "self",
-        "subject": {
-          "pool": "any",
-          "where": {
-            "kind": "creature"
-          }
-        },
-        "match": {
-          "roll": [
-            "roll:attack",
-            "roll:damage"
-          ],
-          "attack": true
-        }
-      },
       "when": {
         "all": [
+          {
+            "event": "event:roll-made",
+            "by": "self",
+            "subject": {
+              "pool": "any",
+              "where": {
+                "kind": "creature"
+              }
+            },
+            "match": {
+              "roll": [
+                "roll:attack",
+                "roll:damage"
+              ],
+              "attack": true
+            }
+          },
           {
             "turn": "self"
           },

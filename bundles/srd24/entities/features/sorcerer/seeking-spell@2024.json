@@ -15,18 +15,22 @@
     {
       "key": "seeking-spell",
       "name": "Seeking Spell",
-      "trigger": {
-        "event": "event:roll-resolved",
-        "by": "self",
-        "match": {
-          "roll": "roll:attack",
-          "success": false
-        },
-        "when": {
-          "spell": {
-            "kind": "spell"
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": "self",
+            "match": {
+              "roll": "roll:attack",
+              "success": false
+            }
+          },
+          {
+            "spell": {
+              "kind": "spell"
+            }
           }
-        }
+        ]
       },
       "cost": [
         {

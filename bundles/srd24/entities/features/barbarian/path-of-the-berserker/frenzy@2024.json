@@ -13,31 +13,31 @@
     {
       "key": "frenzy",
       "name": "Frenzy",
-      "trigger": {
-        "event": "event:roll-resolved",
-        "by": "self",
-        "subject": {
-          "pool": "any"
-        },
-        "match": {
-          "roll": "roll:attack",
-          "success": true,
-          "attack": {
-            "ability": "ability:str"
-          }
-        },
-        "when": {
-          "prose": {
-            "text": "reckless attack",
-            "gap": {
-              "category": "test",
-              "name": "reckless-attack"
-            }
-          }
-        }
-      },
       "when": {
         "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": "self",
+            "subject": {
+              "pool": "any"
+            },
+            "match": {
+              "roll": "roll:attack",
+              "success": true,
+              "attack": {
+                "ability": "ability:str"
+              }
+            }
+          },
+          {
+            "prose": {
+              "text": "reckless attack",
+              "gap": {
+                "category": "test",
+                "name": "reckless-attack"
+              }
+            }
+          },
           {
             "has": "state:raging"
           },

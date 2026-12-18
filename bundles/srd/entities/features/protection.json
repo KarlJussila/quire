@@ -19,46 +19,50 @@
     {
       "key": "protection",
       "name": "Protection",
-      "trigger": {
-        "event": "event:roll-made",
-        "by": {
-          "pool": "any",
-          "where": {
-            "perceived": "sight",
-            "by": "self"
-          }
-        },
-        "subject": {
-          "pool": "any",
-          "where": {
-            "all": [
-              {
-                "not": {
-                  "is": "self"
-                }
-              },
-              {
-                "within": 5,
-                "of": "self"
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-made",
+            "by": {
+              "pool": "any",
+              "where": {
+                "perceived": "sight",
+                "by": "self"
               }
-            ]
+            },
+            "subject": {
+              "pool": "any",
+              "where": {
+                "all": [
+                  {
+                    "not": {
+                      "is": "self"
+                    }
+                  },
+                  {
+                    "within": 5,
+                    "of": "self"
+                  }
+                ]
+              }
+            },
+            "match": {
+              "roll": "roll:attack"
+            }
+          },
+          {
+            "has": "group:shield",
+            "match": {
+              "held": true
+            }
           }
-        },
-        "match": {
-          "roll": "roll:attack"
-        }
+        ]
       },
       "cost": [
         {
           "resource": "reaction"
         }
       ],
-      "when": {
-        "has": "group:shield",
-        "match": {
-          "held": true
-        }
-      },
       "outcomes": [
         {
           "intercept": {

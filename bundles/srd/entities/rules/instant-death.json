@@ -16,15 +16,13 @@
   "effects": [
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:damaged",
-          "subject": "self",
-          "match": {
-            "remaining": 0
-          }
+      "on": {
+        "event": "event:damaged",
+        "subject": "self",
+        "match": {
+          "remaining": 0
         }
-      ],
+      },
       "step": {
         "outcomes": [
           {

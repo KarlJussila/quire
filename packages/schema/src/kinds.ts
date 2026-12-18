@@ -335,7 +335,7 @@ const TermDecls = {
   Tool: term('tool', { ability: Opt(AbilityRef) }),
   Action: term('action'),
   Event: term('event', {
-    payload: Opt(Type.Array(Type.String(), { description: 'The fields the event carries, which a trigger\'s or an event test\'s `match` and the {event: field} Value read' })),
+    payload: Opt(Type.Array(Type.String(), { description: 'The fields the event carries, which an event test\'s `match` and the {event: field} Value read' })),
     emittedBy: Opt(Type.Literal('engine', { description: 'The engine fires it itself (the clock, movement, rolls outside any delivery), as well as any `emits` entries that name it' })),
   }),
   Rest: term('rest'),

@@ -60,20 +60,24 @@
                 }
               },
               {
-                "event": "event:activity-used",
-                "by": "self",
-                "match": {
-                  "spell": true
-                },
-                "when": {
-                  "prose": {
-                    "text": "verbal component",
-                    "gap": {
-                      "category": "test",
-                      "name": "verbal-component"
+                "all": [
+                  {
+                    "event": "event:activity-used",
+                    "by": "self",
+                    "match": {
+                      "spell": true
+                    }
+                  },
+                  {
+                    "prose": {
+                      "text": "verbal component",
+                      "gap": {
+                        "category": "test",
+                        "name": "verbal-component"
+                      }
                     }
                   }
-                }
+                ]
               }
             ]
           },

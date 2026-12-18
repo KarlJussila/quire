@@ -14,29 +14,33 @@
     {
       "key": "colossus-slayer",
       "name": "Colossus Slayer",
-      "trigger": {
-        "event": "event:roll-resolved",
-        "by": "self",
-        "subject": {
-          "pool": "any",
-          "where": {
-            "kind": "creature"
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": "self",
+            "subject": {
+              "pool": "any",
+              "where": {
+                "kind": "creature"
+              }
+            },
+            "match": {
+              "roll": "roll:attack",
+              "success": true,
+              "attack": {
+                "via": "weapon"
+              }
+            }
+          },
+          {
+            "creature": "subject",
+            "where": {
+              "compare": "hp.current",
+              "lessThan": "hp.max"
+            }
           }
-        },
-        "match": {
-          "roll": "roll:attack",
-          "success": true,
-          "attack": {
-            "via": "weapon"
-          }
-        },
-        "when": {
-          "creature": "subject",
-          "where": {
-            "compare": "hp.current",
-            "lessThan": "hp.max"
-          }
-        }
+        ]
       },
       "outcomes": [
         {

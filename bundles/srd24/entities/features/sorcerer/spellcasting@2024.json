@@ -118,7 +118,7 @@
     {
       "key": "replace-cantrip",
       "name": "Replace Cantrip",
-      "trigger": {
+      "when": {
         "event": "event:level-gained",
         "subject": "self",
         "match": {
@@ -164,7 +164,7 @@
     {
       "key": "replace-spell",
       "name": "Replace Prepared Spell",
-      "trigger": {
+      "when": {
         "event": "event:level-gained",
         "subject": "self",
         "match": {

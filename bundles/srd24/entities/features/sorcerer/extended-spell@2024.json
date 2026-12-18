@@ -329,24 +329,28 @@
     {
       "type": "triggered",
       "on": {
-        "event": "event:activity-used",
-        "by": "self",
-        "match": {
-          "spell": {
-            "kind": "spell",
-            "where": {
-              "match": {
-                "activities": {
-                  "key": "cast",
-                  "concentration": true
+        "all": [
+          {
+            "event": "event:activity-used",
+            "by": "self",
+            "match": {
+              "spell": {
+                "kind": "spell",
+                "where": {
+                  "match": {
+                    "activities": {
+                      "key": "cast",
+                      "concentration": true
+                    }
+                  }
                 }
               }
             }
+          },
+          {
+            "activity": "extended-spell"
           }
-        },
-        "when": {
-          "activity": "extended-spell"
-        }
+        ]
       },
       "step": {
         "outcomes": [

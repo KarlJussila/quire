@@ -7,12 +7,10 @@
   "effects": [
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:turn-end",
-          "subject": "self"
-        }
-      ],
+      "on": {
+        "event": "event:turn-end",
+        "subject": "self"
+      },
       "step": {
         "outcomes": [
           {

@@ -29,11 +29,13 @@
   "effects": [
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:day-ended",
-          "subject": "self",
-          "when": {
+      "on": {
+        "all": [
+          {
+            "event": "event:day-ended",
+            "subject": "self"
+          },
+          {
             "prose": {
               "text": "ate nothing today",
               "gap": {
@@ -42,8 +44,8 @@
               }
             }
           }
-        }
-      ],
+        ]
+      },
       "step": {
         "outcomes": [
           {
@@ -57,11 +59,13 @@
     },
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:day-ended",
-          "subject": "self",
-          "when": {
+      "on": {
+        "all": [
+          {
+            "event": "event:day-ended",
+            "subject": "self"
+          },
+          {
             "prose": {
               "text": "ate full ration",
               "gap": {
@@ -70,8 +74,8 @@
               }
             }
           }
-        }
-      ],
+        ]
+      },
       "step": {
         "outcomes": [
           {
@@ -85,12 +89,10 @@
     },
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:day-ended",
-          "subject": "self"
-        }
-      ],
+      "on": {
+        "event": "event:day-ended",
+        "subject": "self"
+      },
       "when": {
         "compare": "levels.state:days-without-food",
         "greaterThan": {
@@ -110,11 +112,13 @@
     },
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:day-ended",
-          "subject": "self",
-          "when": {
+      "on": {
+        "all": [
+          {
+            "event": "event:day-ended",
+            "subject": "self"
+          },
+          {
             "prose": {
               "text": "drank half water",
               "gap": {
@@ -123,8 +127,8 @@
               }
             }
           }
-        }
-      ],
+        ]
+      },
       "step": {
         "target": {
           "who": "self"
@@ -156,11 +160,13 @@
     },
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:day-ended",
-          "subject": "self",
-          "when": {
+      "on": {
+        "all": [
+          {
+            "event": "event:day-ended",
+            "subject": "self"
+          },
+          {
             "prose": {
               "text": "drank less than half water",
               "gap": {
@@ -169,8 +175,8 @@
               }
             }
           }
-        }
-      ],
+        ]
+      },
       "step": {
         "outcomes": [
           {

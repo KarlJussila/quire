@@ -16,15 +16,13 @@
   "effects": [
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:rest-finished",
-          "match": {
-            "rest": "rest:long"
-          },
-          "subject": "self"
-        }
-      ],
+      "on": {
+        "event": "event:rest-finished",
+        "match": {
+          "rest": "rest:long"
+        },
+        "subject": "self"
+      },
       "step": {
         "outcomes": [
           {

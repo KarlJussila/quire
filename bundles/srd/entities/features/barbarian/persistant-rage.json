@@ -16,7 +16,9 @@
       "set": {
         "ends": {
           "$remove": {
-            "event": "event:turn-end"
+            "all": {
+              "event": "event:turn-end"
+            }
           }
         }
       }

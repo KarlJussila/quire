@@ -14,7 +14,7 @@
     {
       "key": "memorize-spell",
       "name": "Memorize Spell",
-      "trigger": {
+      "when": {
         "event": "event:rest-finished",
         "subject": "self",
         "match": {

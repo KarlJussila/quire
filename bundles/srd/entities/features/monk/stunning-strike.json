@@ -13,7 +13,7 @@
     {
       "key": "stunning-strike",
       "name": "Stunning Strike",
-      "trigger": {
+      "when": {
         "event": "event:roll-resolved",
         "by": "self",
         "match": {

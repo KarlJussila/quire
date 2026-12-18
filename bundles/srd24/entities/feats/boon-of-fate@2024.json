@@ -42,7 +42,7 @@
     {
       "key": "improve-fate",
       "name": "Improve Fate",
-      "trigger": {
+      "when": {
         "event": "event:roll-made",
         "by": {
           "pool": "any",

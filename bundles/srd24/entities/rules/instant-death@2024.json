@@ -16,15 +16,13 @@
   "effects": [
     {
       "type": "triggered",
-      "on": [
-        {
-          "becomes": {
-            "compare": "hp.current",
-            "atMost": 0
-          },
-          "subject": "self"
-        }
-      ],
+      "on": {
+        "becomes": {
+          "compare": "hp.current",
+          "atMost": 0
+        },
+        "subject": "self"
+      },
       "step": {
         "outcomes": [
           {
@@ -45,15 +43,13 @@
     },
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:damaged",
-          "subject": "self",
-          "match": {
-            "remaining": 0
-          }
+      "on": {
+        "event": "event:damaged",
+        "subject": "self",
+        "match": {
+          "remaining": 0
         }
-      ],
+      },
       "step": {
         "outcomes": [
           {
@@ -84,15 +80,13 @@
     },
     {
       "type": "triggered",
-      "on": [
-        {
-          "becomes": {
-            "compare": "hp.max",
-            "atMost": 0
-          },
-          "subject": "self"
-        }
-      ],
+      "on": {
+        "becomes": {
+          "compare": "hp.max",
+          "atMost": 0
+        },
+        "subject": "self"
+      },
       "step": {
         "outcomes": [
           {

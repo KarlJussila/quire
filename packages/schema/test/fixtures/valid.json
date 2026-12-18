@@ -145,34 +145,38 @@
                 ],
                 "ends": [
                         {
-                                "event": "event:turn-end",
-                                "subject": "self",
-                                "when": {
-                                        "not": {
-                                                "any": [
-                                                        {
-                                                                "happened": {
-                                                                        "event": "event:roll-made",
-                                                                        "by": "self",
-                                                                        "subject": {
-                                                                                "pool": "enemy"
-                                                                        },
-                                                                        "match": {
-                                                                                "roll": "roll:attack"
-                                                                        },
-                                                                        "since": "last-turn"
+                                "all": [
+                                        {
+                                                "event": "event:turn-end",
+                                                "subject": "self"
+                                        },
+                                        {
+                                                "not": {
+                                                        "any": [
+                                                                {
+                                                                        "happened": {
+                                                                                "event": "event:roll-made",
+                                                                                "by": "self",
+                                                                                "subject": {
+                                                                                        "pool": "enemy"
+                                                                                },
+                                                                                "match": {
+                                                                                        "roll": "roll:attack"
+                                                                                },
+                                                                                "since": "last-turn"
+                                                                        }
+                                                                },
+                                                                {
+                                                                        "happened": {
+                                                                                "event": "event:damaged",
+                                                                                "subject": "self",
+                                                                                "since": "last-turn"
+                                                                        }
                                                                 }
-                                                        },
-                                                        {
-                                                                "happened": {
-                                                                        "event": "event:damaged",
-                                                                        "subject": "self",
-                                                                        "since": "last-turn"
-                                                                }
-                                                        }
-                                                ]
+                                                        ]
+                                                }
                                         }
-                                }
+                                ]
                         },
                         {
                                 "event": "event:state-applied",
@@ -205,67 +209,75 @@
                 ],
                 "ends": [
                         {
-                                "event": "event:turn-end",
-                                "subject": "self",
-                                "when": {
-                                        "not": {
-                                                "any": [
-                                                        {
-                                                                "happened": {
-                                                                        "event": "event:state-applied",
-                                                                        "subject": "self",
-                                                                        "match": {
-                                                                                "state": "state:barbarian/raging@2024"
-                                                                        },
-                                                                        "since": "turn-start"
+                                "all": [
+                                        {
+                                                "event": "event:turn-end",
+                                                "subject": "self"
+                                        },
+                                        {
+                                                "not": {
+                                                        "any": [
+                                                                {
+                                                                        "happened": {
+                                                                                "event": "event:state-applied",
+                                                                                "subject": "self",
+                                                                                "match": {
+                                                                                        "state": "state:barbarian/raging@2024"
+                                                                                },
+                                                                                "since": "turn-start"
+                                                                        }
+                                                                },
+                                                                {
+                                                                        "happened": {
+                                                                                "event": "event:roll-made",
+                                                                                "by": "self",
+                                                                                "subject": {
+                                                                                        "pool": "enemy"
+                                                                                },
+                                                                                "match": {
+                                                                                        "roll": "roll:attack"
+                                                                                },
+                                                                                "since": "turn-start"
+                                                                        }
+                                                                },
+                                                                {
+                                                                        "happened": {
+                                                                                "event": "event:save-forced",
+                                                                                "by": "self",
+                                                                                "subject": {
+                                                                                        "pool": "enemy"
+                                                                                },
+                                                                                "since": "turn-start"
+                                                                        }
+                                                                },
+                                                                {
+                                                                        "happened": {
+                                                                                "event": "event:activity-used",
+                                                                                "by": "self",
+                                                                                "when": {
+                                                                                        "activity": "extend"
+                                                                                },
+                                                                                "since": "turn-start"
+                                                                        }
                                                                 }
-                                                        },
-                                                        {
-                                                                "happened": {
-                                                                        "event": "event:roll-made",
-                                                                        "by": "self",
-                                                                        "subject": {
-                                                                                "pool": "enemy"
-                                                                        },
-                                                                        "match": {
-                                                                                "roll": "roll:attack"
-                                                                        },
-                                                                        "since": "turn-start"
-                                                                }
-                                                        },
-                                                        {
-                                                                "happened": {
-                                                                        "event": "event:save-forced",
-                                                                        "by": "self",
-                                                                        "subject": {
-                                                                                "pool": "enemy"
-                                                                        },
-                                                                        "since": "turn-start"
-                                                                }
-                                                        },
-                                                        {
-                                                                "happened": {
-                                                                        "event": "event:activity-used",
-                                                                        "by": "self",
-                                                                        "when": {
-                                                                                "activity": "extend"
-                                                                        },
-                                                                        "since": "turn-start"
-                                                                }
-                                                        }
-                                                ]
+                                                        ]
+                                                }
                                         }
-                                }
+                                ]
                         },
                         {
-                                "event": "event:item-donned",
-                                "subject": "self",
-                                "when": {
-                                        "has": "group:heavy-armor",
-                                        "match": {
-                                                "worn": true
+                                "all": [
+                                        {
+                                                "event": "event:item-donned",
+                                                "subject": "self"
+                                        },
+                                        {
+                                                "has": "group:heavy-armor",
+                                                "match": {
+                                                        "worn": true
+                                                }
                                         }
-                                }
+                                ]
                         },
                         {
                                 "event": "event:state-applied",
@@ -373,11 +385,15 @@
                         {
                                 "type": "triggered",
                                 "on": {
-                                        "event": "event:pool-emptied",
-                                        "when": {
-                                                "compare": "pools.charges.current",
-                                                "atMost": 0
-                                        }
+                                        "all": [
+                                                {
+                                                        "event": "event:pool-emptied"
+                                                },
+                                                {
+                                                        "compare": "pools.charges.current",
+                                                        "atMost": 0
+                                                }
+                                        ]
                                 },
                                 "step": {
                                         "outcomes": [
@@ -464,7 +480,7 @@
                 "activities": [
                         {
                                 "key": "smite",
-                                "trigger": {
+                                "when": {
                                         "event": "event:hit",
                                         "by": "self",
                                         "match": {
@@ -589,14 +605,16 @@
                                                         ],
                                                         "on": [
                                                                 {
-                                                                        "on": [
-                                                                                {
-                                                                                        "event": "event:zone-entered"
-                                                                                },
-                                                                                {
-                                                                                        "event": "event:turn-start"
-                                                                                }
-                                                                        ],
+                                                                        "on": {
+                                                                                "any": [
+                                                                                        {
+                                                                                                "event": "event:zone-entered"
+                                                                                        },
+                                                                                        {
+                                                                                                "event": "event:turn-start"
+                                                                                        }
+                                                                                ]
+                                                                        },
                                                                         "uses": {
                                                                                 "max": 1,
                                                                                 "recover": [
@@ -752,7 +770,7 @@
                                 },
                                 "activity": {
                                         "key": "legendary-resistance",
-                                        "trigger": {
+                                        "when": {
                                                 "event": "event:save-failed",
                                                 "subject": "self"
                                         },
@@ -954,7 +972,7 @@
                                 },
                                 "activity": {
                                         "key": "magma-eruption",
-                                        "trigger": {
+                                        "when": {
                                                 "event": "event:initiative-count",
                                                 "match": {
                                                         "count": 20
@@ -1200,7 +1218,7 @@
                 "activities": [
                         {
                                 "key": "topple",
-                                "trigger": {
+                                "when": {
                                         "event": "event:hit",
                                         "by": "self",
                                         "match": {

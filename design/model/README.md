@@ -14,7 +14,7 @@ schema is right and the doc needs fixing.
 | [states.md](states.md) | States and conditions, and permanent changes (charms, curses, diseases) |
 | [activities.md](activities.md) | Activities, steps and deliveries, outcomes, Multiattack, summons, casting, stored things, and zones |
 | [costs-and-economy.md](costs-and-economy.md) | Costs, uses and recovery, durations, and the action economy as pools (Hit Dice, spell slots, movement) |
-| [triggers-and-events.md](triggers-and-events.md) | Triggers, `becomes`, the events and their fields, and where events come from (`emits`) |
+| [triggers-and-events.md](triggers-and-events.md) | Moments (event tests and `becomes`), what an event offers, the events and their fields, and where events come from (`emits`) |
 | [choices.md](choices.md) | The one `choose` construct, `record`, replacing picks, and values a pick carries |
 | [character.md](character.md) | The saved character, and what the rules work out from it |
 | [content-kinds.md](content-kinds.md) | What each kind adds around the grammar: creatures, items, vehicles, standing, rules, deities, classes and species |

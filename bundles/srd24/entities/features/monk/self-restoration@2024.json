@@ -12,11 +12,13 @@
   "effects": [
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:turn-end",
-          "subject": "self",
-          "when": {
+      "on": {
+        "all": [
+          {
+            "event": "event:turn-end",
+            "subject": "self"
+          },
+          {
             "any": [
               {
                 "has": "condition:charmed"
@@ -29,8 +31,8 @@
               }
             ]
           }
-        }
-      ],
+        ]
+      },
       "step": {
         "outcomes": [
           {

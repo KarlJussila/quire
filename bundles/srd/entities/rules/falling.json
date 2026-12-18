@@ -16,12 +16,10 @@
   "effects": [
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:fell",
-          "subject": "self"
-        }
-      ],
+      "on": {
+        "event": "event:fell",
+        "subject": "self"
+      },
       "step": {
         "outcomes": [
           {

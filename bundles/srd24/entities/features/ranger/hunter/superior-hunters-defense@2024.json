@@ -13,7 +13,7 @@
     {
       "key": "superior-hunters-defense",
       "name": "Superior Hunter's Defense",
-      "trigger": {
+      "when": {
         "event": "event:damaged",
         "subject": "self"
       },

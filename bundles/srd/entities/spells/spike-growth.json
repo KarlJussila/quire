@@ -52,11 +52,9 @@
             "terrain": "difficult",
             "on": [
               {
-                "on": [
-                  {
-                    "event": "event:moved"
-                  }
-                ],
+                "on": {
+                  "event": "event:moved"
+                },
                 "step": {
                   "outcomes": [
                     {

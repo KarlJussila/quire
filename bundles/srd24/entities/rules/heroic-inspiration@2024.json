@@ -30,7 +30,7 @@
           "resource": "heroic-inspiration"
         }
       ],
-      "trigger": {
+      "when": {
         "event": "event:roll-made",
         "by": "self"
       },

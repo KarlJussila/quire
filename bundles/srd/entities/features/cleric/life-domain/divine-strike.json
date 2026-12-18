@@ -13,25 +13,29 @@
     {
       "key": "divine-strike",
       "name": "Divine Strike",
-      "trigger": {
-        "event": "event:roll-resolved",
-        "by": "self",
-        "subject": {
-          "pool": "any"
-        },
-        "match": {
-          "roll": "roll:attack",
-          "success": true,
-          "attack": {
-            "via": [
-              "weapon",
-              "unarmed"
-            ]
-          }
-        }
-      },
       "when": {
-        "turn": "self"
+        "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": "self",
+            "subject": {
+              "pool": "any"
+            },
+            "match": {
+              "roll": "roll:attack",
+              "success": true,
+              "attack": {
+                "via": [
+                  "weapon",
+                  "unarmed"
+                ]
+              }
+            }
+          },
+          {
+            "turn": "self"
+          }
+        ]
       },
       "uses": {
         "max": 1,

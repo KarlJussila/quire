@@ -12,43 +12,45 @@
   "effects": [
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:damaged",
-          "by": "self",
-          "subject": {
-            "pool": "enemy"
-          },
-          "match": {
-            "remaining": 0
-          }
-        },
-        {
-          "event": "event:damaged",
-          "by": {
-            "pool": "any",
-            "where": {
-              "all": [
-                {
-                  "within": 10,
-                  "of": "self"
-                },
-                {
-                  "not": {
-                    "is": "self"
-                  }
-                }
-              ]
+      "on": {
+        "any": [
+          {
+            "event": "event:damaged",
+            "by": "self",
+            "subject": {
+              "pool": "enemy"
+            },
+            "match": {
+              "remaining": 0
             }
           },
-          "subject": {
-            "pool": "enemy"
-          },
-          "match": {
-            "remaining": 0
+          {
+            "event": "event:damaged",
+            "by": {
+              "pool": "any",
+              "where": {
+                "all": [
+                  {
+                    "within": 10,
+                    "of": "self"
+                  },
+                  {
+                    "not": {
+                      "is": "self"
+                    }
+                  }
+                ]
+              }
+            },
+            "subject": {
+              "pool": "enemy"
+            },
+            "match": {
+              "remaining": 0
+            }
           }
-        }
-      ],
+        ]
+      },
       "step": {
         "outcomes": [
           {

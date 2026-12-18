@@ -15,17 +15,21 @@
     {
       "key": "empowered-spell",
       "name": "Empowered Spell",
-      "trigger": {
-        "event": "event:roll-made",
-        "by": "self",
-        "match": {
-          "roll": "roll:damage"
-        },
-        "when": {
-          "spell": {
-            "kind": "spell"
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-made",
+            "by": "self",
+            "match": {
+              "roll": "roll:damage"
+            }
+          },
+          {
+            "spell": {
+              "kind": "spell"
+            }
           }
-        }
+        ]
       },
       "cost": [
         {

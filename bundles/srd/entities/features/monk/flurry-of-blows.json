@@ -13,7 +13,7 @@
     {
       "key": "flurry-of-blows",
       "name": "Flurry of Blows",
-      "trigger": {
+      "when": {
         "event": "event:activity-used",
         "by": "self",
         "match": {

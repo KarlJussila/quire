@@ -80,36 +80,36 @@
         {
           "type": "triggered",
           "on": {
-            "event": "event:taking-damage",
-            "subject": "self",
-            "when": {
-              "all": [
-                {
-                  "event": "event:roll-resolved",
-                  "by": "self",
-                  "match": {
-                    "roll": "roll:save",
-                    "success": true,
-                    "ability": "ability:dex"
-                  }
-                },
-                {
-                  "activity": {
-                    "kind": "activity",
-                    "where": {
-                      "match": {
-                        "delivery": {
-                          "save": {
-                            "ability": "ability:dex"
-                          }
-                        },
-                        "otherwise": "half"
-                      }
+            "all": [
+              {
+                "event": "event:taking-damage",
+                "subject": "self"
+              },
+              {
+                "event": "event:roll-resolved",
+                "by": "self",
+                "match": {
+                  "roll": "roll:save",
+                  "success": true,
+                  "ability": "ability:dex"
+                }
+              },
+              {
+                "activity": {
+                  "kind": "activity",
+                  "where": {
+                    "match": {
+                      "delivery": {
+                        "save": {
+                          "ability": "ability:dex"
+                        }
+                      },
+                      "otherwise": "half"
                     }
                   }
                 }
-              ]
-            }
+              }
+            ]
           },
           "step": {
             "outcomes": [
@@ -126,36 +126,36 @@
         {
           "type": "triggered",
           "on": {
-            "event": "event:taking-damage",
-            "subject": "self",
-            "when": {
-              "all": [
-                {
-                  "event": "event:roll-resolved",
-                  "by": "self",
-                  "match": {
-                    "roll": "roll:save",
-                    "success": false,
-                    "ability": "ability:dex"
-                  }
-                },
-                {
-                  "activity": {
-                    "kind": "activity",
-                    "where": {
-                      "match": {
-                        "delivery": {
-                          "save": {
-                            "ability": "ability:dex"
-                          }
-                        },
-                        "otherwise": "half"
-                      }
+            "all": [
+              {
+                "event": "event:taking-damage",
+                "subject": "self"
+              },
+              {
+                "event": "event:roll-resolved",
+                "by": "self",
+                "match": {
+                  "roll": "roll:save",
+                  "success": false,
+                  "ability": "ability:dex"
+                }
+              },
+              {
+                "activity": {
+                  "kind": "activity",
+                  "where": {
+                    "match": {
+                      "delivery": {
+                        "save": {
+                          "ability": "ability:dex"
+                        }
+                      },
+                      "otherwise": "half"
                     }
                   }
                 }
-              ]
-            }
+              }
+            ]
           },
           "step": {
             "outcomes": [

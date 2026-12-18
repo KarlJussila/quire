@@ -259,7 +259,7 @@
   }
  },
  {
-  "why": "the removed trigger field on",
+  "why": "an activity's removed trigger field",
   "entity": {
    "id": "feature:test",
    "name": "Test",

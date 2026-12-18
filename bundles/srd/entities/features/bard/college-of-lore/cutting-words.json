@@ -13,57 +13,38 @@
     {
       "key": "cutting-words",
       "name": "Cutting Words",
-      "trigger": {
-        "event": "event:roll-made",
-        "by": {
-          "pool": "any",
-          "where": {
-            "all": [
-              {
-                "not": {
-                  "is": "self"
-                }
-              },
-              {
-                "within": 60,
-                "of": "self"
-              },
-              {
-                "perceived": "sight",
-                "by": "self"
-              }
-            ]
-          }
-        },
-        "match": {
-          "roll": [
-            "roll:attack",
-            "roll:check",
-            "roll:damage"
-          ]
-        }
-      },
-      "cost": [
-        {
-          "resource": "reaction"
-        },
-        {
-          "resource": "bardic-inspiration"
-        }
-      ],
-      "outcomes": [
-        {
-          "prose": {
-            "text": "Roll your Bardic Inspiration die and subtract the number rolled from the creature's roll.",
-            "gap": {
-              "category": "roll",
-              "name": "subtract Bardic Inspiration die from a roll"
-            }
-          }
-        }
-      ],
       "when": {
         "all": [
+          {
+            "event": "event:roll-made",
+            "by": {
+              "pool": "any",
+              "where": {
+                "all": [
+                  {
+                    "not": {
+                      "is": "self"
+                    }
+                  },
+                  {
+                    "within": 60,
+                    "of": "self"
+                  },
+                  {
+                    "perceived": "sight",
+                    "by": "self"
+                  }
+                ]
+              }
+            },
+            "match": {
+              "roll": [
+                "roll:attack",
+                "roll:check",
+                "roll:damage"
+              ]
+            }
+          },
           {
             "creature": "actor",
             "where": {
@@ -84,7 +65,26 @@
             }
           }
         ]
-      }
+      },
+      "cost": [
+        {
+          "resource": "reaction"
+        },
+        {
+          "resource": "bardic-inspiration"
+        }
+      ],
+      "outcomes": [
+        {
+          "prose": {
+            "text": "Roll your Bardic Inspiration die and subtract the number rolled from the creature's roll.",
+            "gap": {
+              "category": "roll",
+              "name": "subtract Bardic Inspiration die from a roll"
+            }
+          }
+        }
+      ]
     }
   ]
 }

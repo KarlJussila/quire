@@ -12,8 +12,8 @@ gains the benefit", "a creature that *hits you*". Every rule has these roles:
 | `this` | the entity the rule is written on, when that isn't the holder: "attacks made with this weapon", "this item's charges". In a state on an item, the item. |
 | `target` | the creature or object an activity's step is resolving against |
 | `source` | the creature that applied a state or created a zone. Every applied state records its source. |
-| `subject` | in a trigger, the creature the event happened to (whose turn starts, who was hit, who entered the area); an activity no trigger sets off has none, and its outcomes go to its targets |
-| `actor` | in a trigger, the creature that caused the event: the attacker who hit you, the creature leaving your reach |
+| `subject` | in a moment, the creature the event happened to (whose turn starts, who was hit, who entered the area); an activity no moment sets off has none, and its outcomes go to its targets |
+| `actor` | in a moment, the creature that caused the event: the attacker who hit you, the creature leaving your reach |
 
 Objects take part on the same terms as creatures. An object can be a target,
 hold a state (a Shillelagh-imbued club, a glyph-marked door), or be the
@@ -56,8 +56,8 @@ then `{pool: "any", where: {has: "state:familiar", source: "self"}}`, and
 "grappled by this creature" is the same pattern. The role list stays closed
 and short.
 
-A trigger's `by` is the event's actor. Its `subject` is who the event
-happened to. Inside the triggered activity, the roles `actor` and `subject`
+An event test's `by` is the event's actor. Its `subject` is who the event
+happened to. Inside the activity it offers, the roles `actor` and `subject`
 name those two creatures, so Hellish Rebuke and an opportunity attack target
 `actor`. "When a creature you can see hits you" is `{event:
 "event:roll-resolved", by: {pool: "any", where: {perceived: "sight"}},

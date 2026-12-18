@@ -13,52 +13,56 @@
     {
       "key": "cutting-words",
       "name": "Cutting Words",
-      "trigger": {
-        "event": "event:roll-resolved",
-        "by": {
-          "pool": "any",
-          "where": {
-            "all": [
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": {
+              "pool": "any",
+              "where": {
+                "all": [
+                  {
+                    "not": {
+                      "is": "self"
+                    }
+                  },
+                  {
+                    "within": 60,
+                    "of": "self"
+                  },
+                  {
+                    "perceived": "sight",
+                    "by": "self"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "any": [
               {
-                "not": {
-                  "is": "self"
+                "event": "event:roll-resolved",
+                "match": {
+                  "roll": "roll:damage"
                 }
               },
               {
-                "within": 60,
-                "of": "self"
+                "event": "event:roll-resolved",
+                "match": {
+                  "roll": "roll:attack",
+                  "success": true
+                }
               },
               {
-                "perceived": "sight",
-                "by": "self"
+                "event": "event:roll-resolved",
+                "match": {
+                  "roll": "roll:check",
+                  "success": true
+                }
               }
             ]
           }
-        },
-        "when": {
-          "any": [
-            {
-              "event": "event:roll-resolved",
-              "match": {
-                "roll": "roll:damage"
-              }
-            },
-            {
-              "event": "event:roll-resolved",
-              "match": {
-                "roll": "roll:attack",
-                "success": true
-              }
-            },
-            {
-              "event": "event:roll-resolved",
-              "match": {
-                "roll": "roll:check",
-                "success": true
-              }
-            }
-          ]
-        }
+        ]
       },
       "cost": [
         {

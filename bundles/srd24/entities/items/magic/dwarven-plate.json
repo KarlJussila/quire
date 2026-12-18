@@ -26,12 +26,17 @@
     {
       "key": "reduce-forced-movement",
       "name": "Dwarven Plate",
-      "trigger": {
-        "event": "event:forced-move",
-        "subject": "self",
-        "when": {
-          "grounded": true
-        }
+      "when": {
+        "all": [
+          {
+            "event": "event:forced-move",
+            "subject": "self"
+          },
+          {
+            "grounded": true
+          },
+          "test:worn"
+        ]
       },
       "cost": [
         {
@@ -57,8 +62,7 @@
             }
           }
         }
-      ],
-      "when": "test:worn"
+      ]
     }
   ],
   "gaps": [],

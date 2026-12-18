@@ -41,7 +41,7 @@
     {
       "key": "replace-eldritch-invocations",
       "name": "Replace Eldritch Invocations",
-      "trigger": {
+      "when": {
         "event": "event:level-gained",
         "subject": "self",
         "match": {

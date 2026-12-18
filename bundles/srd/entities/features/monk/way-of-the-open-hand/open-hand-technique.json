@@ -13,19 +13,23 @@
     {
       "key": "open-hand-prone",
       "name": "Open Hand Technique",
-      "trigger": {
-        "event": "event:roll-resolved",
-        "by": "self",
-        "match": {
-          "roll": "roll:attack",
-          "success": true,
-          "attack": {
-            "via": "unarmed"
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": "self",
+            "match": {
+              "roll": "roll:attack",
+              "success": true,
+              "attack": {
+                "via": "unarmed"
+              }
+            }
+          },
+          {
+            "activity": "feature:monk/flurry-of-blows"
           }
-        },
-        "when": {
-          "activity": "feature:monk/flurry-of-blows"
-        }
+        ]
       },
       "delivery": {
         "save": {
@@ -51,19 +55,23 @@
     {
       "key": "open-hand-push",
       "name": "Open Hand Technique",
-      "trigger": {
-        "event": "event:roll-resolved",
-        "by": "self",
-        "match": {
-          "roll": "roll:attack",
-          "success": true,
-          "attack": {
-            "via": "unarmed"
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": "self",
+            "match": {
+              "roll": "roll:attack",
+              "success": true,
+              "attack": {
+                "via": "unarmed"
+              }
+            }
+          },
+          {
+            "activity": "feature:monk/flurry-of-blows"
           }
-        },
-        "when": {
-          "activity": "feature:monk/flurry-of-blows"
-        }
+        ]
       },
       "delivery": {
         "save": {
@@ -93,19 +101,23 @@
     {
       "key": "open-hand-no-reactions",
       "name": "Open Hand Technique",
-      "trigger": {
-        "event": "event:roll-resolved",
-        "by": "self",
-        "match": {
-          "roll": "roll:attack",
-          "success": true,
-          "attack": {
-            "via": "unarmed"
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": "self",
+            "match": {
+              "roll": "roll:attack",
+              "success": true,
+              "attack": {
+                "via": "unarmed"
+              }
+            }
+          },
+          {
+            "activity": "feature:monk/flurry-of-blows"
           }
-        },
-        "when": {
-          "activity": "feature:monk/flurry-of-blows"
-        }
+        ]
       },
       "outcomes": [
         {

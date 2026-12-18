@@ -51,15 +51,17 @@
   "effects": [
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:jump-landed",
-          "subject": "self",
-          "when": {
+      "on": {
+        "all": [
+          {
+            "event": "event:jump-landed",
+            "subject": "self"
+          },
+          {
             "environment": "environment:difficult-terrain"
           }
-        }
-      ],
+        ]
+      },
       "step": {
         "target": {
           "who": "self"

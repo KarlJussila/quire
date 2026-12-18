@@ -172,7 +172,7 @@ else runs in a browser too, on bundles read elsewhere:
    a `change` must patch something its target has (each `$where` matches an
    element, each keyed element exists), an activity a filter names by key
    must exist somewhere, a `{value, from}` must be stored in that
-   entity's `values`, and each field a trigger's `match` tests must be in
+   entity's `values`, and each field an event test's `match` tests must be in
    its event's `payload`. A reference here means the referrer's own edition when
    that's loaded, so a 2024 feature patching `rule:unarmed-strike` must use
    the 2024 strike's activity keys.

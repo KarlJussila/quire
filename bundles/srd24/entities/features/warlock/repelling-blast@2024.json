@@ -58,37 +58,37 @@
     {
       "key": "repelling-blast",
       "name": "Repelling Blast",
-      "trigger": {
-        "event": "event:roll-resolved",
-        "by": "self",
-        "match": {
-          "roll": "roll:attack",
-          "success": true
-        },
-        "when": {
-          "all": [
-            {
-              "spell": {
-                "kind": "spell",
-                "where": {
-                  "is": {
-                    "chosen": "cantrip"
-                  }
-                }
-              }
-            },
-            {
-              "creature": "subject",
+      "when": {
+        "all": [
+          {
+            "event": "event:roll-resolved",
+            "by": "self",
+            "match": {
+              "roll": "roll:attack",
+              "success": true
+            }
+          },
+          {
+            "spell": {
+              "kind": "spell",
               "where": {
-                "match": {
-                  "size": {
-                    "atMost": "size:large"
-                  }
+                "is": {
+                  "chosen": "cantrip"
                 }
               }
             }
-          ]
-        }
+          },
+          {
+            "creature": "subject",
+            "where": {
+              "match": {
+                "size": {
+                  "atMost": "size:large"
+                }
+              }
+            }
+          }
+        ]
       },
       "outcomes": [
         {

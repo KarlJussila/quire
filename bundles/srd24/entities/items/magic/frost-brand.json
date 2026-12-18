@@ -83,24 +83,24 @@
     {
       "key": "extinguish-flames",
       "name": "Extinguish Flames",
-      "trigger": {
-        "event": "event:item-equipped",
-        "subject": "self",
-        "match": {
-          "item": "this"
-        },
-        "when": {
-          "prose": {
-            "text": "you draw it",
-            "gap": {
-              "category": "test",
-              "name": "drawing a weapon, rather than picking it up"
-            }
-          }
-        }
-      },
       "when": {
         "all": [
+          {
+            "event": "event:item-equipped",
+            "subject": "self",
+            "match": {
+              "item": "this"
+            }
+          },
+          {
+            "prose": {
+              "text": "you draw it",
+              "gap": {
+                "category": "test",
+                "name": "drawing a weapon, rather than picking it up"
+              }
+            }
+          },
           "test:attuned",
           "test:held"
         ]

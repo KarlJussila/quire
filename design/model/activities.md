@@ -17,8 +17,7 @@ interface Activity extends Step {
   action?: ActionRef;                   // the named action it is: action:magic, action:attack
   standalone?: false;                   // only run by another activity: a weapon attack or grapple, run by the Attack action
   time?: { amount: Value; unit: TimeUnit };  // a minute or longer: 1-minute casts, rituals, 8-hour studies
-  trigger?: Trigger;                    // reactions and "when you hit" riders
-  when?: Predicate;                     // "while holding the wand"
+  when?: Predicate;                     // "while holding the wand"; with a moment, reactions and "when you hit" riders
   cost?: (Cost | { oneOf: Cost[][] })[];  // pools it spends; oneOf for "a use or a spell slot"
   effects?: Effect[];                   // hold while it resolves: a crit range for this attack only
   uses?: Uses;
@@ -231,7 +230,7 @@ ways to pay). Multiattack alternatives are a `choose` among named groups of
 
 ```ts
 interface RepeatSave {
-  on?: Trigger;                         // default: the end of each of the target's turns
+  on?: Predicate;                       // a moment; default: the end of each of the target's turns
   ability?: AbilityRef; dc?: Value;     // default: the original save
   mode?: "advantage" | "disadvantage";
   onFailure?: Outcome[];                // a petrifying gaze
@@ -270,7 +269,7 @@ type SummonOutcome = { summon: {
   initiative?: "shared" | "own" | "after-self";
   unlessCommanded?: string;             // an activity key: "takes the Dodge action"
   state?: StateRef;                     // the relationship state it gets, with self as source
-  ends?: Trigger[];                     // "disappears when it drops to 0 hit points"
+  ends?: Predicate[];                   // each a moment: "disappears when it drops to 0 hit points"
 } }
 ```
 

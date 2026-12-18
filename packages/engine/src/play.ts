@@ -9,6 +9,7 @@ import { workOut, savedPool, storedIn, storedTake, type Character, type Gained, 
 import { setPoolState } from './edit.ts'
 import { matches, type Catalog } from './load.ts'
 import { fitsPattern } from './patch.ts'
+import { eventTests } from './moments.ts'
 
 type O = Record<string, unknown>
 const plain = (x: unknown): x is O => typeof x === 'object' && x !== null && !Array.isArray(x)
@@ -30,8 +31,9 @@ export const rollDice: Roller = (dice) => {
 
 export interface Played {
   character: Character
-  /** The activities the event makes available, as their `when` says: a short rest's spending of Hit Dice. */
-  offered: { from: string; activity: string; name?: string }[]
+  /** The activities the event makes available, as their `when` says: a short rest's spending of Hit Dice. `note` has
+   *  the parts of the `when` play can't tell, for the player to judge: "if the target isn't Undead". */
+  offered: { from: string; activity: string; name?: string; note?: unknown[] }[]
   /** What the rules say happens that the engine can't apply yet, for the player to do by hand. */
   left: string[]
 }
@@ -72,7 +74,24 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
     if (typeof x === 'string' && /^[\dd+\s-]+$/.test(x)) return roll(x)
     return undefined
   }
-  const answers = (on: unknown, id: string | Gained, event: Happening) => list(on).some((t) => out().holds(t, id, event) === true)
+  const answers = (on: unknown, id: string | Gained, event: Happening) => out().holds(on, id, event) === true
+  /** Whether a test waits for this event: a moment in it names the event. A test turning true isn't watched for. */
+  const waitsFor = (t: unknown, event: Happening) => eventTests(t).some((m) => list(m.event).some((e) => matches(e as string, event.event)))
+  /** A test at an event, part by part: false when a part play can tell is false, and otherwise the parts it can't tell. */
+  const settle = (t: unknown, id: string | Gained, event: Happening): unknown[] | false => {
+    if (plain(t) && Array.isArray(t.all)) { const parts = t.all.map((x) => settle(x, id, event)); return parts.includes(false) ? false : parts.flat() as unknown[] }
+    const h = out().holds(t, id, event)
+    return h === false ? false : h === undefined ? [t] : []
+  }
+  /** Whether the character can pay what an activity costs, as `use` checks it: each pool it names with enough left. */
+  const canPay = (activity: O, key: string, id: string | Gained) => {
+    const enough = (name: string, amount: unknown) => {
+      const n = amount === undefined ? 1 : number(amount, id)
+      return n === undefined || named(out(), name).some((p) => typeof p.current !== 'number' || p.current >= n)
+    }
+    return list(activity.cost).every((c) => !plain(c) || typeof c.resource !== 'string' || enough(c.resource, c.amount))
+      && (!plain(activity.uses) || enough(key, 1))
+  }
 
   /** The events the loaded rules' `emits` say an outcome or an activity causes at a moment (design/model/triggers-and-events.md
    *  "Where events come from"), with their fields: `this` (an activity's key), what it stores, and what play settled. */
@@ -291,19 +310,27 @@ function session(catalog: Catalog, character: Character, roll: Roller) {
         changed()
       }
     }
+    // A triggered rule runs when the event answers its `on`; one that might, but play can't tell, is the player's.
     for (const g of before.gained) for (const eff of list(g.entity.effects)) {
-      if (!plain(eff) || eff.type !== 'triggered' || !answers(eff.on, g, event)) continue
-      if (eff.when !== undefined && out().holds(eff.when, g, event) !== true) continue
+      if (!plain(eff) || eff.type !== 'triggered' || !waitsFor(eff.on, event)) continue
+      const open = settle(eff.when === undefined ? eff.on : { all: [eff.on, eff.when] }, g, event)
+      if (!open) continue
+      if (open.length) { left.push(`${nameOf(g)}: whether it applies, which play can't tell`); continue }
       for (const o of list(plain(eff.step) ? eff.step.outcomes : undefined)) apply(o, g, event)
     }
-    // A state ends when an event its `ends` names happens: an Ioun Stone stops orbiting once it is put away.
+    // A state ends when an event one of its `ends` waits for happens: an Ioun Stone stops orbiting once it is put away.
     for (const s of (c.states ?? []) as { state: string }[]) {
-      const ends = out().entity(s.state)?.ends
-      if (ends !== undefined && answers(ends, s.state, event)) apply({ to: 'self', endState: { state: s.state } }, s.state, event)
+      const ends = list(out().entity(s.state)?.ends).filter((t) => waitsFor(t, event)).map((t) => settle(t, s.state, event))
+      if (ends.some((x) => x && !x.length)) apply({ to: 'self', endState: { state: s.state } }, s.state, event)
+      else if (ends.some((x) => x && x.length)) left.push(`${nameOf(s.state)}: whether it ends, which play can't tell`)
     }
-    const now = out().activities().filter(({ from, activity }) => list(activity.when).some((t) => plain(t) && t.event !== undefined)
-      && answers(activity.when, from, event))
-      .map(({ from, activity }) => ({ from: from.id, activity: activity.key as string, ...typeof activity.name === 'string' && { name: activity.name } }))
+    const now: Played['offered'] = []
+    for (const { from, activity } of out().activities()) {
+      if (!waitsFor(activity.when, event)) continue
+      const note = settle(activity.when, from, event)
+      if (!note || !canPay(activity, activity.key as string, from)) continue
+      now.push({ from: from.id, activity: activity.key as string, ...typeof activity.name === 'string' && { name: activity.name }, ...note.length && { note } })
+    }
     for (const x of now) if (!offered.some((y) => y.from === x.from && y.activity === x.activity)) offered.push(x)
     return now
   }

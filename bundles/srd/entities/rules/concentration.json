@@ -15,16 +15,19 @@
   },
   "effects": [
     {
+      "key": "damaged",
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:damaged",
-          "subject": "self",
-          "when": {
+      "on": {
+        "all": [
+          {
+            "event": "event:damaged",
+            "subject": "self"
+          },
+          {
             "has": "state:concentrating"
           }
-        }
-      ],
+        ]
+      },
       "step": {
         "target": {
           "who": "self"
@@ -57,19 +60,21 @@
     },
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:state-applied",
-          "match": {
-            "state": "condition:incapacitated"
+      "on": {
+        "any": [
+          {
+            "event": "event:state-applied",
+            "match": {
+              "state": "condition:incapacitated"
+            },
+            "subject": "self"
           },
-          "subject": "self"
-        },
-        {
-          "event": "event:died",
-          "subject": "self"
-        }
-      ],
+          {
+            "event": "event:died",
+            "subject": "self"
+          }
+        ]
+      },
       "when": {
         "has": "state:concentrating"
       },

@@ -14,15 +14,19 @@
       "key": "sacred-weapon",
       "name": "Sacred Weapon",
       "when": {
-        "compare": "levels.class:paladin",
-        "atLeast": 3
-      },
-      "trigger": {
-        "event": "event:activity-used",
-        "subject": "self",
-        "match": {
-          "action": "action:attack"
-        }
+        "all": [
+          {
+            "event": "event:activity-used",
+            "subject": "self",
+            "match": {
+              "action": "action:attack"
+            }
+          },
+          {
+            "compare": "levels.class:paladin",
+            "atLeast": 3
+          }
+        ]
       },
       "cost": [
         {

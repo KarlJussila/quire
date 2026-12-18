@@ -42,7 +42,7 @@
     {
       "key": "replace-cantrips",
       "name": "Replace Two Druid Cantrips",
-      "trigger": {
+      "when": {
         "event": "event:level-gained",
         "subject": "self",
         "match": {

@@ -21,15 +21,13 @@
   "effects": [
     {
       "type": "triggered",
-      "on": [
-        {
-          "event": "event:time-elapsed",
-          "every": {
-            "amount": 1,
-            "unit": "hour"
-          }
+      "on": {
+        "event": "event:time-elapsed",
+        "every": {
+          "amount": 1,
+          "unit": "hour"
         }
-      ],
+      },
       "when": {
         "compare": "hp.current",
         "atLeast": 1

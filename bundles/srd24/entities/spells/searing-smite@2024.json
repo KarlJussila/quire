@@ -32,7 +32,7 @@
         "amount": 1,
         "unit": "minute"
       },
-      "trigger": {
+      "when": {
         "event": "event:roll-resolved",
         "by": "self",
         "match": {

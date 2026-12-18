@@ -79,9 +79,9 @@ one. The grammar for each part is in the other files of this folder.
                                                     "duration": { "amount": 1, "unit": "minute" },
                                                     "repeatSave": {} } } ] } ] }
 
-// Divine Smite (SRD 5.1): a rider, so a trigger and a slot and no economy cost
+// Divine Smite (SRD 5.1): a rider, so a moment and a slot and no economy cost
 { "activities": [ { "key": "smite",
-                    "trigger": { "event": "event:roll-resolved", "by": "self",
+                    "when": { "event": "event:roll-resolved", "by": "self",
                                  "match": { "roll": "roll:attack", "success": true,
                                             "attack": { "range": "melee", "via": "weapon" } } },
                     "cost": [ { "resource": "spell-slots" } ],
@@ -100,7 +100,7 @@ one. The grammar for each part is in the other files of this folder.
         "anchor": "self", "area": { "shape": "area-shape:emanation", "size": 15 },
         "affects": { "pool": "any", "chosen": "except" },
         "effects": [ { "type": "change", "set": { "speeds": { "$where": true, "speed": { "$multiply": 0.5 } } } } ],
-        "on": [ { "on": [ { "event": "event:moved" }, { "event": "event:turn-start" } ],
+        "on": [ { "on": { "any": [ { "event": "event:moved" }, { "event": "event:turn-start" } ] },
                   "uses": { "max": 1, "recover": [ { "on": { "event": "event:turn-start", "subject": { "pool": "any" } }, "amount": "all" } ] },
                   "step": {
                     "delivery": { "save": { "ability": "ability:wis" } },
@@ -117,7 +117,7 @@ one. The grammar for each part is in the other files of this folder.
   "blocks": [
     { "name": "Legendary Resistance (3/Day)", "activity": {
         "key": "legendary-resistance",
-        "trigger": { "event": "event:roll-resolved", "by": "self",
+        "when": { "event": "event:roll-resolved", "by": "self",
                      "match": { "roll": "roll:save", "success": false } },
         "uses": { "max": 3, "recover": [ { "on": { "event": "event:dawn" }, "amount": "all" } ] },
         "outcomes": [ { "intercept": { "success": true } } ] } },

@@ -4,8 +4,8 @@
 // elsewhere the creature in question's, so a misspelled field is caught here
 // rather than silently matching nothing; a
 // change's fields, a spell patch's on a cast or spell-access, and a summon's changes
-// to its creature are caught the same way rather than silently changing nothing. A trigger's match tests the
-// event's payload instead, which only the loaded vocabulary declares.
+// to its creature are caught the same way rather than silently changing nothing. An event test's match tests
+// the event's payload instead, which only the loaded vocabulary declares.
 
 import type { Problem } from './explain.ts'
 import { BOUNDS } from './core.ts'
@@ -93,7 +93,7 @@ export function matchChecker(defs: Record<string, Node>, kinds: Record<string, s
     if (plain(spellPatch) && kinds.spell) patch(shapes(defs[kinds.spell]), spellPatch, `${path}${o.type === 'spell-access' ? '' : '/cast'}/set`, out)
     for (const [k, x] of Object.entries(o)) {
       const at = `${path}/${k}`
-      // A trigger's match tests its event's payload, which the loader checks (links.ts).
+      // An event test's match tests its event's payload, which the loader checks (links.ts).
       // An item test's match reads how the item is carried: the fields a saved character keeps on it.
       // How an item is carried: the fields a saved character keeps on it, and `attuned`, which the engine works out
       // from the attunement pool.
